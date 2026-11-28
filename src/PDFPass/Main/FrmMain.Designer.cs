@@ -319,7 +319,7 @@ namespace PDFPass.Main
 	        btnDecrypt.Name = "btnDecrypt";
 	        btnDecrypt.Size = new System.Drawing.Size(130, 37);
 	        btnDecrypt.TabIndex = 17;
-	        btnDecrypt.Text = "Odhesluj";
+	        btnDecrypt.Text = "Odomkni";
 	        btnDecrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
 	        btnDecrypt.UseVisualStyleBackColor = true;
 	        btnDecrypt.Click += BtnDecryptClick;
@@ -333,7 +333,7 @@ namespace PDFPass.Main
 	        btnEncrypt.Name = "btnEncrypt";
 	        btnEncrypt.Size = new System.Drawing.Size(130, 37);
 	        btnEncrypt.TabIndex = 14;
-	        btnEncrypt.Text = "Zahesluj";
+	        btnEncrypt.Text = "Uzamkni";
 	        btnEncrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
 	        btnEncrypt.UseVisualStyleBackColor = true;
 	        btnEncrypt.Click += BtnEncryptClick;
