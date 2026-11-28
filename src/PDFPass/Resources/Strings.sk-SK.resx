@@ -120,10 +120,10 @@
     <value>Kopírovať</value>
   </data>
     <data name="Decrypt" xml:space="preserve">
-    <value>Odhesluj</value>
+    <value>Odomkni</value>
   </data>
     <data name="Encrypt" xml:space="preserve">
-    <value>Zahesluj</value>
+    <value>Uzamkni</value>
   </data>
     <data name="Close" xml:space="preserve">
     <value>Zatvoriť</value>
@@ -393,7 +393,7 @@ Stlačte "Stornovať", ak chcete ZRUŠIŤ heslo vlastníka</value>
     <value>Uveďte výstupný zašifrovaný súbor</value>
   </data>
     <data name="RunImmediatelyOption" xml:space="preserve">
-    <value>Spustiť šifrovanie okamžite po štarte (nevyžaduje stlačenie tlačidla Zahesluj)</value>
+    <value>Spustiť šifrovanie okamžite po štarte (nevyžaduje stlačenie tlačidla Uzamkni)</value>
   </data>
     <data name="CommandLineError" xml:space="preserve">
     <value>Chybné parametre príkazového riadku: </value>
