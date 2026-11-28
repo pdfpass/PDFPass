@@ -1,0 +1,97 @@
+# PDFPass command-line guide
+
+`pdfpassc.exe` encrypts, decrypts, and watermarks PDFs from scripts and terminals. It processes one input file per invocation and runs without prompts or a graphical window.
+
+## Get started
+
+The Windows x64 portable ZIP and installer both include `pdfpassc.exe` beside `PDFPass.exe`. The release is self-contained and includes the .NET runtime. Download it from [pdfpass.app](https://pdfpass.app).
+
+Open PowerShell in the folder containing the executable and run:
+
+```powershell
+.\pdfpassc.exe --help
+.\pdfpassc.exe --version
+```
+
+From another directory, use the executable's full path. In PowerShell, use `&` to invoke a quoted path, for example `& 'C:\Tools\PDFPass\pdfpassc.exe' --version`.
+
+## Command reference
+
+```text
+pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text>] [--force]
+pdfpassc.exe decrypt -i <input> -o <output> [--password <owner-password>] [--force]
+pdfpassc.exe watermark -i <input> -o <output> --text <text> [--force]
+```
+
+- `-i` and `-o` are required for each operation. Use `--input` and `--output` for their long forms.
+- Relative paths resolve from the current working directory. Quote paths containing spaces and create the output directory before running the command.
+- Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass writes to a temporary file in the destination directory before moving the result into place.
+
+### Encrypt
+
+`encrypt` takes an unencrypted PDF. It uses AES-256, encrypts document metadata, and grants no optional PDF permissions. Supply at least one password.
+
+| Passwords supplied | What the recipient needs | What `decrypt` needs |
+| --- | --- | --- |
+| User and owner | The user password opens the PDF with restricted permissions. | The owner password |
+| Owner only | The PDF opens without a password, with restricted permissions. | The owner password |
+| User only | The user password opens the PDF with full permissions because it also serves as the owner password. | The same password |
+
+Set `PDFPASSC_OWNER_PASSWORD` in the process environment before running this example. With only that variable set, recipients can open the PDF without a password. Set `PDFPASSC_USER_PASSWORD` as well to require a password to open it.
+
+```powershell
+.\pdfpassc.exe encrypt -i 'Original document.pdf' -o 'Encrypted document.pdf' --watermark 'Internal use'
+```
+
+Omit `--watermark` for encryption alone.
+
+### Decrypt
+
+`decrypt` takes an encrypted PDF and writes an unencrypted copy. Supply the owner password. A user password that opens a PDF with restricted permissions cannot decrypt it.
+
+With `PDFPASSC_PASSWORD` set to the owner password:
+
+```powershell
+.\pdfpassc.exe decrypt --input 'Encrypted document.pdf' --output 'Restored document.pdf'
+```
+
+### Watermark
+
+`watermark` adds diagonal text to every page of an unencrypted PDF and writes an unencrypted copy. To watermark and encrypt in one invocation, use `encrypt --watermark <text>`. For an already encrypted PDF, decrypt it first.
+
+```powershell
+.\pdfpassc.exe watermark -i 'Original document.pdf' -o 'Watermarked document.pdf' --text 'Dôverné'
+```
+
+## Passwords and automation
+
+Supply passwords through the child process environment when scripting. Password flags can expose values in shell history and process listings. Have your secret manager or CI runner inject only the variables the job needs.
+
+| Command | Flag | Environment fallback |
+| --- | --- | --- |
+| `encrypt` | `--user-password` | `PDFPASSC_USER_PASSWORD` |
+| `encrypt` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
+| `decrypt` | `--password` | `PDFPASSC_PASSWORD` |
+
+Each flag overrides its matching environment variable. Omit optional flags and leave unused variables unset. Supplied passwords and watermark text must contain at least one non-whitespace character.
+
+For a local test in a fresh PowerShell 7.2 or later session, enter the owner password with `$env:PDFPASSC_OWNER_PASSWORD = Read-Host -MaskInput 'Owner password'`. Close the session when finished to clear its environment.
+
+On success, a file operation writes the absolute output path to stdout. Help and version also go to stdout. Error messages go to stderr. Check the exit code before consuming the output path.
+
+| Exit code | Meaning | What to check on failure |
+| --- | --- | --- |
+| `0` | Operation, help, or version succeeded. | |
+| `1` | The operation failed. | Read stderr. Check the owner password, the input PDF's encryption state, and whether you can write to the output directory. If the destination already exists, choose another path or add `--force` to replace it. |
+| `2` | Invalid command or arguments. | Run `--help`. Check for missing options, blank passwords or watermark text, and input and output paths that refer to the same file. |
+
+Run this PowerShell script from the directory containing the executable and input PDF, with `PDFPASSC_OWNER_PASSWORD` supplied by the runner. The script captures stdout and propagates the CLI's exit code on failure.
+
+```powershell
+$outputPath = & '.\pdfpassc.exe' encrypt -i '.\Original document.pdf' -o '.\Encrypted document.pdf'
+$code = $LASTEXITCODE
+if ($code -ne 0) {
+    exit $code
+}
+Write-Output $outputPath
+```
