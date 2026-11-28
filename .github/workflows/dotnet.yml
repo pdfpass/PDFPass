@@ -43,7 +43,6 @@ jobs:
             'cmds\kontextove-menu-zaregistruj.cmd'
             'cmds\kontextove-menu-odregistruj.cmd'
             'cmds\pridaj-odkaz-na-plochu.cmd'
-            'others\Prečítať pred spustením inštalátora.pdf'
           )
           foreach ($file in $requiredFiles) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
@@ -193,8 +192,7 @@ jobs:
           $actual = [version]::new($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart)
           if ($actual -ne $expected) { throw "Installer file version $actual does not match $expected." }
           Copy-Item -LiteralPath $installer -Destination 'release-assets\PDFPass-installer.exe'
-          Copy-Item -LiteralPath 'others\Prečítať pred spustením inštalátora.pdf' -Destination 'release-assets\PDFPass-installer-instrukcie.pdf'
-          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe', 'PDFPass-installer-instrukcie.pdf')
+          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe')
           $lines = foreach ($name in $names) {
             $path = Join-Path 'release-assets' $name
             if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) { throw "Missing or empty asset: $path" }
@@ -286,7 +284,7 @@ jobs:
             $number = 0
             if (![int]::TryParse($component, [ref]$number) -or $number -gt 65534) { throw 'Invalid release version component.' }
           }
-          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe', 'PDFPass-installer-instrukcie.pdf', 'SHA256SUMS.txt')
+          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe', 'SHA256SUMS.txt')
           $actualFiles = @(Get-ChildItem -LiteralPath 'release-assets' -Force)
           if ($actualFiles.Count -ne $names.Count) { throw 'Artifact has unexpected files.' }
           foreach ($name in $names) {
@@ -297,10 +295,10 @@ jobs:
           $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $manifestPath))
           if (@($bytes | Where-Object { $_ -gt 127 }).Count -ne 0) { throw 'Checksum manifest is not ASCII.' }
           $lines = @(Get-Content -LiteralPath $manifestPath)
-          if ($lines.Count -ne 3) { throw 'Checksum manifest must contain exactly three lines.' }
+          if ($lines.Count -ne 2) { throw 'Checksum manifest must contain exactly two lines.' }
           $checksums = @{}
           foreach ($line in $lines) {
-            if ($line -cnotmatch '^([0-9a-f]{64})  (PDFPass-portable\.zip|PDFPass-installer\.exe|PDFPass-installer-instrukcie\.pdf)$') { throw 'Malformed checksum manifest.' }
+            if ($line -cnotmatch '^([0-9a-f]{64})  (PDFPass-portable\.zip|PDFPass-installer\.exe)$') { throw 'Malformed checksum manifest.' }
             $hash, $name = $Matches[1], $Matches[2]
             if ($checksums.ContainsKey($name)) { throw "Duplicate checksum: $name" }
             $checksums[$name] = $hash
