@@ -48,7 +48,16 @@ PrivilegesRequired=lowest
 
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
+Name: "czech"; MessagesFile: "compiler:Languages\Czech.isl"
+Name: "finnish"; MessagesFile: "compiler:Languages\Finnish.isl"
+
+[CustomMessages]
+english.RegisterContextMenu=Add "Open in PDFPass" to the context menu
+slovak.RegisterContextMenu=Zaregistruj kontextove menu -> Otvor v PDFPass
+czech.RegisterContextMenu=Přidat položku „Otevřít v PDFPass“ do místní nabídky
+finnish.RegisterContextMenu=Lisää ”Avaa PDFPassissa” pikavalikkoon
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -66,7 +75,7 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#RegMenu}"; Description: "Zaregistruj kontextove menu -> Otvor v PDFPass"; Flags: runhidden postinstall skipifsilent
+Filename: "{app}\{#RegMenu}"; Description: "{cm:RegisterContextMenu}"; Flags: runhidden postinstall skipifsilent
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
