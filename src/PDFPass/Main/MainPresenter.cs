@@ -92,7 +92,8 @@ namespace PDFPass.Main
 
         private void OnChangeOwnerPasswordClick(object? sender, EventArgs e)
         {
-            var ownerPassword = _view.PromptForPassword(Strings.SetOwnerPassword, Strings.EnterOwnerPasswordPrompt);
+            var ownerPassword = _view.PromptForPassword(Strings.SetOwnerPassword, Strings.EnterOwnerPasswordPrompt,
+                allowPasswordReveal: true);
             if (ownerPassword != null)
             {
                 _view.OwnerPassword = ownerPassword;

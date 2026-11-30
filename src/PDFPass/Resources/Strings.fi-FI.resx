@@ -301,6 +301,12 @@
     <data name="SetAutomatically" xml:space="preserve">
         <value>Aseta automaattisesti</value>
     </data>
+    <data name="ShowPassword" xml:space="preserve">
+        <value>Näytä salasana</value>
+      </data>
+    <data name="HidePassword" xml:space="preserve">
+        <value>Piilota salasana</value>
+      </data>
     <data name="OwnerPassword" xml:space="preserve">
         <value>Omistajan salasana:</value>
     </data>

@@ -17,6 +17,8 @@ namespace PDFPass.Resources
             LocalizationManager.GetString(nameof(SelectPathForEncryptedFile));
 
         public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
+        public static string ShowPassword => LocalizationManager.GetString(nameof(ShowPassword));
+        public static string HidePassword => LocalizationManager.GetString(nameof(HidePassword));
         public static string Change => LocalizationManager.GetString(nameof(Change));
         public static string OwnerPasswordSet => LocalizationManager.GetString(nameof(OwnerPasswordSet));
         public static string OwnerPasswordEmpty => LocalizationManager.GetString(nameof(OwnerPasswordEmpty));

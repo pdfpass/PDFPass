@@ -257,13 +257,14 @@ namespace PDFPass.Main
                 MessageBoxButtons.YesNo) == DialogResult.Yes;
         }
 
-        public string? PromptForPassword(string title, string prompt)
+        public string? PromptForPassword(string title, string prompt, bool allowPasswordReveal = false)
         {
             var input = new FrmInputBox
             {
                 Title = title,
                 Prompt = prompt,
-                Password = true
+                Password = true,
+                AllowPasswordReveal = allowPasswordReveal
             };
             input.ShowDialog();
             return input.PwdChanged ? input.Result : null;

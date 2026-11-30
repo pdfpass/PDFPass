@@ -301,6 +301,12 @@
     <data name="SetAutomatically" xml:space="preserve">
     <value>Set automatically</value>
   </data>
+    <data name="ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+    <data name="HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
     <data name="OwnerPassword" xml:space="preserve">
     <value>Owner password:</value>
   </data>

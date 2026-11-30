@@ -27,7 +27,9 @@ namespace PDFPass.Preferences
             LanguageHelper.InitializeLanguageComboBox(comboBoxLanguage, Settings.language);
 
             // Subscribe to language change events
-            LocalizationManager.LanguageChanged += (sender, e) => UpdateUiText();
+            EventHandler languageChanged = (_, _) => UpdateUiText();
+            LocalizationManager.LanguageChanged += languageChanged;
+            Disposed += (_, _) => LocalizationManager.LanguageChanged -= languageChanged;
         }
 
         private void ApplyColors()
@@ -58,7 +60,8 @@ namespace PDFPass.Preferences
             linkDonate.VisitedLinkColor = brassText;
             linkDonate.ActiveLinkColor = ColorTranslator.FromHtml("#b42e20");
 
-            foreach (var input in new[] { txtArguments, txtRun, txtOwnerPassword })
+            txtOwnerPassword.ForeColor = foreground;
+            foreach (var input in new[] { txtArguments, txtRun })
             {
                 input.BackColor = Color.White;
                 input.ForeColor = foreground;
@@ -119,6 +122,7 @@ namespace PDFPass.Preferences
             label5.Text = Strings.Parameters;
             label6.Text = Strings.OutputFilePathAdded;
             lblOwnerPassword.Text = Strings.OwnerPassword;
+            txtOwnerPassword.UpdateRevealText();
 
             // Update buttons
             btnOK.Text = Strings.Confirm;
