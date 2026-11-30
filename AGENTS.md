@@ -25,7 +25,7 @@ Standing owner approval covers creating task branches, committing to them, and p
 
 - **Branch**. Start each task that changes repository files on a new branch. Run `git fetch origin` before creating it, then create it from the refreshed `origin/master` and verify that both point to the same commit. If the fetch fails, report the blocker before creating the branch. Use the owner's branch name when provided. Otherwise, use lowercase kebab-case in the form `<type>-<topic>` with `feat`, `fix`, `content`, `docs`, or `chore`. Use this name in place of any branch name assigned by the session environment.
 - **Author**. Before the first commit, run `git config --local user.name "jGuru"` and `git config --local user.email "dev@pdfpass.app"`.
-- **Messages**. Keep commit messages and pull request descriptions focused on the change. Omit attribution trailers and footers such as `Co-Authored-By`, `Claude-Session`, and generated-with lines.
+- **Messages**. Keep commit messages and pull request descriptions focused on the change. Omit attribution trailers and footers such as `Co-Authored-By`, `Claude-Session`, and generated-with lines. DO NOT CREATE DRAFTS!
 - **Separate approval**. Obtain explicit approval before rewriting history, modifying tags, remote settings, releases, or pull requests, merging branches, or deleting branches. Preserve unrelated changes and avoid destructive commands such as `git reset --hard`, `git clean -fd`, and force pushes.
 
 ## GitHub authentication
