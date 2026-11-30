@@ -55,6 +55,7 @@ Test registration, shortcuts, upgrade and uninstall in a disposable Windows VM. 
 ## Packaging and releases
 
 - Use the restore, publish and packaging steps in `.github/workflows/dotnet.yml` when reproducing a release. Both the portable ZIP and installer ship the self-contained Windows x64 GUI and CLI. Keep project lockfiles tracked. After dependency changes, verify locked restore for the solution and both publish targets.
-- The application build and release workflow runs on pushes to `master`. PR auto-merge is handled separately in `.github/workflows/author-automerge.yml`. When preparing a release, take the version from `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` and let each versioned master run finish before the next bump.
+- Merging into `master` triggers `.github/workflows/dotnet.yml`. PR auto-merge runs separately in `.github/workflows/author-automerge.yml`.
+- **No version bump = no new release.** For a merge-only task, leave `AssemblyVersion` unchanged. When preparing a new release, bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` and let each versioned `master` run finish before the next bump. Verify that GitHub published the new version before reporting that a release shipped.
 - Leave published releases and tags intact. An existing draft or a conflicting tag during publication requires maintainer review. Preserve the draft asset and checksum checks before publication.
 - The website consumes `PDFPass-portable.zip`, `PDFPass-installer.exe` and `SHA256SUMS.txt`. Preserve the checksum format and send the `app-release-published` dispatch with `tag` and `sha` only after publishing a new release.
