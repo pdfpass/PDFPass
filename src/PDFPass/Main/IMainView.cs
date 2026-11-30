@@ -33,6 +33,6 @@ namespace PDFPass.Main
         void CloseForm();
         void SetPresenter(MainPresenter presenter);
         bool ConfirmOverwrite();
-        string? PromptForPassword(string title, string prompt);
+        string? PromptForPassword(string title, string prompt, bool allowPasswordReveal = false);
     }
 }

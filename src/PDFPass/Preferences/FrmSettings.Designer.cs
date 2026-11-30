@@ -48,7 +48,7 @@ namespace PDFPass.Preferences
 	        label5 = new System.Windows.Forms.Label();
 	        groupBox2 = new System.Windows.Forms.GroupBox();
 	        chkAlwaysDefaultOwnerPassword = new System.Windows.Forms.CheckBox();
-	        txtOwnerPassword = new GreyOutlineTextBox();
+	        txtOwnerPassword = new PasswordTextBox();
 	        label4 = new System.Windows.Forms.LinkLabel();
 	        chkDegradedPrinting = new System.Windows.Forms.CheckBox();
 	        chkAssembly = new System.Windows.Forms.CheckBox();
@@ -610,7 +610,7 @@ namespace PDFPass.Preferences
         private System.Windows.Forms.TextBox txtArguments;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.LinkLabel linkDonate;
-        private System.Windows.Forms.TextBox txtOwnerPassword;
+        private PasswordTextBox txtOwnerPassword;
         private System.Windows.Forms.Label lblOwnerPassword;
         private System.Windows.Forms.CheckBox chkAlwaysDefaultOwnerPassword;
     }

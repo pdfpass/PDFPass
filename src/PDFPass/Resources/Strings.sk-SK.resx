@@ -301,6 +301,12 @@
     <data name="SetAutomatically" xml:space="preserve">
     <value>Nastaviť automaticky</value>
   </data>
+    <data name="ShowPassword" xml:space="preserve">
+    <value>Zobraziť heslo</value>
+  </data>
+    <data name="HidePassword" xml:space="preserve">
+    <value>Skryť heslo</value>
+  </data>
     <data name="OwnerPassword" xml:space="preserve">
     <value>Heslo vlastníka:</value>
   </data>

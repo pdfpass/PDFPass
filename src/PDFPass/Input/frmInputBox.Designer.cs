@@ -33,7 +33,7 @@ namespace PDFPass.Input
             components = new System.ComponentModel.Container();
             btnOK = new RoundedButton();
             btnCancel = new RoundedButton();
-            txtInput = new GreyOutlineTextBox();
+            txtInput = new PasswordTextBox();
             lblPrompt = new System.Windows.Forms.TextBox();
             btnClose = new RoundedButton();
             btnDefaultOwnerPassword = new RoundedButton();
@@ -137,7 +137,7 @@ namespace PDFPass.Input
 
         private System.Windows.Forms.Button btnOK;
 		private System.Windows.Forms.Button btnCancel;
-		private System.Windows.Forms.TextBox txtInput;
+		private PasswordTextBox txtInput;
         private System.Windows.Forms.TextBox lblPrompt;
         private System.Windows.Forms.Button btnClose;
         private System.Windows.Forms.Button btnDefaultOwnerPassword;
