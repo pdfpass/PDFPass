@@ -38,11 +38,11 @@ jobs:
             'src\PDFPass.Core\packages.lock.json'
             'tests\PDFPass.Tests\PDFPass.Tests.csproj'
             'tests\PDFPass.Tests\packages.lock.json'
-            'pdfpasss-inno.iss'
+            'pdfpass-inno.iss'
             'LICENSE'
-            'cmds\kontextove-menu-zaregistruj.cmd'
-            'cmds\kontextove-menu-odregistruj.cmd'
-            'cmds\pridaj-odkaz-na-plochu.cmd'
+            'cmds\register-context-menu.cmd'
+            'cmds\unregister-context-menu.cmd'
+            'cmds\create-desktop-shortcut.cmd'
           )
           foreach ($file in $requiredFiles) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
@@ -160,9 +160,9 @@ jobs:
           $files = @{
             'PDFPass.exe' = 'bin\Release\PDFPass.exe'
             'pdfpassc.exe' = 'bin\Release\cli\pdfpassc.exe'
-            'kontextove-menu-zaregistruj.cmd' = 'cmds\kontextove-menu-zaregistruj.cmd'
-            'kontextove-menu-odregistruj.cmd' = 'cmds\kontextove-menu-odregistruj.cmd'
-            'pridaj-odkaz-na-plochu.cmd' = 'cmds\pridaj-odkaz-na-plochu.cmd'
+            'register-context-menu.cmd' = 'cmds\register-context-menu.cmd'
+            'unregister-context-menu.cmd' = 'cmds\unregister-context-menu.cmd'
+            'create-desktop-shortcut.cmd' = 'cmds\create-desktop-shortcut.cmd'
           }
           foreach ($name in $files.Keys) { Copy-Item -LiteralPath $files[$name] -Destination (Join-Path $portable $name) }
           $zip = 'release-assets\PDFPass-portable.zip'
@@ -183,7 +183,7 @@ jobs:
               if ($hash -cne (Get-FileHash -LiteralPath $files[$name] -Algorithm SHA256).Hash) { throw "ZIP content mismatch: $name" }
             }
           } finally { $archive.Dispose() }
-          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DMyAppVersion=$env:RELEASE_VERSION" pdfpasss-inno.iss
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DMyAppVersion=$env:RELEASE_VERSION" pdfpass-inno.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
           $installer = 'release-inno\pdfpass-installer.exe'
           if (!(Test-Path -LiteralPath $installer -PathType Leaf) -or (Get-Item -LiteralPath $installer).Length -eq 0) { throw 'Missing or empty installer.' }

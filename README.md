@@ -4,11 +4,11 @@ Downloads, documentation and support: **[https://pdfpass.app](https://pdfpass.ap
 
 ## Windows installation
 
-The installer sets up PDFPass for your Windows account without administrator rights. You can choose a folder you can write to and enable **Open with PDFPass** in the PDF context menu.
+The installer sets up PDFPass for your Windows account without administrator rights. You can choose a folder you can write to and register **Open in PDFPass** (localized to the installer language) in the PDF context menu and Windows **Open with** menu.
 
 If you installed an earlier version for all users, uninstall it before switching to the per-user installer. Removing that older installation may require administrator rights.
 
-To use the portable ZIP, extract it to a folder of your choice. Run `kontextove-menu-zaregistruj.cmd` to add the PDF context menu for your account, or `kontextove-menu-odregistruj.cmd` to remove it.
+To use the portable ZIP, extract it to a folder of your choice. Run `register-context-menu.cmd` to add PDFPass to the PDF context menu and Windows **Open with** menu for your account (pass an optional custom label as the first argument), or `unregister-context-menu.cmd` to remove it. Run `create-desktop-shortcut.cmd` to add a desktop shortcut.
 
 ## Command-line usage
 
