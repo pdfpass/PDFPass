@@ -5,9 +5,8 @@ using iText.IO.Font;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Font;
 using iText.Kernel.Pdf;
-using iText.Layout;
-using iText.Layout.Element;
-using iText.Layout.Properties;
+using iText.Kernel.Pdf.Canvas;
+using iText.Kernel.Pdf.Extgstate;
 
 namespace PDFPass.Pdf;
 
@@ -166,19 +165,43 @@ public abstract class PdfUtils
 
     private static void AddWatermark(PdfPage page, PdfFont font, string watermark, float opacity)
     {
-        var pageSize = page.GetPageSizeWithRotation();
-        var x = (pageSize.GetLeft() + pageSize.GetRight()) / 2.5f;
-        var y = (pageSize.GetTop() + pageSize.GetBottom()) / 2f;
-        var text = new Text(watermark);
-        text.SetFont(font);
-        text.SetFontSize(150);
-        text.SetOpacity(opacity);
+        var unitTextWidth = font.GetWidth(watermark, 1f);
+        if (unitTextWidth <= 0)
+        {
+            return;
+        }
 
-        page.SetIgnorePageRotationForContent(true);
-        var canvas = new Canvas(page, pageSize);
-        canvas.ShowTextAligned(new Paragraph(text), x - 7, y, page.GetDocument().GetPageNumber(page),
-            TextAlignment.CENTER, VerticalAlignment.TOP, MathF.PI / 4f);
-        canvas.Close();
+        var box = page.GetCropBox();
+        var width = box.GetWidth();
+        var height = box.GetHeight();
+        var diagonal = MathF.Sqrt(width * width + height * height);
+        var textWidth = diagonal * 0.7f;
+        var fontSize = textWidth / unitTextWidth;
+
+        // Map the displayed bottom-left to top-right direction back to PDF page coordinates.
+        var (dx, dy) = page.GetRotation() switch
+        {
+            90 => (-width, height),
+            180 => (-width, -height),
+            270 => (width, -height),
+            _ => (width, height)
+        };
+        var cos = dx / diagonal;
+        var sin = dy / diagonal;
+        var textMidHeight = (font.GetAscent(watermark, fontSize) + font.GetDescent(watermark, fontSize)) / 2f;
+        var x = box.GetLeft() + width / 2f - cos * textWidth / 2f + sin * textMidHeight;
+        var y = box.GetBottom() + height / 2f - sin * textWidth / 2f - cos * textMidHeight;
+
+        var canvas = new PdfCanvas(page, wrapOldContent: true);
+        canvas.SaveState()
+            .SetExtGState(new PdfExtGState().SetFillOpacity(opacity))
+            .BeginText()
+            .SetFontAndSize(font, fontSize)
+            .SetTextMatrix(cos, sin, -sin, cos, x, y)
+            .ShowText(watermark)
+            .EndText()
+            .RestoreState();
+        canvas.Release();
     }
 }
 
