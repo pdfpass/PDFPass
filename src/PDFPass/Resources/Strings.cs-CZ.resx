@@ -308,7 +308,7 @@
     <value>(trvalé heslo vlastníka)</value>
   </data>
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
-    <value>Některé PDF prohlížeče mohou tato oprávnění ignorovat.</value>
+    <value>Dodržování oprávnění PDF není zaručeno.</value>
   </data>
     <data name="PermissionsLearnMore" xml:space="preserve">
     <value>Další informace</value>

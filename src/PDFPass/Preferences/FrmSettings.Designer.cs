@@ -317,7 +317,7 @@ namespace PDFPass.Preferences
 	        label4.Size = new System.Drawing.Size(430, 15);
 	        label4.TabIndex = 26;
 	        label4.TabStop = true;
-	        label4.Text = "Tieto oprávnenia niektoré PDF prehliadače ignorujú.";
+	        label4.Text = "Dodržiavanie oprávnení PDF nie je zaručené.";
 	        label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 	        label4.LinkClicked += label4_LinkClicked;
 	        // 

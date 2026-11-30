@@ -308,7 +308,7 @@
         <value>(pysyvä omistajan salasana)</value>
     </data>
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
-        <value>Kaikki PDF-lukuohjelmat eivät noudata näitä käyttöoikeuksia.</value>
+        <value>PDF-käyttöoikeuksien noudattamista ei voida taata.</value>
     </data>
     <data name="PermissionsLearnMore" xml:space="preserve">
         <value>Lue lisää</value>
