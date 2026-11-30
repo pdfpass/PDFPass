@@ -219,16 +219,16 @@
     <value>Upozornění</value>
   </data>
     <data name="ConfirmReadingPassword" xml:space="preserve">
-    <value>Potvrďte prosím heslo pro čtení dokumentu.</value>
+    <value>Zadejte znovu uživatelské heslo.</value>
   </data>
     <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
-    <value>Potvrzení hesla pro čtení</value>
+    <value>Potvrzení uživatelského hesla</value>
   </data>
     <data name="PasswordsMismatch" xml:space="preserve">
     <value>Hesla se neshodují. Zkuste to znovu.</value>
   </data>
     <data name="OwnerPasswordSetConfirm" xml:space="preserve">
-    <value>Heslo vlastníka bylo nastaveno. Potvrďte ho prosím.</value>
+    <value>Zadejte znovu heslo vlastníka.</value>
   </data>
     <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
     <value>Potvrzení hesla vlastníka</value>
@@ -387,9 +387,6 @@
 </data>
 
     <!-- Input box resources -->
-    <data name="FillWithDefaultPassword" xml:space="preserve">
-    <value>Použít výchozí heslo z nastavení</value>
-  </data>
 
     <!-- Command-line options -->
     <data name="OwnerPassOption" xml:space="preserve">

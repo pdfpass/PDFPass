@@ -318,15 +318,14 @@ namespace PDFPass.Main
 
         public string? PromptForPassword(string title, string prompt, bool allowPasswordReveal = false)
         {
-            var input = new FrmInputBox
+            using var input = new FrmInputBox
             {
                 Title = title,
                 Prompt = prompt,
                 Password = true,
                 AllowPasswordReveal = allowPasswordReveal
             };
-            input.ShowDialog();
-            return input.PwdChanged ? input.Result : null;
+            return input.ShowDialog() == DialogResult.OK ? input.Result : null;
         }
 
         #endregion

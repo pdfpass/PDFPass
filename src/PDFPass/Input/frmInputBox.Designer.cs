@@ -30,46 +30,41 @@ namespace PDFPass.Input
         /// </summary>
         private void InitializeComponent()
         {
-            components = new System.ComponentModel.Container();
             btnOK = new RoundedButton();
             btnCancel = new RoundedButton();
             txtInput = new PasswordTextBox();
             lblPrompt = new System.Windows.Forms.TextBox();
-            btnClose = new RoundedButton();
-            btnDefaultOwnerPassword = new RoundedButton();
-            toolTipDefaultOwnerPassword = new System.Windows.Forms.ToolTip(components);
             SuspendLayout();
             // 
             // btnOK
             // 
-            btnOK.Location = new System.Drawing.Point(394, 7);
+            btnOK.DialogResult = System.Windows.Forms.DialogResult.OK;
+            btnOK.Location = new System.Drawing.Point(253, 7);
             btnOK.Margin = new System.Windows.Forms.Padding(2);
             btnOK.Name = "btnOK";
             btnOK.Size = new System.Drawing.Size(68, 32);
             btnOK.TabIndex = 0;
             btnOK.Text = "Potvrdiť";
             btnOK.UseVisualStyleBackColor = true;
-            btnOK.Click += btnOK_Click;
             // 
             // btnCancel
             // 
             btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            btnCancel.Location = new System.Drawing.Point(394, 43);
+            btnCancel.Location = new System.Drawing.Point(253, 43);
             btnCancel.Margin = new System.Windows.Forms.Padding(2);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new System.Drawing.Size(68, 32);
             btnCancel.TabIndex = 1;
             btnCancel.Text = "Stornovať";
             btnCancel.UseVisualStyleBackColor = true;
-            btnCancel.Click += btnCancel_Click;
             // 
             // txtInput
             // 
-            txtInput.Location = new System.Drawing.Point(13, 102);
+            txtInput.Location = new System.Drawing.Point(13, 47);
             txtInput.Margin = new System.Windows.Forms.Padding(2);
             txtInput.Name = "txtInput";
             txtInput.PlaceholderText = "(zadať heslo)";
-            txtInput.Size = new System.Drawing.Size(321, 23);
+            txtInput.Size = new System.Drawing.Size(223, 23);
             txtInput.TabIndex = 3;
             // 
             // lblPrompt
@@ -80,33 +75,9 @@ namespace PDFPass.Input
             lblPrompt.Multiline = true;
             lblPrompt.Name = "lblPrompt";
             lblPrompt.ReadOnly = true;
-            lblPrompt.Size = new System.Drawing.Size(364, 80);
+            lblPrompt.Size = new System.Drawing.Size(223, 30);
             lblPrompt.TabIndex = 4;
             lblPrompt.Text = "prompt";
-            // 
-            // btnClose
-            // 
-            btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            btnClose.Location = new System.Drawing.Point(394, 96);
-            btnClose.Margin = new System.Windows.Forms.Padding(2);
-            btnClose.Name = "btnClose";
-            btnClose.Size = new System.Drawing.Size(68, 32);
-            btnClose.TabIndex = 5;
-            btnClose.Text = "Zatvoriť";
-            btnClose.UseVisualStyleBackColor = true;
-            btnClose.Click += btnClose_Click;
-            // 
-            // btnDefaultOwnerPassword
-            // 
-            btnDefaultOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            btnDefaultOwnerPassword.Location = new System.Drawing.Point(340, 98);
-            btnDefaultOwnerPassword.Name = "btnDefaultOwnerPassword";
-            btnDefaultOwnerPassword.Size = new System.Drawing.Size(37, 28);
-            btnDefaultOwnerPassword.TabIndex = 6;
-            btnDefaultOwnerPassword.Tag = "";
-            btnDefaultOwnerPassword.Text = "🢤";
-            btnDefaultOwnerPassword.UseVisualStyleBackColor = true;
-            btnDefaultOwnerPassword.Click += button1_Click;
             // 
             // FrmInputBox
             // 
@@ -114,9 +85,7 @@ namespace PDFPass.Input
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new System.Drawing.Size(471, 130);
-            Controls.Add(btnDefaultOwnerPassword);
-            Controls.Add(btnClose);
+            ClientSize = new System.Drawing.Size(330, 83);
             Controls.Add(lblPrompt);
             Controls.Add(txtInput);
             Controls.Add(btnCancel);
@@ -139,8 +108,5 @@ namespace PDFPass.Input
 		private System.Windows.Forms.Button btnCancel;
 		private PasswordTextBox txtInput;
         private System.Windows.Forms.TextBox lblPrompt;
-        private System.Windows.Forms.Button btnClose;
-        private System.Windows.Forms.Button btnDefaultOwnerPassword;
-        private System.Windows.Forms.ToolTip toolTipDefaultOwnerPassword;
     }
 }

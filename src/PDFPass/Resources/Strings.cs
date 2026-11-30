@@ -151,7 +151,6 @@ namespace PDFPass.Resources
         // Input box resources
 
 
-        public static string FillWithDefaultPassword => LocalizationManager.GetString(nameof(FillWithDefaultPassword));
 
         // Command-line options
         public static string OwnerPassOption => LocalizationManager.GetString(nameof(OwnerPassOption));
