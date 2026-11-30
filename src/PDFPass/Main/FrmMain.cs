@@ -114,6 +114,11 @@ namespace PDFPass.Main
                 button.ForeColor = foreground;
             }
 
+            var borderColor = ColorTranslator.FromHtml("#795037");
+            btnSettings.FlatAppearance.BorderColor = borderColor;
+            btnClose.FlatAppearance.BorderColor = borderColor;
+            btnEncrypt.FlatAppearance.BorderColor = borderColor;
+
             btnEncrypt.BackColor = brass;
             btnDecrypt.BackColor = brass;
             lblCopied.ForeColor = brassText;
