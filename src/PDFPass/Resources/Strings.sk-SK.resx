@@ -86,20 +86,17 @@
     <data name="Passwords" xml:space="preserve">
     <value>Heslá</value>
   </data>
-    <data name="Change" xml:space="preserve">
-    <value>Zmeniť</value>
-  </data>
-    <data name="OwnerPasswordSet" xml:space="preserve">
-    <value>Heslo vlastníka nastavené.</value>
-  </data>
-    <data name="OwnerPasswordEmpty" xml:space="preserve">
-      <value>Heslo vlastníka je prázdné.</value>
-    </data>
     <data name="CopiedToClipboard" xml:space="preserve">
     <value>Skopírované do schránky.</value>
   </data>
-    <data name="PasswordForLocking" xml:space="preserve">
-    <value>Heslo pre uzamknutie čítania 🔒</value>
+    <data name="UserPassword" xml:space="preserve">
+    <value>Používateľské heslo</value>
+  </data>
+    <data name="DefaultPassword" xml:space="preserve">
+    <value>Predvolené</value>
+  </data>
+    <data name="ClearPassword" xml:space="preserve">
+    <value>Vymazať</value>
   </data>
     <data name="PasswordForUnlocking" xml:space="preserve">
     <value>Heslo pre odomknutie PDF 🔓</value>
@@ -109,6 +106,12 @@
   </data>
     <data name="EnterPassword" xml:space="preserve">
     <value>(zadať heslo)</value>
+  </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+    <value>(zadať používateľské heslo)</value>
+  </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+    <value>(zadať heslo vlastníka)</value>
   </data>
     <data name="PasswordLengthWarning" xml:space="preserve">
     <value>Heslá dlhšie ako 32 znakov budú skratené podľa špecifikácie PDF.</value>
@@ -208,6 +211,9 @@
   </data>
     <data name="NoReadingPasswordWarning" xml:space="preserve">
     <value>Nebolo zadané heslo pre uzamknutie čitania! Pokračovať?</value>
+  </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+    <value>Používateľské heslo a heslo vlastníka sú rovnaké. Každý, kto pozná toto heslo, môže otvoriť PDF s plnými oprávneniami. Napriek tomu zašifrovať?</value>
   </data>
     <data name="Warning" xml:space="preserve">
     <value>Upozornenie</value>
@@ -316,7 +322,7 @@
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
     <value>Dodržiavanie oprávnení PDF nie je zaručené.</value>
   </data>
-    <data name="PermissionsLearnMore" xml:space="preserve">
+    <data name="LearnMore" xml:space="preserve">
     <value>Viac informácií</value>
   </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
@@ -381,15 +387,6 @@
 </data>
 
     <!-- Input box resources -->
-    <data name="SetOwnerPassword" xml:space="preserve">
-    <value>Nastaviť heslo vlastníka</value>
-  </data>
-    <data name="EnterOwnerPasswordPrompt" xml:space="preserve">
-      <value>Zadajte heslo vlastníka.
-(Heslo vlastníka obmedzí manipuláciu s obsahom PDF)
-
-Stlačte "Stornovať", ak chcete ZRUŠIŤ heslo vlastníka</value>
-    </data>
     <data name="FillWithDefaultPassword" xml:space="preserve">
     <value>Vyplniť predvoleným heslom z Nastavení</value>
   </data>

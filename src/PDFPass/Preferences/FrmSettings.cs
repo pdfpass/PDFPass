@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
@@ -115,7 +114,7 @@ namespace PDFPass.Preferences
             label2.Text = Strings.PermissionsForOutputFile;
             label3.Text = Strings.Algorithm;
             var permissionsWarning = Strings.PermissionsIgnoredWarning;
-            var learnMore = Strings.PermissionsLearnMore;
+            var learnMore = Strings.LearnMore;
             label4.Text = $"{permissionsWarning} {learnMore}";
             label4.Links.Clear();
             label4.Links.Add(permissionsWarning.Length + 1, learnMore.Length);
@@ -284,8 +283,7 @@ namespace PDFPass.Preferences
 
         private void label4_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            var docsLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "sk" or "cs" ? "sk" : "en";
-            OpenWebSite($"https://pdfpass.app/{docsLanguage}/docs/#permissions");
+            LanguageHelper.OpenDocumentation("permissions");
         }
 
         private static void OpenWebSite(string urlToOpen)

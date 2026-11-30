@@ -86,20 +86,17 @@
     <data name="Passwords" xml:space="preserve">
         <value>Salasanat</value>
     </data>
-    <data name="Change" xml:space="preserve">
-        <value>Vaihda</value>
-    </data>
-    <data name="OwnerPasswordSet" xml:space="preserve">
-        <value>Omistajan salasana on asetettu.</value>
-    </data>
-    <data name="OwnerPasswordEmpty" xml:space="preserve">
-        <value>Omistajan salasanaa ei ole asetettu.</value>
-    </data>
     <data name="CopiedToClipboard" xml:space="preserve">
         <value>Kopioitu leikepöydälle.</value>
     </data>
-    <data name="PasswordForLocking" xml:space="preserve">
-        <value>Salasana PDF:n suojaamiseen 🔒</value>
+    <data name="UserPassword" xml:space="preserve">
+        <value>Käyttäjän salasana</value>
+    </data>
+    <data name="DefaultPassword" xml:space="preserve">
+        <value>Oletus</value>
+    </data>
+    <data name="ClearPassword" xml:space="preserve">
+        <value>Tyhjennä</value>
     </data>
     <data name="PasswordForUnlocking" xml:space="preserve">
         <value>Salasana PDF:n avaamiseen 🔓</value>
@@ -109,6 +106,12 @@
     </data>
     <data name="EnterPassword" xml:space="preserve">
         <value>(anna salasana)</value>
+    </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+        <value>(anna käyttäjän salasana)</value>
+    </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+        <value>(anna omistajan salasana)</value>
     </data>
     <data name="PasswordLengthWarning" xml:space="preserve">
         <value>Yli 32 merkin salasanat lyhennetään PDF-määrityksen mukaisesti.</value>
@@ -208,6 +211,9 @@
     </data>
     <data name="NoReadingPasswordWarning" xml:space="preserve">
         <value>Asiakirjan avaussalasanaa ei ole annettu. Jatketaanko silti?</value>
+    </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+        <value>Käyttäjän ja omistajan salasanat ovat samat. Jokainen, joka tietää salasanan, voi avata PDF-tiedoston täydellisin käyttöoikeuksin. Salataanko silti?</value>
     </data>
     <data name="Warning" xml:space="preserve">
         <value>Varoitus</value>
@@ -316,7 +322,7 @@
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
         <value>PDF-käyttöoikeuksien noudattamista ei voida taata.</value>
     </data>
-    <data name="PermissionsLearnMore" xml:space="preserve">
+    <data name="LearnMore" xml:space="preserve">
         <value>Lue lisää</value>
     </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
@@ -381,15 +387,6 @@
     </data>
 
     <!-- Input box resources -->
-    <data name="SetOwnerPassword" xml:space="preserve">
-        <value>Aseta omistajan salasana</value>
-    </data>
-    <data name="EnterOwnerPasswordPrompt" xml:space="preserve">
-        <value>Anna omistajan salasana.
-(Omistajan salasana rajoittaa PDF:n muokkaamista.)
-
-Poista omistajan salasana valitsemalla Peruuta.</value>
-    </data>
     <data name="FillWithDefaultPassword" xml:space="preserve">
         <value>Käytä asetuksissa määritettyä oletussalasanaa</value>
     </data>
