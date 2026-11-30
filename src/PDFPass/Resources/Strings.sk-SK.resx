@@ -149,6 +149,12 @@
     <data name="UseWatermark" xml:space="preserve">
     <value>Použiť vodotlač 💧</value>
   </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+    <value>Krytie vodotlače (%)</value>
+  </data>
+    <data name="Opacity" xml:space="preserve">
+    <value>Nepriehľadnosť</value>
+  </data>
     <data name="Sample" xml:space="preserve">
     <value>Vzor</value>
   </data>

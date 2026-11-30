@@ -149,6 +149,12 @@
     <data name="UseWatermark" xml:space="preserve">
     <value>Použít vodoznak 💧</value>
   </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+    <value>Krytí vodoznaku (%)</value>
+  </data>
+    <data name="Opacity" xml:space="preserve">
+    <value>Neprůhlednost</value>
+  </data>
     <data name="Sample" xml:space="preserve">
     <value>Vzor</value>
   </data>
