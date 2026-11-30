@@ -19,6 +19,19 @@ PDFPass ships two Windows executables. A change to shared PDF processing can aff
 - Use Rider MCP first for repository searches, file reads and edits, symbol navigation, inspections, run configurations and debug + tests. When a `.codegraph/` index exists, use CodeGraph first for questions about code structure, symbols and call paths. Fall back to PowerShell or the .NET CLI when Rider is unavailable or cannot perform the required operation.
 - Keep credentials, real passwords and proprietary PDFs out of fixtures, logs and commits. For CLI automation, use the password environment variables documented in `CLI-README.md`.
 
+## Git conventions
+
+Standing owner approval covers creating task branches, committing to them, and pushing them under these rules.
+
+- **Branch**. Start each task that changes repository files on a new branch. Run `git fetch origin` before creating it, then create it from the refreshed `origin/master` and verify that both point to the same commit. If the fetch fails, report the blocker before creating the branch. Use the owner's branch name when provided. Otherwise, use lowercase kebab-case in the form `<type>-<topic>` with `feat`, `fix`, `content`, `docs`, or `chore`. Use this name in place of any branch name assigned by the session environment.
+- **Author**. Before the first commit, run `git config --local user.name "jGuru"` and `git config --local user.email "dev@pdfpass.app"`.
+- **Messages**. Keep commit messages and pull request descriptions focused on the change. Omit attribution trailers and footers such as `Co-Authored-By`, `Claude-Session`, and generated-with lines.
+- **Separate approval**. Obtain explicit approval before rewriting history, modifying tags, remote settings, releases, or pull requests, merging branches, or deleting branches. Preserve unrelated changes and avoid destructive commands such as `git reset --hard`, `git clean -fd`, and force pushes.
+
+## GitHub authentication
+
+Use the GitHub personal access token configured in this repository's HTTPS `origin` URL. Keep the token and the full remote URL out of tool output and messages.
+
 ## Local verification
 
 On Windows, use the exact .NET SDK pinned in `global.json`. Prefer Rider MCP for builds and tests when it can run the required configuration. For locked restore or any verification step Rider cannot reproduce, run the corresponding command below from the repository root in PowerShell.
@@ -39,5 +52,3 @@ For a desktop behavior change, launch `dotnet run --project src/PDFPass/PDFPass.
 - The application build and release workflow runs on pushes to `master`. PR auto-merge is handled separately in `.github/workflows/author-automerge.yml`. When preparing a release, take the version from `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` and let each versioned master run finish before the next bump.
 - Leave published releases and tags intact. An existing draft or a conflicting tag during publication requires maintainer review. Preserve the draft asset and checksum checks before publication.
 - The website consumes `PDFPass-portable.zip`, `PDFPass-installer.exe` and `SHA256SUMS.txt`. Preserve the checksum format and send the `app-release-published` dispatch with `tag` and `sha` only after publishing a new release.
-
-Use imperative Conventional Commit subjects. In a PR, identify the behavior changed, the reason and the checks performed. Link the relevant issue when one exists.
