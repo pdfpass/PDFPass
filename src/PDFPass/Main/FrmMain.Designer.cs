@@ -61,8 +61,11 @@ namespace PDFPass.Main
 	        gbWatermark = new System.Windows.Forms.GroupBox();
 	        cmbWatermark = new System.Windows.Forms.ComboBox();
 	        cbWatermark = new System.Windows.Forms.CheckBox();
+	        nudWatermarkOpacity = new System.Windows.Forms.NumericUpDown();
+	        lblWatermarkPercent = new System.Windows.Forms.Label();
 	        label1 = new System.Windows.Forms.Label();
 	        btnPasteTooltip = new System.Windows.Forms.ToolTip(components);
+	        watermarkOpacityTooltip = new System.Windows.Forms.ToolTip(components);
 	        pbLanguage = new System.Windows.Forms.PictureBox();
 	        languageToolTip = new System.Windows.Forms.ToolTip(components);
 	        statusStrip = new System.Windows.Forms.StatusStrip();
@@ -71,6 +74,7 @@ namespace PDFPass.Main
 	        groupBox2.SuspendLayout();
 	        groupBox3.SuspendLayout();
 	        gbWatermark.SuspendLayout();
+	        ((System.ComponentModel.ISupportInitialize)nudWatermarkOpacity).BeginInit();
 	        ((System.ComponentModel.ISupportInitialize)pbLanguage).BeginInit();
 	        statusStrip.SuspendLayout();
 	        SuspendLayout();
@@ -393,6 +397,8 @@ namespace PDFPass.Main
 	        // 
 	        gbWatermark.Controls.Add(cmbWatermark);
 	        gbWatermark.Controls.Add(cbWatermark);
+	        gbWatermark.Controls.Add(nudWatermarkOpacity);
+	        gbWatermark.Controls.Add(lblWatermarkPercent);
 	        gbWatermark.Controls.Add(label1);
 	        gbWatermark.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        gbWatermark.Location = new System.Drawing.Point(10, 411);
@@ -409,10 +415,10 @@ namespace PDFPass.Main
 	        cmbWatermark.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        cmbWatermark.FormattingEnabled = true;
 	        cmbWatermark.Items.AddRange(new object[] { "Vzor", "Kópia", "Dôverné", "Návrh" });
-	        cmbWatermark.Location = new System.Drawing.Point(280, 17);
+	        cmbWatermark.Location = new System.Drawing.Point(332, 17);
 	        cmbWatermark.Name = "cmbWatermark";
-	        cmbWatermark.Size = new System.Drawing.Size(250, 29);
-	        cmbWatermark.TabIndex = 1;
+	        cmbWatermark.Size = new System.Drawing.Size(198, 29);
+	        cmbWatermark.TabIndex = 2;
 	        // 
 	        // cbWatermark
 	        // 
@@ -426,13 +432,31 @@ namespace PDFPass.Main
 	        cbWatermark.UseVisualStyleBackColor = true;
 	        cbWatermark.CheckedChanged += cbWatermark_CheckedChanged;
 	        // 
+	        // nudWatermarkOpacity
+	        //
+	        nudWatermarkOpacity.Enabled = false;
+	        nudWatermarkOpacity.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        nudWatermarkOpacity.Location = new System.Drawing.Point(202, 17);
+	        nudWatermarkOpacity.Name = "nudWatermarkOpacity";
+	        nudWatermarkOpacity.Size = new System.Drawing.Size(54, 29);
+	        nudWatermarkOpacity.TabIndex = 1;
+	        nudWatermarkOpacity.Value = 20;
+	        //
+	        // lblWatermarkPercent
+	        //
+	        lblWatermarkPercent.AutoSize = true;
+	        lblWatermarkPercent.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        lblWatermarkPercent.Location = new System.Drawing.Point(258, 21);
+	        lblWatermarkPercent.Name = "lblWatermarkPercent";
+	        lblWatermarkPercent.Text = "%";
+	        //
 	        // label1
 	        // 
 	        label1.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        label1.Location = new System.Drawing.Point(198, 21);
+	        label1.Location = new System.Drawing.Point(279, 21);
 	        label1.Name = "label1";
-	        label1.Size = new System.Drawing.Size(82, 21);
-	        label1.TabIndex = 2;
+	        label1.Size = new System.Drawing.Size(53, 21);
+	        label1.TabIndex = 3;
 	        label1.Text = "Text:";
 	        label1.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
 	        // 
@@ -506,6 +530,7 @@ namespace PDFPass.Main
 	        groupBox3.PerformLayout();
 	        gbWatermark.ResumeLayout(false);
 	        gbWatermark.PerformLayout();
+	        ((System.ComponentModel.ISupportInitialize)nudWatermarkOpacity).EndInit();
 	        ((System.ComponentModel.ISupportInitialize)pbLanguage).EndInit();
 	        statusStrip.ResumeLayout(false);
 	        statusStrip.PerformLayout();
@@ -550,7 +575,10 @@ namespace PDFPass.Main
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cmbWatermark;
         private System.Windows.Forms.CheckBox cbWatermark;
+        private System.Windows.Forms.NumericUpDown nudWatermarkOpacity;
+        private System.Windows.Forms.Label lblWatermarkPercent;
         private System.Windows.Forms.Button btnPaste;
         private ToolTip btnPasteTooltip;
+        private ToolTip watermarkOpacityTooltip;
     }
 }

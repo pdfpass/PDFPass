@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -156,6 +157,7 @@ public sealed class CliTests : IDisposable
         Assert.Contains("encrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("decrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("watermark", help.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("--opacity", help.Stdout);
         Assert.Empty(help.Stderr);
 
         var commandHelp = await RunAsync("encrypt", "--owner-password", OWNER_PASSWORD, "--help");
@@ -179,18 +181,26 @@ public sealed class CliTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WatermarkIsDiagonalOnAllPagesAndPreservesOriginalContent(bool encrypt)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, 35)]
+    [InlineData(true, 65)]
+    [InlineData(false, 0)]
+    [InlineData(true, 100)]
+    public async Task WatermarkIsDiagonalOnAllPagesAndPreservesOriginalContent(bool encrypt, int? opacityPercent)
     {
         var input = CreatePdf();
         var output = FilePath("dôverný dokument.pdf");
 
-        var result = encrypt
-            ? await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
-                "--watermark", WATERMARK)
-            : await RunAsync("watermark", "-i", input, "-o", output, "--text", WATERMARK);
-        AssertSuccess(result, output);
+        string[] arguments = encrypt
+            ? ["encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD, "--watermark", WATERMARK]
+            : ["watermark", "-i", input, "-o", output, "--text", WATERMARK];
+        if (opacityPercent is int percent)
+        {
+            arguments = [.. arguments, "--opacity", percent.ToString(CultureInfo.InvariantCulture)];
+        }
+
+        AssertSuccess(await RunAsync(arguments), output);
 
         using var reader = OpenReader(output, encrypt ? OWNER_PASSWORD : null);
         using var pdf = new PdfDocument(reader);
@@ -199,6 +209,10 @@ public sealed class CliTests : IDisposable
         for (var pageNumber = 1; pageNumber <= pdf.GetNumberOfPages(); pageNumber++)
         {
             var page = pdf.GetPage(pageNumber);
+            var states = page.GetResources().GetPdfObject().GetAsDictionary(PdfName.ExtGState);
+            var fillOpacities = states?.KeySet()
+                .Select(key => states.GetAsDictionary(key).GetAsNumber(PdfName.ca)?.FloatValue() ?? 1f) ?? [];
+            Assert.All(fillOpacities.DefaultIfEmpty(1f), opacity => Assert.Equal((opacityPercent ?? 20) / 100f, opacity, 3));
             var watermark = new WatermarkListener();
             new PdfCanvasProcessor(watermark).ProcessPageContent(page);
             var baseline = Assert.Single(watermark.Baselines);
@@ -238,6 +252,32 @@ public sealed class CliTests : IDisposable
         AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", ""), 2, "text");
         AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--watermark", "  "), 2, "watermark");
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public async Task EncryptRejectsOpacityWithoutWatermark()
+    {
+        var input = CreatePdf();
+        var output = FilePath("opacity-without-watermark.pdf");
+
+        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+            "--opacity", "35"), 2, "--opacity requires --watermark");
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("101")]
+    [InlineData("35.5")]
+    public async Task WatermarkCommandsRejectInvalidOpacity(string opacity)
+    {
+        var input = CreatePdf();
+        var output = FilePath("invalid-opacity.pdf");
+
+        AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", WATERMARK, "--opacity", opacity), 2);
+        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+            "--watermark", WATERMARK, "--opacity", opacity), 2);
         Assert.False(File.Exists(output));
     }
 

@@ -25,6 +25,9 @@ internal sealed class EncryptOptions : FileOptions
 
     [Option("watermark")]
     public string? Watermark { get; set; }
+
+    [Option("opacity")]
+    public int? OpacityPercent { get; set; }
 }
 
 [Verb("decrypt")]
@@ -39,4 +42,7 @@ internal sealed class WatermarkOptions : FileOptions
 {
     [Option("text", Required = true)]
     public string Text { get; set; } = string.Empty;
+
+    [Option("opacity")]
+    public int? OpacityPercent { get; set; }
 }

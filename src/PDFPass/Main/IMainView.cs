@@ -10,6 +10,7 @@ namespace PDFPass.Main
         string UserPassword { get; set; }
         string? OwnerPassword { get; set; }
         bool WatermarkEnabled { get; set; }
+        int WatermarkOpacityPercent { get; }
         string WatermarkText { get; set; }
         bool EncryptOnStart { get; set; }
 

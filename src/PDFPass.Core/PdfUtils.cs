@@ -13,6 +13,8 @@ namespace PDFPass.Pdf;
 
 public abstract class PdfUtils
 {
+    private const float DefaultWatermarkOpacity = 0.2f;
+
     // List of characters to be used in random passwords
     private const string PwChars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789#@&#@&#@&#@&";
 
@@ -86,11 +88,11 @@ public abstract class PdfUtils
     }
 
     public static void WriteEncryptedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
-        string watermarkText)
+        string watermarkText, float watermarkOpacity = DefaultWatermarkOpacity)
     {
         using var reader = new PdfReader(inputFileName);
         using var writer = new PdfWriter(outputFileName, writerProperties);
-        StampPdf(reader, writer, watermarkText);
+        StampPdf(reader, writer, watermarkText, watermarkOpacity);
     }
 
     public static void WriteDecryptedPdf(string inputFileName, string outputFileName, string readPassword)
@@ -105,11 +107,11 @@ public abstract class PdfUtils
     }
 
     public static void WriteFromUnencryptedPdf(string inputFileName, Stream output, WriterProperties writerProperties,
-        string? watermarkText)
+        string? watermarkText, float? watermarkOpacity = null)
     {
         using var reader = new PdfReader(inputFileName);
         using var writer = new PdfWriter(output, writerProperties);
-        StampPdf(reader, writer, watermarkText, requireEncrypted: false);
+        StampPdf(reader, writer, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity, requireEncrypted: false);
     }
 
     public static void WriteDecryptedPdf(string inputFileName, Stream output, string password)
@@ -120,7 +122,7 @@ public abstract class PdfUtils
     }
 
     private static void StampPdf(PdfReader reader, PdfWriter writer, string? watermarkText = null,
-        bool? requireEncrypted = null)
+        float watermarkOpacity = DefaultWatermarkOpacity, bool? requireEncrypted = null)
     {
         // iText's stamping constructor checks IsOpenedWithFullPermission before writing.
         using var document = new PdfDocument(reader, writer);
@@ -141,7 +143,7 @@ public abstract class PdfUtils
                 PdfFontFactory.EmbeddingStrategy.FORCE_EMBEDDED);
             for (var i = 1; i <= document.GetNumberOfPages(); i++)
             {
-                AddWatermark(document.GetPage(i), font, watermarkText);
+                AddWatermark(document.GetPage(i), font, watermarkText, watermarkOpacity);
             }
         }
     }
@@ -162,7 +164,7 @@ public abstract class PdfUtils
         return result;
     }
 
-    private static void AddWatermark(PdfPage page, PdfFont font, string watermark)
+    private static void AddWatermark(PdfPage page, PdfFont font, string watermark, float opacity)
     {
         var pageSize = page.GetPageSizeWithRotation();
         var x = (pageSize.GetLeft() + pageSize.GetRight()) / 2.5f;
@@ -170,7 +172,7 @@ public abstract class PdfUtils
         var text = new Text(watermark);
         text.SetFont(font);
         text.SetFontSize(150);
-        text.SetOpacity(0.2f);
+        text.SetOpacity(opacity);
 
         page.SetIgnorePageRotationForContent(true);
         var canvas = new Canvas(page, pageSize);
