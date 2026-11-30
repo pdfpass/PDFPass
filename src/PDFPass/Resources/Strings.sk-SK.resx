@@ -156,16 +156,16 @@
     <value>Nepriehľadnosť</value>
   </data>
     <data name="Sample" xml:space="preserve">
-    <value>Vzor</value>
+    <value>VZOR</value>
   </data>
     <data name="WCopy" xml:space="preserve">
-    <value>Kópia</value>
+    <value>KÓPIA</value>
   </data>
     <data name="Confidential" xml:space="preserve">
-    <value>Dôverné</value>
+    <value>DÔVERNÉ</value>
   </data>
     <data name="Draft" xml:space="preserve">
-    <value>Návrh</value>
+    <value>NÁVRH</value>
   </data>
 
     <data name="StatusReady" xml:space="preserve">
