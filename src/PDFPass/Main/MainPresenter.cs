@@ -41,7 +41,7 @@ namespace PDFPass.Main
                 _view.OwnerPassword = Settings.owner_password;
             }
 
-            UpdateView();
+            UpdateView(suggestOutputFile: true);
 
             if (_view.EncryptOnStart)
             {
@@ -78,8 +78,7 @@ namespace PDFPass.Main
                 || string.Equals(_view.OutputFile, _lastGeneratedOutputFile, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(_view.OutputFile, _model.InputFile, StringComparison.OrdinalIgnoreCase))
             {
-                _lastGeneratedOutputFile = GetFilenameWithSuffix(_model.InputFile, isEncrypted);
-                _view.OutputFile = _lastGeneratedOutputFile;
+                SetSuggestedOutputFile(_model.InputFile, isEncrypted);
             }
 
             _view.UpdateView(isEncrypted);
@@ -314,7 +313,7 @@ namespace PDFPass.Main
             }
         }
 
-        private string GetFilenameWithSuffix(string fileName, bool isInputEncrypted)
+        private void SetSuggestedOutputFile(string fileName, bool isInputEncrypted)
         {
             var name = Path.GetFileNameWithoutExtension(fileName);
             var newFileName = isInputEncrypted
@@ -322,10 +321,11 @@ namespace PDFPass.Main
                     ? $"{name[..^Strings.Encrypted.Length]}{Strings.Decrypted}.pdf"
                     : $"{name}-{Strings.Decrypted}.pdf"
                 : $"{name}-{Strings.Encrypted}.pdf";
-            return Path.Combine(Path.GetDirectoryName(fileName)!, newFileName);
+            _lastGeneratedOutputFile = Path.Combine(Path.GetDirectoryName(fileName)!, newFileName);
+            _view.OutputFile = _lastGeneratedOutputFile;
         }
 
-        private void UpdateView()
+        private void UpdateView(bool suggestOutputFile = false)
         {
             if (IsNullOrEmpty(_view.InputFile) || !File.Exists(_view.InputFile))
             {
@@ -334,6 +334,11 @@ namespace PDFPass.Main
             }
 
             var isEncrypted = PdfUtils.IsPdfReaderPasswordSet(_view.InputFile);
+            if (suggestOutputFile && IsNullOrEmpty(_view.OutputFile))
+            {
+                SetSuggestedOutputFile(_view.InputFile, isEncrypted);
+            }
+
             _view.UpdateView(isEncrypted);
         }
     }
