@@ -30,7 +30,6 @@ namespace PDFPass.Preferences
         /// </summary>
         private void InitializeComponent()
         {
-	        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FrmSettings));
 	        label1 = new System.Windows.Forms.Label();
 	        dlgOpen = new System.Windows.Forms.OpenFileDialog();
 	        btnOK = new RoundedButton();
@@ -65,20 +64,15 @@ namespace PDFPass.Preferences
 	        lblOwnerPassword = new System.Windows.Forms.Label();
 	        label3 = new System.Windows.Forms.Label();
 	        linkDonate = new System.Windows.Forms.LinkLabel();
-	        groupBoxLanguage = new System.Windows.Forms.GroupBox();
-	        pictureBox1 = new System.Windows.Forms.PictureBox();
-	        comboBoxLanguage = new System.Windows.Forms.ComboBox();
 	        groupBox1.SuspendLayout();
 	        groupBox2.SuspendLayout();
-	        groupBoxLanguage.SuspendLayout();
-	        ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
 	        SuspendLayout();
 	        // 
 	        // label1
 	        // 
 	        label1.Anchor = System.Windows.Forms.AnchorStyles.None;
 	        label1.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        label1.Location = new System.Drawing.Point(56, 597);
+	        label1.Location = new System.Drawing.Point(56, 514);
 	        label1.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        label1.Name = "label1";
 	        label1.Size = new System.Drawing.Size(373, 15);
@@ -495,7 +489,7 @@ namespace PDFPass.Preferences
 	        linkDonate.Anchor = System.Windows.Forms.AnchorStyles.None;
 	        linkDonate.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        linkDonate.LinkColor = System.Drawing.Color.MediumSlateBlue;
-	        linkDonate.Location = new System.Drawing.Point(17, 612);
+	        linkDonate.Location = new System.Drawing.Point(17, 529);
 	        linkDonate.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        linkDonate.Name = "linkDonate";
 	        linkDonate.Size = new System.Drawing.Size(457, 19);
@@ -505,42 +499,6 @@ namespace PDFPass.Preferences
 	        linkDonate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 	        linkDonate.LinkClicked += linkDonate_LinkClicked;
 	        // 
-	        // groupBoxLanguage
-	        // 
-	        groupBoxLanguage.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-	        groupBoxLanguage.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-	        groupBoxLanguage.Controls.Add(pictureBox1);
-	        groupBoxLanguage.Controls.Add(comboBoxLanguage);
-	        groupBoxLanguage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-	        groupBoxLanguage.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
-	        groupBoxLanguage.Location = new System.Drawing.Point(13, 519);
-	        groupBoxLanguage.Name = "groupBoxLanguage";
-	        groupBoxLanguage.Size = new System.Drawing.Size(457, 65);
-	        groupBoxLanguage.TabIndex = 18;
-	        groupBoxLanguage.TabStop = false;
-	        groupBoxLanguage.Text = "Jazyk / Language / Jazyk";
-	        // 
-	        // pictureBox1
-	        // 
-	        pictureBox1.Image = ((System.Drawing.Image)resources.GetObject("pictureBox1.Image"));
-	        pictureBox1.InitialImage = ((System.Drawing.Image)resources.GetObject("pictureBox1.InitialImage"));
-	        pictureBox1.Location = new System.Drawing.Point(12, 27);
-	        pictureBox1.Name = "pictureBox1";
-	        pictureBox1.Size = new System.Drawing.Size(123, 25);
-	        pictureBox1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-	        pictureBox1.TabIndex = 1;
-	        pictureBox1.TabStop = false;
-	        // 
-	        // comboBoxLanguage
-	        // 
-	        comboBoxLanguage.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-	        comboBoxLanguage.Font = new System.Drawing.Font("Segoe UI", 9.75F);
-	        comboBoxLanguage.FormattingEnabled = true;
-	        comboBoxLanguage.Location = new System.Drawing.Point(149, 27);
-	        comboBoxLanguage.Name = "comboBoxLanguage";
-	        comboBoxLanguage.Size = new System.Drawing.Size(236, 25);
-	        comboBoxLanguage.TabIndex = 0;
-	        comboBoxLanguage.SelectedIndexChanged += comboBoxLanguage_SelectedIndexChanged;
 	        // 
 	        // FrmSettings
 	        // 
@@ -548,8 +506,7 @@ namespace PDFPass.Preferences
 	        AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
 	        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 	        CancelButton = btnCancel;
-	        ClientSize = new System.Drawing.Size(576, 651);
-	        Controls.Add(groupBoxLanguage);
+	        ClientSize = new System.Drawing.Size(576, 568);
 	        Controls.Add(linkDonate);
 	        Controls.Add(groupBox2);
 	        Controls.Add(groupBox1);
@@ -567,16 +524,8 @@ namespace PDFPass.Preferences
 	        groupBox1.PerformLayout();
 	        groupBox2.ResumeLayout(false);
 	        groupBox2.PerformLayout();
-	        groupBoxLanguage.ResumeLayout(false);
-	        ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
 	        ResumeLayout(false);
         }
-
-        private System.Windows.Forms.PictureBox pictureBox1;
-
-        private System.Windows.Forms.ComboBox comboBoxLanguage;
-
-        private System.Windows.Forms.GroupBox groupBoxLanguage;
 
         #endregion
         private System.Windows.Forms.Label label1;

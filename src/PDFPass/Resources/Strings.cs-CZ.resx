@@ -379,12 +379,6 @@
     <data name="RunFileNotExists" xml:space="preserve">
     <value>Soubor programu ke spuštění neexistuje.</value>
   </data>
-    <data name="LanguageTitle" xml:space="preserve">
-      <value>Jazyk / Language / Kieli</value>
-    </data>
-    <data name="LanguageChangeRestartRequired" xml:space="preserve">
-  <value>Změna jazyka se plně projeví po restartu aplikace.</value>
-</data>
 
     <!-- Input box resources -->
     <data name="FillWithDefaultPassword" xml:space="preserve">
@@ -423,8 +417,5 @@
   </data>
     <data name="FileNotExist" xml:space="preserve">
       <value>Soubor neexistuje!</value>
-    </data>
-    <data name="SetLanguage" xml:space="preserve">
-      <value>Nastavení jazyka</value>
     </data>
 </root>
