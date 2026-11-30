@@ -164,7 +164,7 @@ namespace PDFPass.Preferences
             };
 
             // Attach datasource to combo box.
-            cboEncryptionType.DataSource = new BindingSource(encryptionTypes, null);
+            cboEncryptionType.DataSource = new BindingSource(encryptionTypes, string.Empty);
             cboEncryptionType.DisplayMember = "Value";
             cboEncryptionType.ValueMember = "Key";
 
