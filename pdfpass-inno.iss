@@ -25,6 +25,7 @@ DefaultDirName={autopf}\{#MyAppName}
 ; "ArchitecturesAllowed=x64compatible" specifies that Setup cannot run
 ; on anything but x64 and Windows 11 on Arm.
 ArchitecturesAllowed=x64compatible
+SetupArchitecture=x64
 ; Runtime floor only; supported Windows editions must still be serviced.
 MinVersion=10.0.14393
 ; "ArchitecturesInstallIn64BitMode=x64compatible" requests that the
