@@ -27,6 +27,11 @@ namespace PDFPass.Main
             InitializeComponent();
             ApplyColors();
 
+            RegisterOpacityTooltip(nudWatermarkOpacity);
+            RegisterOpacityTooltip(lblWatermarkPercent);
+            foreach (Control child in nudWatermarkOpacity.Controls)
+                RegisterOpacityTooltip(child);
+
             // Update UI with localized text
             UpdateUiText();
 
@@ -302,11 +307,6 @@ namespace PDFPass.Main
             // Update checkbox
             cbWatermark.Text = Strings.UseWatermark;
             nudWatermarkOpacity.AccessibleName = Strings.WatermarkOpacity;
-            var opacity = Strings.Opacity;
-            watermarkOpacityTooltip.SetToolTip(lblWatermarkPercent, opacity);
-            watermarkOpacityTooltip.SetToolTip(nudWatermarkOpacity, opacity);
-            foreach (Control child in nudWatermarkOpacity.Controls)
-                watermarkOpacityTooltip.SetToolTip(child, opacity);
 
             // Update placeholders
             txtPassword.PlaceholderText = Strings.EnterPassword;
@@ -405,6 +405,14 @@ namespace PDFPass.Main
         {
             cmbWatermark.Enabled = cbWatermark.Checked;
             nudWatermarkOpacity.Enabled = cbWatermark.Checked;
+        }
+
+        private void RegisterOpacityTooltip(Control control)
+        {
+            control.MouseHover += (sender, e) =>
+                watermarkOpacityTooltip.Show(Strings.Opacity, nudWatermarkOpacity,
+                    new Point(0, nudWatermarkOpacity.ClientSize.Height + 4), watermarkOpacityTooltip.AutoPopDelay);
+            control.MouseLeave += (sender, e) => watermarkOpacityTooltip.Hide(nudWatermarkOpacity);
         }
 
         private void btnPaste_Click(object sender, EventArgs e)
