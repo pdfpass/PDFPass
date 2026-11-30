@@ -219,16 +219,16 @@
         <value>Varoitus</value>
     </data>
     <data name="ConfirmReadingPassword" xml:space="preserve">
-        <value>Vahvista asiakirjan avaussalasana.</value>
+        <value>Anna käyttäjän salasana uudelleen.</value>
     </data>
     <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
-        <value>Vahvista avaussalasana</value>
+        <value>Vahvista käyttäjän salasana</value>
     </data>
     <data name="PasswordsMismatch" xml:space="preserve">
         <value>Salasanat eivät täsmää. Yritä uudelleen.</value>
     </data>
     <data name="OwnerPasswordSetConfirm" xml:space="preserve">
-        <value>Omistajan salasana on asetettu. Vahvista salasana.</value>
+        <value>Anna omistajan salasana uudelleen.</value>
     </data>
     <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
         <value>Vahvista omistajan salasana</value>
@@ -381,9 +381,6 @@
     </data>
 
     <!-- Input box resources -->
-    <data name="FillWithDefaultPassword" xml:space="preserve">
-        <value>Käytä asetuksissa määritettyä oletussalasanaa</value>
-    </data>
 
     <!-- Command-line options -->
     <data name="OwnerPassOption" xml:space="preserve">

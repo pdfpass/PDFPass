@@ -219,16 +219,16 @@
     <value>Upozornenie</value>
   </data>
     <data name="ConfirmReadingPassword" xml:space="preserve">
-    <value>Zadajte heslo uzamknutia čítania pre potvrdenie.</value>
+    <value>Znova zadajte používateľské heslo.</value>
   </data>
     <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
-    <value>Potvrdenie hesla uzamknutia čítania</value>
+    <value>Potvrdenie používateľského hesla</value>
   </data>
     <data name="PasswordsMismatch" xml:space="preserve">
     <value>Hesla sa nezhodujú. Zopakujte.</value>
   </data>
     <data name="OwnerPasswordSetConfirm" xml:space="preserve">
-    <value>Heslo vlastníka bolo nastavené. Potvrdťe prosím heslo opät.</value>
+    <value>Znova zadajte heslo vlastníka.</value>
   </data>
     <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
     <value>Potvrdenie hesla vlastníka</value>
@@ -381,9 +381,6 @@
   </data>
 
     <!-- Input box resources -->
-    <data name="FillWithDefaultPassword" xml:space="preserve">
-    <value>Vyplniť predvoleným heslom z Nastavení</value>
-  </data>
 
     <!-- Command-line options -->
     <data name="OwnerPassOption" xml:space="preserve">

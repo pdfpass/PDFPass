@@ -219,19 +219,19 @@
     <value>Warning</value>
   </data>
     <data name="ConfirmReadingPassword" xml:space="preserve">
-    <value>Please confirm the document password.</value>
+    <value>Re-enter the user password.</value>
   </data>
     <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
-    <value>Confirm Document Password</value>
+    <value>Confirm user password</value>
   </data>
     <data name="PasswordsMismatch" xml:space="preserve">
     <value>Passwords do not match. Please try again.</value>
   </data>
     <data name="OwnerPasswordSetConfirm" xml:space="preserve">
-    <value>An owner password has been set. Please confirm it now.</value>
+    <value>Re-enter the owner password.</value>
   </data>
     <data name="ConfirmOwnerPasswordTitle" xml:space="preserve">
-    <value>Confirm Owner Password</value>
+    <value>Confirm owner password</value>
   </data>
     <data name="OwnerPasswordMismatch" xml:space="preserve">
     <value>Owner password does not match. Please try again.</value>
@@ -381,9 +381,6 @@
   </data>
 
     <!-- Input box resources -->
-    <data name="FillWithDefaultPassword" xml:space="preserve">
-    <value>Use default password from Settings</value>
-  </data>
 
     <!-- Command-line options -->
     <data name="OwnerPassOption" xml:space="preserve">
