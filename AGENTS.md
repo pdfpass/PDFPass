@@ -44,7 +44,13 @@ dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build
 
 The test suite launches the CLI from the matching build configuration. To exercise a published binary, set `PDFPASSC_EXE` to its full path for the test process. Leave it unset when checking local code changes.
 
-For a desktop behavior change, launch `dotnet run --project src/PDFPass/PDFPass.csproj` and exercise the affected interaction. Test registration, shortcuts, upgrade and uninstall in a disposable Windows VM. Report which checks ran and any remaining verification gaps.
+### Required desktop UI testing
+
+**Microsoft UI Automation (UIA) directly from Windows PowerShell is the only supported method for automated testing of the PDFPass desktop UI.** This requirement supersedes the general Rider testing preference for desktop UI interactions. Run the UIA commands directly in Windows PowerShell outside any computer-use plugin.
+
+For a desktop behavior change, launch `dotnet run --project src/PDFPass/PDFPass.csproj` and exercise the affected interaction in the running app. Load the UIA assemblies in Windows PowerShell with `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes`. Use `System.Windows.Automation.AutomationElement` to locate controls and UIA control patterns such as `InvokePattern` to interact with them. If direct UIA testing is unavailable, report the verification gap.
+
+Test registration, shortcuts, upgrade and uninstall in a disposable Windows VM. Report which checks ran and any remaining verification gaps.
 
 ## Packaging and releases
 
