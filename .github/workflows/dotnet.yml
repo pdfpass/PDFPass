@@ -38,11 +38,11 @@ jobs:
             'src\PDFPass.Core\packages.lock.json'
             'tests\PDFPass.Tests\PDFPass.Tests.csproj'
             'tests\PDFPass.Tests\packages.lock.json'
-            'pdfpasss-inno.iss'
+            'pdfpass-inno.iss'
             'LICENSE'
-            'cmds\kontextove-menu-zaregistruj.cmd'
-            'cmds\kontextove-menu-odregistruj.cmd'
-            'cmds\pridaj-odkaz-na-plochu.cmd'
+            'cmds\register-context-menu.cmd'
+            'cmds\unregister-context-menu.cmd'
+            'cmds\create-desktop-shortcut.cmd'
           )
           foreach ($file in $requiredFiles) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
@@ -130,14 +130,23 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          choco upgrade innosetup --version=6.7.1 --allow-downgrade -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed: $LASTEXITCODE" }
-          $compiler = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          $innoVersion = '7.1.1'
+          $innoUrl = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-$innoVersion-x64.exe"
+          $expectedSha256 = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          $innoInstaller = Join-Path $env:RUNNER_TEMP "innosetup-$innoVersion-x64.exe"
+          Invoke-WebRequest -Uri $innoUrl -OutFile $innoInstaller
+          $actualSha256 = (Get-FileHash -LiteralPath $innoInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -cne $expectedSha256) {
+            throw "Inno Setup installer SHA-256 mismatch: expected $expectedSha256, got $actualSha256."
+          }
+          $proc = Start-Process -FilePath $innoInstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Inno Setup installation failed: $($proc.ExitCode)" }
+          $compiler = 'C:\Program Files\Inno Setup 7\ISCC.exe'
           if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw "Compiler not found: $compiler" }
           # ISCC.exe file metadata can be 0.0.0.0; query the running compiler instead.
           $probe = @'
-          #if Ver != EncodeVer(6, 7, 1, 0)
-            #error Unexpected Inno Setup compiler version; expected 6.7.1.
+          #if Ver != EncodeVer(7, 1, 1, 0)
+            #error Unexpected Inno Setup compiler version; expected 7.1.1.
           #endif
           #pragma message "Inno Setup compiler version: " + DecodeVer(Ver)
           [Setup]
@@ -149,8 +158,8 @@ jobs:
           '@
           $probe | & $compiler '-'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler validation failed at $compiler (exit $LASTEXITCODE)." }
-          Write-Host "Validated Inno Setup 6.7.1 at $compiler"
-          'INNO_VERSION=6.7.1' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Validated Inno Setup $innoVersion at $compiler"
+          "INNO_VERSION=$innoVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Package and validate release assets
         shell: pwsh
         run: |
@@ -160,9 +169,9 @@ jobs:
           $files = @{
             'PDFPass.exe' = 'bin\Release\PDFPass.exe'
             'pdfpassc.exe' = 'bin\Release\cli\pdfpassc.exe'
-            'kontextove-menu-zaregistruj.cmd' = 'cmds\kontextove-menu-zaregistruj.cmd'
-            'kontextove-menu-odregistruj.cmd' = 'cmds\kontextove-menu-odregistruj.cmd'
-            'pridaj-odkaz-na-plochu.cmd' = 'cmds\pridaj-odkaz-na-plochu.cmd'
+            'register-context-menu.cmd' = 'cmds\register-context-menu.cmd'
+            'unregister-context-menu.cmd' = 'cmds\unregister-context-menu.cmd'
+            'create-desktop-shortcut.cmd' = 'cmds\create-desktop-shortcut.cmd'
           }
           foreach ($name in $files.Keys) { Copy-Item -LiteralPath $files[$name] -Destination (Join-Path $portable $name) }
           $zip = 'release-assets\PDFPass-portable.zip'
@@ -183,7 +192,7 @@ jobs:
               if ($hash -cne (Get-FileHash -LiteralPath $files[$name] -Algorithm SHA256).Hash) { throw "ZIP content mismatch: $name" }
             }
           } finally { $archive.Dispose() }
-          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DMyAppVersion=$env:RELEASE_VERSION" pdfpasss-inno.iss
+          & 'C:\Program Files\Inno Setup 7\ISCC.exe' "/DMyAppVersion=$env:RELEASE_VERSION" pdfpass-inno.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
           $installer = 'release-inno\pdfpass-installer.exe'
           if (!(Test-Path -LiteralPath $installer -PathType Leaf) -or (Get-Item -LiteralPath $installer).Length -eq 0) { throw 'Missing or empty installer.' }
