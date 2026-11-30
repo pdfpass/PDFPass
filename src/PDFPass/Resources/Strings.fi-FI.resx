@@ -156,16 +156,16 @@
         <value>Peittävyys</value>
     </data>
     <data name="Sample" xml:space="preserve">
-        <value>Näyte</value>
+        <value>NÄYTE</value>
     </data>
     <data name="WCopy" xml:space="preserve">
-        <value>Kopio</value>
+        <value>KOPIO</value>
     </data>
     <data name="Confidential" xml:space="preserve">
-        <value>Luottamuksellinen</value>
+        <value>LUOTTAMUKSELLINEN</value>
     </data>
     <data name="Draft" xml:space="preserve">
-        <value>Luonnos</value>
+        <value>LUONNOS</value>
     </data>
 
     <data name="StatusReady" xml:space="preserve">

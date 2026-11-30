@@ -156,16 +156,16 @@
     <value>Opacity</value>
   </data>
     <data name="Sample" xml:space="preserve">
-    <value>Sample</value>
+    <value>SAMPLE</value>
   </data>
   <data name="WCopy" xml:space="preserve">
-    <value>Copy</value>
+    <value>COPY</value>
   </data>
     <data name="Confidential" xml:space="preserve">
-    <value>Confidential</value>
+    <value>CONFIDENTIAL</value>
   </data>
     <data name="Draft" xml:space="preserve">
-    <value>Draft</value>
+    <value>DRAFT</value>
   </data>
 
     <data name="StatusReady" xml:space="preserve">
