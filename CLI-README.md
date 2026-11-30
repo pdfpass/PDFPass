@@ -58,7 +58,7 @@ With `PDFPASSC_PASSWORD` set to the owner password:
 
 ### Watermark
 
-`watermark` adds diagonal text to every page of an unencrypted PDF and writes an unencrypted copy. To watermark and encrypt in one invocation, use `encrypt --watermark <text>`. For an already encrypted PDF, decrypt it first.
+`watermark` adds centered text from bottom left to top right on every page of an unencrypted PDF and writes an unencrypted copy. The text width is 70% of the visible page diagonal. To watermark and encrypt in one invocation, use `encrypt --watermark <text>`. For an already encrypted PDF, decrypt it first.
 
 ```powershell
 .\pdfpassc.exe watermark -i 'Original document.pdf' -o 'Watermarked document.pdf' --text 'Dôverné' --opacity 35

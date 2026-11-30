@@ -218,12 +218,21 @@ public sealed class CliTests : IDisposable
             var baseline = Assert.Single(watermark.Baselines);
             var start = baseline.GetStartPoint();
             var end = baseline.GetEndPoint();
-            var dx = Math.Abs(end.Get(Vector.I1) - start.Get(Vector.I1));
-            var dy = Math.Abs(end.Get(Vector.I2) - start.Get(Vector.I2));
-            Assert.True(dx > 0 && Math.Abs(dx - dy) < 1, $"Unexpected baseline on page {pageNumber}: {dx}, {dy}.");
-            var size = page.GetPageSize();
-            Assert.InRange((start.Get(Vector.I1) + end.Get(Vector.I1)) / 2, size.GetLeft(), size.GetRight());
-            Assert.InRange((start.Get(Vector.I2) + end.Get(Vector.I2)) / 2, size.GetBottom(), size.GetTop());
+            var dx = end.Get(Vector.I1) - start.Get(Vector.I1);
+            var dy = end.Get(Vector.I2) - start.Get(Vector.I2);
+            var size = page.GetCropBox();
+            var width = size.GetWidth();
+            var height = size.GetHeight();
+            var diagonal = MathF.Sqrt(width * width + height * height);
+            var angle = page.GetRotation() == 90 ? MathF.Atan2(width, height) + MathF.PI / 2 : MathF.Atan2(height, width);
+            var cos = MathF.Cos(angle);
+            var sin = MathF.Sin(angle);
+            Assert.InRange(dx - 0.7f * diagonal * cos, -0.1f, 0.1f);
+            Assert.InRange(dy - 0.7f * diagonal * sin, -0.1f, 0.1f);
+
+            var offsetX = (start.Get(Vector.I1) + end.Get(Vector.I1) - size.GetLeft() - size.GetRight()) / 2;
+            var offsetY = (start.Get(Vector.I2) + end.Get(Vector.I2) - size.GetBottom() - size.GetTop()) / 2;
+            Assert.InRange(offsetX * cos + offsetY * sin, -0.1f, 0.1f);
         }
 
         AssertPlainPdf(input);
@@ -369,6 +378,7 @@ public sealed class CliTests : IDisposable
             if (pageNumber == 2)
             {
                 page.SetRotation(90);
+                page.SetCropBox(new Rectangle(20, 40, 500, 700));
             }
 
             var canvas = new PdfCanvas(page);
