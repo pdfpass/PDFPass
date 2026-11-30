@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
@@ -110,7 +111,11 @@ namespace PDFPass.Preferences
             label1.Text = Strings.Copyright;
             label2.Text = Strings.PermissionsForOutputFile;
             label3.Text = Strings.Algorithm;
-            label4.Text = Strings.PermissionsIgnoredWarning;
+            var permissionsWarning = Strings.PermissionsIgnoredWarning;
+            var learnMore = Strings.PermissionsLearnMore;
+            label4.Text = $"{permissionsWarning} {learnMore}";
+            label4.Links.Clear();
+            label4.Links.Add(permissionsWarning.Length + 1, learnMore.Length);
             label5.Text = Strings.Parameters;
             label6.Text = Strings.OutputFilePathAdded;
             lblOwnerPassword.Text = Strings.OwnerPassword;
@@ -271,6 +276,12 @@ namespace PDFPass.Preferences
         private void linkDonate_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             OpenWebSite("https://ko-fi.com/pdfpass");
+        }
+
+        private void label4_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            var docsLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "sk" or "cs" ? "sk" : "en";
+            OpenWebSite($"https://pdfpass.app/{docsLanguage}/docs/#permissions");
         }
 
         private static void OpenWebSite(string urlToOpen)
