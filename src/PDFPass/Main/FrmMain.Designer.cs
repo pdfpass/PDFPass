@@ -42,8 +42,13 @@ namespace PDFPass.Main
 	        btnOutputBrowse = new RoundedButton();
 	        txtOutputFile = new GreyOutlineTextBox();
 	        groupBox3 = new System.Windows.Forms.GroupBox();
-	        btnChangePassword = new RoundedButton();
-	        lblOwnerPasswordSet = new System.Windows.Forms.Label();
+	        linkPasswordHelp = new System.Windows.Forms.LinkLabel();
+	        labelOwnerPassword = new System.Windows.Forms.Label();
+	        txtOwnerPassword = new PasswordTextBox();
+	        btnDefaultOwnerPassword = new RoundedButton();
+	        btnClearOwnerPassword = new RoundedButton();
+	        pbPasswordLock = new System.Windows.Forms.PictureBox();
+	        pbOwnerPasswordKey = new System.Windows.Forms.PictureBox();
 	        lblCopied = new System.Windows.Forms.Label();
 	        labelPassword = new System.Windows.Forms.Label();
 	        btnPasswordGenerate = new RoundedButton();
@@ -57,7 +62,7 @@ namespace PDFPass.Main
 	        dlgOpen = new System.Windows.Forms.OpenFileDialog();
 	        dlgSave = new System.Windows.Forms.SaveFileDialog();
 	        btnSettings = new RoundedButton();
-	        lblVersion = new System.Windows.Forms.Label();
+	        lblVersion = new System.Windows.Forms.ToolStripStatusLabel();
 	        gbWatermark = new System.Windows.Forms.GroupBox();
 	        cmbWatermark = new System.Windows.Forms.ComboBox();
 	        cbWatermark = new System.Windows.Forms.CheckBox();
@@ -175,8 +180,13 @@ namespace PDFPass.Main
 	        // 
 	        // groupBox3
 	        // 
-	        groupBox3.Controls.Add(btnChangePassword);
-	        groupBox3.Controls.Add(lblOwnerPasswordSet);
+	        groupBox3.Controls.Add(linkPasswordHelp);
+	        groupBox3.Controls.Add(labelOwnerPassword);
+	        groupBox3.Controls.Add(txtOwnerPassword);
+	        groupBox3.Controls.Add(btnDefaultOwnerPassword);
+	        groupBox3.Controls.Add(btnClearOwnerPassword);
+	        groupBox3.Controls.Add(pbPasswordLock);
+	        groupBox3.Controls.Add(pbOwnerPasswordKey);
 	        groupBox3.Controls.Add(lblCopied);
 	        groupBox3.Controls.Add(labelPassword);
 	        groupBox3.Controls.Add(btnPasswordGenerate);
@@ -189,43 +199,95 @@ namespace PDFPass.Main
 	        groupBox3.Margin = new System.Windows.Forms.Padding(2);
 	        groupBox3.Name = "groupBox3";
 	        groupBox3.Padding = new System.Windows.Forms.Padding(2);
-	        groupBox3.Size = new System.Drawing.Size(541, 147);
+	        groupBox3.Size = new System.Drawing.Size(541, 149);
 	        groupBox3.TabIndex = 13;
 	        groupBox3.TabStop = false;
 	        groupBox3.Text = "Heslá";
 	        // 
-	        // btnChangePassword
-	        // 
-	        btnChangePassword.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        btnChangePassword.Image = ((System.Drawing.Image)resources.GetObject("btnChangePassword.Image"));
-	        btnChangePassword.Location = new System.Drawing.Point(21, 102);
-	        btnChangePassword.Margin = new System.Windows.Forms.Padding(2);
-	        btnChangePassword.Name = "btnChangePassword";
-	        btnChangePassword.Size = new System.Drawing.Size(87, 32);
-	        btnChangePassword.TabIndex = 17;
-	        btnChangePassword.Text = "Zmeniť";
-	        btnChangePassword.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-	        btnChangePassword.UseVisualStyleBackColor = true;
-	        btnChangePassword.Click += btnChangePassword_Click;
-	        // 
-	        // lblOwnerPasswordSet
-	        // 
-	        lblOwnerPasswordSet.AutoSize = true;
-	        lblOwnerPasswordSet.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        lblOwnerPasswordSet.ForeColor = System.Drawing.Color.FromArgb(((int)((byte)0)), ((int)((byte)192)), ((int)((byte)192)));
-	        lblOwnerPasswordSet.Location = new System.Drawing.Point(112, 112);
-	        lblOwnerPasswordSet.Name = "lblOwnerPasswordSet";
-	        lblOwnerPasswordSet.Size = new System.Drawing.Size(153, 15);
-	        lblOwnerPasswordSet.TabIndex = 16;
-	        lblOwnerPasswordSet.Text = "Heslo vlastníka nastavené.";
-	        lblOwnerPasswordSet.Visible = false;
-	        // 
+	        // linkPasswordHelp
+	        //
+	        linkPasswordHelp.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+	        linkPasswordHelp.AutoSize = true;
+	        linkPasswordHelp.Font = new System.Drawing.Font("Segoe UI", 9.75F);
+	        linkPasswordHelp.Location = new System.Drawing.Point(448, 1);
+	        linkPasswordHelp.Name = "linkPasswordHelp";
+	        linkPasswordHelp.Padding = new System.Windows.Forms.Padding(4, 0, 4, 0);
+	        linkPasswordHelp.TabIndex = 19;
+	        linkPasswordHelp.TabStop = true;
+	        linkPasswordHelp.Text = "Learn more";
+	        linkPasswordHelp.LinkClicked += linkPasswordHelp_LinkClicked;
+	        //
+	        // labelOwnerPassword
+	        //
+	        labelOwnerPassword.AutoSize = true;
+	        labelOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 12F);
+	        labelOwnerPassword.Location = new System.Drawing.Point(41, 85);
+	        labelOwnerPassword.Name = "labelOwnerPassword";
+	        labelOwnerPassword.TabIndex = 20;
+	        labelOwnerPassword.Text = "Owner password";
+	        //
+	        // txtOwnerPassword
+	        //
+	        txtOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 12F);
+	        txtOwnerPassword.Location = new System.Drawing.Point(24, 110);
+	        txtOwnerPassword.Name = "txtOwnerPassword";
+	        txtOwnerPassword.PlaceholderText = "(enter owner password)";
+	        txtOwnerPassword.Size = new System.Drawing.Size(273, 29);
+	        txtOwnerPassword.TabIndex = 21;
+	        txtOwnerPassword.KeyDown += txtPassword_KeyDown;
+	        //
+	        // btnDefaultOwnerPassword
+	        //
+	        btnDefaultOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 9.75F);
+	        btnDefaultOwnerPassword.Image = ((System.Drawing.Image)resources.GetObject("btnDefaultOwnerPassword.Image"));
+	        btnDefaultOwnerPassword.Location = new System.Drawing.Point(303, 109);
+	        btnDefaultOwnerPassword.Margin = new System.Windows.Forms.Padding(2);
+	        btnDefaultOwnerPassword.Name = "btnDefaultOwnerPassword";
+	        btnDefaultOwnerPassword.Size = new System.Drawing.Size(117, 32);
+	        btnDefaultOwnerPassword.TabIndex = 22;
+	        btnDefaultOwnerPassword.Text = "Default";
+	        btnDefaultOwnerPassword.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+	        btnDefaultOwnerPassword.UseVisualStyleBackColor = true;
+	        btnDefaultOwnerPassword.Click += btnDefaultOwnerPassword_Click;
+	        //
+	        // btnClearOwnerPassword
+	        //
+	        btnClearOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 9.75F);
+	        btnClearOwnerPassword.Image = ((System.Drawing.Image)resources.GetObject("btnClearOwnerPassword.Image"));
+	        btnClearOwnerPassword.Location = new System.Drawing.Point(424, 109);
+	        btnClearOwnerPassword.Margin = new System.Windows.Forms.Padding(2);
+	        btnClearOwnerPassword.Name = "btnClearOwnerPassword";
+	        btnClearOwnerPassword.Size = new System.Drawing.Size(104, 32);
+	        btnClearOwnerPassword.TabIndex = 23;
+	        btnClearOwnerPassword.Text = "Clear";
+	        btnClearOwnerPassword.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+	        btnClearOwnerPassword.UseVisualStyleBackColor = true;
+	        btnClearOwnerPassword.Click += btnClearOwnerPassword_Click;
+	        //
+	        // pbPasswordLock
+	        //
+	        pbPasswordLock.Image = ((System.Drawing.Image)resources.GetObject("pbPasswordLock.Image"));
+	        pbPasswordLock.Location = new System.Drawing.Point(21, 24);
+	        pbPasswordLock.Name = "pbPasswordLock";
+	        pbPasswordLock.Size = new System.Drawing.Size(18, 18);
+	        pbPasswordLock.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+	        pbPasswordLock.TabStop = false;
+	        //
+	        // pbOwnerPasswordKey
+	        //
+	        pbOwnerPasswordKey.Image = ((System.Drawing.Image)resources.GetObject("pbOwnerPasswordKey.Image"));
+	        pbOwnerPasswordKey.Location = new System.Drawing.Point(21, 86);
+	        pbOwnerPasswordKey.Name = "pbOwnerPasswordKey";
+	        pbOwnerPasswordKey.Size = new System.Drawing.Size(18, 18);
+	        pbOwnerPasswordKey.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+	        pbOwnerPasswordKey.TabStop = false;
+	        //
 	        // lblCopied
 	        // 
 	        lblCopied.AutoSize = true;
 	        lblCopied.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
 	        lblCopied.ForeColor = System.Drawing.Color.Green;
-	        lblCopied.Location = new System.Drawing.Point(24, 86);
+	        lblCopied.Location = new System.Drawing.Point(24, 147);
 	        lblCopied.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        lblCopied.Name = "lblCopied";
 	        lblCopied.Size = new System.Drawing.Size(140, 13);
@@ -237,21 +299,21 @@ namespace PDFPass.Main
 	        // 
 	        labelPassword.AutoSize = true;
 	        labelPassword.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        labelPassword.Location = new System.Drawing.Point(21, 27);
+	        labelPassword.Location = new System.Drawing.Point(41, 23);
 	        labelPassword.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        labelPassword.Name = "labelPassword";
 	        labelPassword.Size = new System.Drawing.Size(236, 21);
 	        labelPassword.TabIndex = 11;
-	        labelPassword.Text = "Heslo pre uzamknutie čítania 🔒";
+	        labelPassword.Text = "User password";
 	        // 
 	        // btnPasswordGenerate
 	        // 
 	        btnPasswordGenerate.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnPasswordGenerate.Image = ((System.Drawing.Image)resources.GetObject("btnPasswordGenerate.Image"));
-	        btnPasswordGenerate.Location = new System.Drawing.Point(344, 52);
+	        btnPasswordGenerate.Location = new System.Drawing.Point(303, 47);
 	        btnPasswordGenerate.Margin = new System.Windows.Forms.Padding(2);
 	        btnPasswordGenerate.Name = "btnPasswordGenerate";
-	        btnPasswordGenerate.Size = new System.Drawing.Size(92, 32);
+	        btnPasswordGenerate.Size = new System.Drawing.Size(117, 32);
 	        btnPasswordGenerate.TabIndex = 10;
 	        btnPasswordGenerate.Text = "Generuj";
 	        btnPasswordGenerate.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
@@ -261,11 +323,11 @@ namespace PDFPass.Main
 	        // txtPassword
 	        // 
 	        txtPassword.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        txtPassword.Location = new System.Drawing.Point(24, 52);
+	        txtPassword.Location = new System.Drawing.Point(24, 48);
 	        txtPassword.Margin = new System.Windows.Forms.Padding(2);
 	        txtPassword.Name = "txtPassword";
-	        txtPassword.PlaceholderText = "(zadať heslo)";
-	        txtPassword.Size = new System.Drawing.Size(316, 29);
+	        txtPassword.PlaceholderText = "(enter user password)";
+	        txtPassword.Size = new System.Drawing.Size(273, 29);
 	        txtPassword.TabIndex = 8;
 	        txtPassword.TextChanged += txtPassword_TextChanged;
 	        txtPassword.KeyDown += txtPassword_KeyDown;
@@ -275,7 +337,7 @@ namespace PDFPass.Main
 	        lblPasswordLength.AutoSize = true;
 	        lblPasswordLength.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        lblPasswordLength.ForeColor = System.Drawing.Color.FromArgb(((int)((byte)255)), ((int)((byte)128)), ((int)((byte)0)));
-	        lblPasswordLength.Location = new System.Drawing.Point(24, 86);
+	        lblPasswordLength.Location = new System.Drawing.Point(24, 147);
 	        lblPasswordLength.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        lblPasswordLength.Name = "lblPasswordLength";
 	        lblPasswordLength.Size = new System.Drawing.Size(350, 15);
@@ -287,10 +349,10 @@ namespace PDFPass.Main
 	        // 
 	        btnPaste.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnPaste.Image = ((System.Drawing.Image)resources.GetObject("btnPaste.Image"));
-	        btnPaste.Location = new System.Drawing.Point(440, 52);
+	        btnPaste.Location = new System.Drawing.Point(424, 47);
 	        btnPaste.Margin = new System.Windows.Forms.Padding(2);
 	        btnPaste.Name = "btnPaste";
-	        btnPaste.Size = new System.Drawing.Size(81, 32);
+	        btnPaste.Size = new System.Drawing.Size(104, 32);
 	        btnPaste.TabIndex = 18;
 	        btnPaste.Text = "Prilepiť";
 	        btnPaste.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -303,10 +365,10 @@ namespace PDFPass.Main
 	        // 
 	        btnCopy.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnCopy.Image = ((System.Drawing.Image)resources.GetObject("btnCopy.Image"));
-	        btnCopy.Location = new System.Drawing.Point(440, 52);
+	        btnCopy.Location = new System.Drawing.Point(424, 47);
 	        btnCopy.Margin = new System.Windows.Forms.Padding(2);
 	        btnCopy.Name = "btnCopy";
-	        btnCopy.Size = new System.Drawing.Size(91, 32);
+	        btnCopy.Size = new System.Drawing.Size(104, 32);
 	        btnCopy.TabIndex = 12;
 	        btnCopy.Text = "Kopírovať";
 	        btnCopy.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
@@ -318,7 +380,7 @@ namespace PDFPass.Main
 	        btnDecrypt.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnDecrypt.Image = ((System.Drawing.Image)resources.GetObject("btnDecrypt.Image"));
 	        btnDecrypt.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-	        btnDecrypt.Location = new System.Drawing.Point(417, 473);
+	        btnDecrypt.Location = new System.Drawing.Point(417, 468);
 	        btnDecrypt.Margin = new System.Windows.Forms.Padding(2);
 	        btnDecrypt.Name = "btnDecrypt";
 	        btnDecrypt.Size = new System.Drawing.Size(130, 37);
@@ -332,7 +394,7 @@ namespace PDFPass.Main
 	        // 
 	        btnEncrypt.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnEncrypt.Image = ((System.Drawing.Image)resources.GetObject("btnEncrypt.Image"));
-	        btnEncrypt.Location = new System.Drawing.Point(417, 473);
+	        btnEncrypt.Location = new System.Drawing.Point(417, 468);
 	        btnEncrypt.Margin = new System.Windows.Forms.Padding(2);
 	        btnEncrypt.Name = "btnEncrypt";
 	        btnEncrypt.Size = new System.Drawing.Size(130, 37);
@@ -347,7 +409,7 @@ namespace PDFPass.Main
 	        btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
 	        btnClose.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnClose.Image = ((System.Drawing.Image)resources.GetObject("btnClose.Image"));
-	        btnClose.Location = new System.Drawing.Point(283, 473);
+	        btnClose.Location = new System.Drawing.Point(283, 468);
 	        btnClose.Margin = new System.Windows.Forms.Padding(2);
 	        btnClose.Name = "btnClose";
 	        btnClose.Size = new System.Drawing.Size(130, 37);
@@ -371,7 +433,7 @@ namespace PDFPass.Main
 	        btnSettings.AutoEllipsis = true;
 	        btnSettings.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        btnSettings.Image = ((System.Drawing.Image)resources.GetObject("btnSettings.Image"));
-	        btnSettings.Location = new System.Drawing.Point(12, 473);
+	        btnSettings.Location = new System.Drawing.Point(12, 468);
 	        btnSettings.Margin = new System.Windows.Forms.Padding(2);
 	        btnSettings.Name = "btnSettings";
 	        btnSettings.Size = new System.Drawing.Size(124, 37);
@@ -381,18 +443,6 @@ namespace PDFPass.Main
 	        btnSettings.UseVisualStyleBackColor = true;
 	        btnSettings.Click += btnSettings_Click;
 	        // 
-	        // lblVersion
-	        // 
-	        lblVersion.AutoSize = true;
-	        lblVersion.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        lblVersion.Location = new System.Drawing.Point(460, 4);
-	        lblVersion.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
-	        lblVersion.Name = "lblVersion";
-	        lblVersion.Size = new System.Drawing.Size(51, 15);
-	        lblVersion.TabIndex = 18;
-	        lblVersion.Text = "Verzia: []";
-	        lblVersion.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-	        // 
 	        // gbWatermark
 	        // 
 	        gbWatermark.Controls.Add(cmbWatermark);
@@ -401,7 +451,7 @@ namespace PDFPass.Main
 	        gbWatermark.Controls.Add(lblWatermarkPercent);
 	        gbWatermark.Controls.Add(label1);
 	        gbWatermark.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        gbWatermark.Location = new System.Drawing.Point(10, 411);
+	        gbWatermark.Location = new System.Drawing.Point(10, 402);
 	        gbWatermark.Name = "gbWatermark";
 	        gbWatermark.Size = new System.Drawing.Size(542, 54);
 	        gbWatermark.TabIndex = 19;
@@ -464,7 +514,7 @@ namespace PDFPass.Main
 	        // 
 	        pbLanguage.Image = ((System.Drawing.Image)resources.GetObject("pbLanguage.Image"));
 	        pbLanguage.InitialImage = ((System.Drawing.Image)resources.GetObject("pbLanguage.InitialImage"));
-	        pbLanguage.Location = new System.Drawing.Point(322, 4);
+	        pbLanguage.Location = new System.Drawing.Point(416, 1);
 	        pbLanguage.Name = "pbLanguage";
 	        pbLanguage.Size = new System.Drawing.Size(136, 18);
 	        pbLanguage.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
@@ -476,8 +526,8 @@ namespace PDFPass.Main
 	        // statusStrip
 	        // 
 	        statusStrip.AutoSize = false;
-	        statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { statusLabel });
-	        statusStrip.Location = new System.Drawing.Point(0, 521);
+	        statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { statusLabel, lblVersion });
+	        statusStrip.Location = new System.Drawing.Point(0, 518);
 	        statusStrip.Name = "statusStrip";
 	        statusStrip.Size = new System.Drawing.Size(561, 29);
 	        statusStrip.SizingGrip = false;
@@ -490,6 +540,13 @@ namespace PDFPass.Main
 	        statusLabel.Size = new System.Drawing.Size(546, 24);
 	        statusLabel.Spring = true;
 	        statusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+	        //
+	        // lblVersion
+	        //
+	        lblVersion.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        lblVersion.Name = "lblVersion";
+	        lblVersion.Text = "Version";
+	        lblVersion.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
 	        // 
 	        // FrmMain
 	        // 
@@ -499,11 +556,10 @@ namespace PDFPass.Main
 	        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 	        BackColor = System.Drawing.SystemColors.Control;
 	        CancelButton = btnClose;
-	        ClientSize = new System.Drawing.Size(561, 550);
+	        ClientSize = new System.Drawing.Size(561, 547);
 	        Controls.Add(statusStrip);
 	        Controls.Add(pbLanguage);
 	        Controls.Add(gbWatermark);
-	        Controls.Add(lblVersion);
 	        Controls.Add(btnSettings);
 	        Controls.Add(btnClose);
 	        Controls.Add(btnEncrypt);
@@ -555,6 +611,7 @@ namespace PDFPass.Main
 		private System.Windows.Forms.Button btnOutputBrowse;
 		private System.Windows.Forms.GroupBox groupBox3;
 		private System.Windows.Forms.Label labelPassword;
+        private System.Windows.Forms.LinkLabel linkPasswordHelp;
 		private System.Windows.Forms.Button btnPasswordGenerate;
 		private System.Windows.Forms.Button btnClose;
 		private System.Windows.Forms.OpenFileDialog dlgOpen;
@@ -567,10 +624,14 @@ namespace PDFPass.Main
         public System.Windows.Forms.TextBox txtOutputFile;
         public System.Windows.Forms.TextBox txtPassword;
         private System.Windows.Forms.Button btnEncrypt;
-        public System.Windows.Forms.Label lblOwnerPasswordSet;
         private System.Windows.Forms.Button btnDecrypt;
-        private System.Windows.Forms.Label lblVersion;
-        private System.Windows.Forms.Button btnChangePassword;
+        private System.Windows.Forms.ToolStripStatusLabel lblVersion;
+        private System.Windows.Forms.Label labelOwnerPassword;
+        private PasswordTextBox txtOwnerPassword;
+        private System.Windows.Forms.Button btnDefaultOwnerPassword;
+        private System.Windows.Forms.Button btnClearOwnerPassword;
+        private System.Windows.Forms.PictureBox pbPasswordLock;
+        private System.Windows.Forms.PictureBox pbOwnerPasswordKey;
         private System.Windows.Forms.GroupBox gbWatermark;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cmbWatermark;

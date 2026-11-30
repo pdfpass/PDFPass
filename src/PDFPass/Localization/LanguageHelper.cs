@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.Windows.Forms;
 
 namespace PDFPass.Localization
@@ -14,6 +16,15 @@ namespace PDFPass.Localization
             { "cs-CZ", "Čeština" },
             { "fi-FI", "Suomi" }
         };
+
+        internal static void OpenDocumentation(string section)
+        {
+            var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "sk" or "cs" ? "sk" : "en";
+            Process.Start(new ProcessStartInfo($"https://pdfpass.app/{language}/docs/#{section}")
+            {
+                UseShellExecute = true
+            });
+        }
 
         /// <summary>
         /// Initializes a ComboBox with available languages

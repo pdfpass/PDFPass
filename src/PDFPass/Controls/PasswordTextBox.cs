@@ -35,6 +35,7 @@ internal sealed class PasswordTextBox : UserControl
             UpdateRevealText();
         };
         _input.TextChanged += (_, e) => OnTextChanged(e);
+        _input.KeyDown += (_, e) => OnKeyDown(e);
 
         Controls.Add(_input);
         Controls.Add(_revealButton);
@@ -77,6 +78,8 @@ internal sealed class PasswordTextBox : UserControl
     }
 
     internal void FocusInput() => _input.Focus();
+
+    internal void SetInputAccessibleName(string name) => _input.AccessibleName = name;
 
     internal void UpdateRevealText()
     {

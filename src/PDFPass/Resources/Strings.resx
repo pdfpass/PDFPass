@@ -86,20 +86,17 @@
     <data name="Passwords" xml:space="preserve">
     <value>Passwords</value>
   </data>
-    <data name="Change" xml:space="preserve">
-    <value>Change</value>
-  </data>
-    <data name="OwnerPasswordSet" xml:space="preserve">
-    <value>Owner password has been set.</value>
-  </data>
-    <data name="OwnerPasswordEmpty" xml:space="preserve">
-    <value>No owner password set.</value>
-  </data>
     <data name="CopiedToClipboard" xml:space="preserve">
     <value>Copied to clipboard.</value>
   </data>
-    <data name="PasswordForLocking" xml:space="preserve">
-    <value>Password to protect PDF 🔒</value>
+    <data name="UserPassword" xml:space="preserve">
+    <value>User password</value>
+  </data>
+    <data name="DefaultPassword" xml:space="preserve">
+    <value>Default</value>
+  </data>
+    <data name="ClearPassword" xml:space="preserve">
+    <value>Clear</value>
   </data>
     <data name="PasswordForUnlocking" xml:space="preserve">
     <value>Password to unlock PDF 🔓</value>
@@ -109,6 +106,12 @@
   </data>
     <data name="EnterPassword" xml:space="preserve">
     <value>(enter password)</value>
+  </data>
+    <data name="EnterUserPassword" xml:space="preserve">
+    <value>(enter user password)</value>
+  </data>
+    <data name="EnterOwnerPassword" xml:space="preserve">
+    <value>(enter owner password)</value>
   </data>
     <data name="PasswordLengthWarning" xml:space="preserve">
     <value>Passwords longer than 32 characters will be truncated per PDF specification.</value>
@@ -208,6 +211,9 @@
   </data>
     <data name="NoReadingPasswordWarning" xml:space="preserve">
     <value>No document password entered! Continue anyway?</value>
+  </data>
+    <data name="MatchingPasswordsWarning" xml:space="preserve">
+    <value>The user and owner passwords are the same. Anyone who knows this password can open the PDF with full permissions. Encrypt anyway?</value>
   </data>
     <data name="Warning" xml:space="preserve">
     <value>Warning</value>
@@ -316,7 +322,7 @@
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
     <value>PDF permissions aren’t guaranteed.</value>
   </data>
-    <data name="PermissionsLearnMore" xml:space="preserve">
+    <data name="LearnMore" xml:space="preserve">
     <value>Learn more</value>
   </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
@@ -381,16 +387,6 @@
 </data>
 
     <!-- Input box resources -->
-    <data name="SetOwnerPassword" xml:space="preserve">
-    <value>Set Owner Password</value>
-  </data>
-    <data name="EnterOwnerPasswordPrompt" xml:space="preserve">
-      <value>Enter the owner password.
-(Owner password restricts modifications to the PDF)
-
-
-Press "Cancel" to REMOVE the owner password</value>
-    </data>
     <data name="FillWithDefaultPassword" xml:space="preserve">
     <value>Use default password from Settings</value>
   </data>

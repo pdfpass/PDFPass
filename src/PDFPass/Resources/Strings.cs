@@ -19,14 +19,15 @@ namespace PDFPass.Resources
         public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
         public static string ShowPassword => LocalizationManager.GetString(nameof(ShowPassword));
         public static string HidePassword => LocalizationManager.GetString(nameof(HidePassword));
-        public static string Change => LocalizationManager.GetString(nameof(Change));
-        public static string OwnerPasswordSet => LocalizationManager.GetString(nameof(OwnerPasswordSet));
-        public static string OwnerPasswordEmpty => LocalizationManager.GetString(nameof(OwnerPasswordEmpty));
         public static string CopiedToClipboard => LocalizationManager.GetString(nameof(CopiedToClipboard));
-        public static string PasswordForLocking => LocalizationManager.GetString(nameof(PasswordForLocking));
+        public static string UserPassword => LocalizationManager.GetString(nameof(UserPassword));
+        public static string DefaultPassword => LocalizationManager.GetString(nameof(DefaultPassword));
+        public static string ClearPassword => LocalizationManager.GetString(nameof(ClearPassword));
         public static string PasswordForUnlocking => LocalizationManager.GetString(nameof(PasswordForUnlocking));
         public static string Generate => LocalizationManager.GetString(nameof(Generate));
         public static string EnterPassword => LocalizationManager.GetString(nameof(EnterPassword));
+        public static string EnterUserPassword => LocalizationManager.GetString(nameof(EnterUserPassword));
+        public static string EnterOwnerPassword => LocalizationManager.GetString(nameof(EnterOwnerPassword));
         public static string PasswordLengthWarning => LocalizationManager.GetString(nameof(PasswordLengthWarning));
         public static string Paste => LocalizationManager.GetString(nameof(Paste));
         public static string Copy => LocalizationManager.GetString(nameof(Copy));
@@ -68,6 +69,9 @@ namespace PDFPass.Resources
 
         public static string NoReadingPasswordWarning =>
             LocalizationManager.GetString(nameof(NoReadingPasswordWarning));
+
+        public static string MatchingPasswordsWarning =>
+            LocalizationManager.GetString(nameof(MatchingPasswordsWarning));
 
         public static string Warning => LocalizationManager.GetString(nameof(Warning));
         public static string ConfirmReadingPassword => LocalizationManager.GetString(nameof(ConfirmReadingPassword));
@@ -117,7 +121,7 @@ namespace PDFPass.Resources
         public static string PermissionsIgnoredWarning =>
             LocalizationManager.GetString(nameof(PermissionsIgnoredWarning));
 
-        public static string PermissionsLearnMore => LocalizationManager.GetString(nameof(PermissionsLearnMore));
+        public static string LearnMore => LocalizationManager.GetString(nameof(LearnMore));
 
         public static string AllowPrintingLowRes => LocalizationManager.GetString(nameof(AllowPrintingLowRes));
         public static string AllowPageArrangement => LocalizationManager.GetString(nameof(AllowPageArrangement));
@@ -145,10 +149,7 @@ namespace PDFPass.Resources
         public static string RunFileNotExists => LocalizationManager.GetString(nameof(RunFileNotExists));
 
         // Input box resources
-        public static string SetOwnerPassword => LocalizationManager.GetString(nameof(SetOwnerPassword));
 
-        public static string EnterOwnerPasswordPrompt =>
-            LocalizationManager.GetString(nameof(EnterOwnerPasswordPrompt));
 
         public static string FillWithDefaultPassword => LocalizationManager.GetString(nameof(FillWithDefaultPassword));
 

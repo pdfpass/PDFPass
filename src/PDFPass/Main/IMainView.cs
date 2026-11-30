@@ -18,7 +18,7 @@ namespace PDFPass.Main
         event EventHandler? EncryptClick;
         event EventHandler? DecryptClick;
         event EventHandler? SettingsClick;
-        event EventHandler? ChangeOwnerPasswordClick;
+        event EventHandler? DefaultOwnerPasswordClick;
         event EventHandler? GeneratePasswordClick;
         event EventHandler? InputFileChanged;
         event EventHandler? CloseClick;

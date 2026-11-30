@@ -21,11 +21,20 @@ namespace PDFPass.Main
     public partial class FrmMain : Form, IMainView
     {
         private MainPresenter? _presenter;
+        private bool _isInputEncrypted;
 
         public FrmMain()
         {
             InitializeComponent();
             ApplyColors();
+            txtInputFile.TextChanged += (_, _) => UpdatePasswordButtons();
+            txtOutputFile.TextChanged += (_, _) => UpdatePasswordButtons();
+            txtOwnerPassword.TextChanged += (_, _) => UpdatePasswordButtons();
+            UpdatePasswordButtons();
+            labelPassword.SizeChanged += (_, _) => PositionPasswordIcon(pbPasswordLock, labelPassword);
+            labelOwnerPassword.SizeChanged += (_, _) => PositionPasswordIcon(pbOwnerPasswordKey, labelOwnerPassword);
+            PositionPasswordIcon(pbPasswordLock, labelPassword);
+            PositionPasswordIcon(pbOwnerPasswordKey, labelOwnerPassword);
 
             RegisterOpacityTooltip(nudWatermarkOpacity);
             RegisterOpacityTooltip(lblWatermarkPercent);
@@ -57,10 +66,11 @@ namespace PDFPass.Main
                 group.Font = legendFont;
             }
 
-            foreach (var label in new[] { label1, label2, label4, labelPassword, lblWatermarkPercent })
+            foreach (var label in new[] { label1, label2, label4, labelPassword, labelOwnerPassword, lblWatermarkPercent })
                 label.ForeColor = foreground;
             cbWatermark.ForeColor = foreground;
             cbWatermark.Paint += CheckboxColors.PaintCheckedBox;
+            txtOwnerPassword.ForeColor = foreground;
             foreach (var input in new[] { txtInputFile, txtOutputFile, txtPassword })
             {
                 input.BackColor = Color.White;
@@ -94,7 +104,8 @@ namespace PDFPass.Main
             nudWatermarkOpacity.ForeColor = foreground;
             foreach (var button in new[]
                      {
-                         btnInputBrowse, btnOutputBrowse, btnChangePassword, btnPasswordGenerate, btnPaste, btnCopy,
+                         btnInputBrowse, btnOutputBrowse, btnDefaultOwnerPassword, btnClearOwnerPassword,
+                         btnPasswordGenerate, btnPaste, btnCopy,
                          btnClose, btnSettings, btnEncrypt, btnDecrypt
                      })
             {
@@ -107,6 +118,10 @@ namespace PDFPass.Main
             btnDecrypt.BackColor = brass;
             lblCopied.ForeColor = brassText;
             lblPasswordLength.ForeColor = brassText;
+            linkPasswordHelp.BackColor = surface;
+            linkPasswordHelp.LinkColor = brassText;
+            linkPasswordHelp.VisitedLinkColor = brassText;
+            linkPasswordHelp.ActiveLinkColor = ColorTranslator.FromHtml("#b42e20");
             statusStrip.BackColor = surface;
             statusStrip.ForeColor = foreground;
         }
@@ -153,7 +168,11 @@ namespace PDFPass.Main
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public string? OwnerPassword { get; set; }
+        public string? OwnerPassword
+        {
+            get => txtOwnerPassword.Text;
+            set => txtOwnerPassword.Text = value ?? Empty;
+        }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool WatermarkEnabled
@@ -181,7 +200,7 @@ namespace PDFPass.Main
         public event EventHandler? EncryptClick;
         public event EventHandler? DecryptClick;
         public event EventHandler? SettingsClick;
-        public event EventHandler? ChangeOwnerPasswordClick;
+        public event EventHandler? DefaultOwnerPasswordClick;
         public event EventHandler? GeneratePasswordClick;
         public event EventHandler? InputFileChanged;
         public event EventHandler? CloseClick;
@@ -216,34 +235,69 @@ namespace PDFPass.Main
 
         public void UpdateView(bool isInputEncrypted)
         {
-            btnPaste.Visible = IsNullOrEmpty(txtPassword.Text);
-            btnCopy.Visible = !btnPaste.Visible;
-            btnPaste.Enabled = !IsNullOrWhiteSpace(Clipboard.GetText());
-
-            labelPassword.Text = isInputEncrypted ? Strings.PasswordForUnlocking : Strings.PasswordForLocking;
+            _isInputEncrypted = isInputEncrypted;
+            UpdateClipboardButtons();
+            UpdatePasswordLabel();
             btnEncrypt.Visible = !isInputEncrypted;
             btnDecrypt.Visible = isInputEncrypted;
             btnSettings.Visible = !isInputEncrypted;
             btnPasswordGenerate.Enabled = !isInputEncrypted;
-            btnChangePassword.Enabled = !isInputEncrypted;
-            lblOwnerPasswordSet.Visible = !isInputEncrypted;
+            labelOwnerPassword.Visible = !isInputEncrypted;
+            pbOwnerPasswordKey.Visible = !isInputEncrypted;
+            txtOwnerPassword.Visible = !isInputEncrypted;
+            btnDefaultOwnerPassword.Visible = !isInputEncrypted;
+            btnClearOwnerPassword.Visible = !isInputEncrypted;
             gbWatermark.Visible = !isInputEncrypted;
-            Height = (isInputEncrypted ? 500 : 560) + statusStrip.Height;
-            lblOwnerPasswordSet.ForeColor = IsNullOrEmpty(OwnerPassword)
-                ? ColorTranslator.FromHtml("#b42e20")
-                : ColorTranslator.FromHtml("#7a5800");
-            lblOwnerPasswordSet.Text = IsNullOrEmpty(OwnerPassword)
-                ? Strings.OwnerPasswordEmpty
-                : Strings.OwnerPasswordSet;
-            if (isInputEncrypted)
+            UpdatePasswordLayout();
+        }
+
+        private void UpdateClipboardButtons()
+        {
+            var passwordEmpty = IsNullOrEmpty(txtPassword.Text);
+            btnPaste.Visible = passwordEmpty;
+            btnCopy.Visible = !passwordEmpty;
+            btnPaste.Enabled = !IsNullOrWhiteSpace(Clipboard.GetText());
+        }
+
+        private void UpdatePasswordButtons()
+        {
+            btnClearOwnerPassword.Enabled = !IsNullOrEmpty(OwnerPassword);
+            btnEncrypt.Enabled = !IsNullOrWhiteSpace(InputFile) && !IsNullOrWhiteSpace(OutputFile)
+                && (!IsNullOrWhiteSpace(UserPassword) || !IsNullOrWhiteSpace(OwnerPassword));
+        }
+
+        private void UpdatePasswordLabel()
+        {
+            labelPassword.Text = _isInputEncrypted ? Strings.PasswordForUnlocking : Strings.UserPassword;
+            txtPassword.PlaceholderText = _isInputEncrypted ? Strings.EnterPassword : Strings.EnterUserPassword;
+            txtPassword.AccessibleName = labelPassword.Text;
+            pbPasswordLock.Visible = !_isInputEncrypted;
+        }
+
+        private void PositionPasswordIcon(PictureBox icon, Label label)
+        {
+            icon.Location = new Point(label.Left - icon.Width - LogicalToDeviceUnits(2),
+                label.Top + (label.Height - icon.Height) / 2);
+        }
+
+        private void UpdatePasswordLayout()
+        {
+            var gap = LogicalToDeviceUnits(6);
+            var bottom = _isInputEncrypted ? btnPasswordGenerate.Bottom : btnClearOwnerPassword.Bottom;
+            foreach (var label in new[] { lblCopied, lblPasswordLength })
             {
-                btnClose.Location = new Point(btnEncrypt.Left - btnClose.Width - 4, 413);
-                btnDecrypt.Location = new Point(btnEncrypt.Left, 413);
+                label.Top = bottom + gap;
+                if (label.Visible)
+                    bottom = label.Bottom;
             }
-            else
-            {
-                btnClose.Location = new Point(btnEncrypt.Left - btnClose.Width - 4, 473);
-            }
+
+            groupBox3.Height = bottom + gap + LogicalToDeviceUnits(2);
+            gbWatermark.Top = groupBox3.Bottom + gap;
+            var actionAreaTop = _isInputEncrypted ? groupBox3.Bottom : gbWatermark.Bottom;
+            var actionPadding = LogicalToDeviceUnits(25);
+            var actionTop = actionAreaTop + actionPadding / 2;
+            btnClose.Top = btnEncrypt.Top = btnDecrypt.Top = btnSettings.Top = actionTop;
+            ClientSize = new Size(ClientSize.Width, actionAreaTop + btnClose.Height + actionPadding + statusStrip.Height);
         }
 
         public void CloseForm()
@@ -288,15 +342,23 @@ namespace PDFPass.Main
             label1.Text = Strings.Text;
             label2.Text = Strings.SelectPathForEncryptedFile;
             label4.Text = Strings.SelectFileForEncryption;
+            UpdatePasswordLabel();
+            labelOwnerPassword.Text = Strings.OwnerPassword.TrimEnd(':');
+            linkPasswordHelp.Text = Strings.LearnMore;
+            linkPasswordHelp.Left = btnPaste.Right - linkPasswordHelp.Width;
+            txtOwnerPassword.SetInputAccessibleName(labelOwnerPassword.Text);
+            txtOwnerPassword.UpdateRevealText();
             lblCopied.Text = Strings.CopiedToClipboard;
             lblPasswordLength.Text = Strings.PasswordLengthWarning;
             // Show program version
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString();
             lblVersion.Text = $"{Strings.Version}{Join(".", (version ?? "1.0.0").Split('.').Take(3))}";
+            pbLanguage.Left = groupBox1.Right - pbLanguage.Width;
 
 
             // Update buttons
-            btnChangePassword.Text = Strings.Change;
+            btnDefaultOwnerPassword.Text = Strings.DefaultPassword;
+            btnClearOwnerPassword.Text = Strings.ClearPassword;
             btnClose.Text = Strings.Close;
             btnCopy.Text = Strings.Copy;
             btnDecrypt.Text = Strings.Decrypt;
@@ -310,7 +372,7 @@ namespace PDFPass.Main
             nudWatermarkOpacity.AccessibleName = Strings.WatermarkOpacity;
 
             // Update placeholders
-            txtPassword.PlaceholderText = Strings.EnterPassword;
+            txtOwnerPassword.PlaceholderText = Strings.EnterOwnerPassword;
 
             // Update combobox items - only if not already populated
             if (cmbWatermark.Items.Count == 0 || cmbWatermark.Items[0]?.ToString() != Strings.Sample)
@@ -372,6 +434,7 @@ namespace PDFPass.Main
             {
                 Clipboard.SetText(txtPassword.Text);
                 lblCopied.Visible = true;
+                UpdatePasswordLayout();
             }
         }
 
@@ -379,7 +442,9 @@ namespace PDFPass.Main
         {
             lblCopied.Visible = false;
             lblPasswordLength.Visible = txtPassword.Text.Length > 32;
-            InputFileChanged?.Invoke(this, EventArgs.Empty);
+            UpdatePasswordButtons();
+            UpdateClipboardButtons();
+            UpdatePasswordLayout();
         }
 
         private void BtnEncryptClick(object sender, EventArgs e)
@@ -397,9 +462,19 @@ namespace PDFPass.Main
             SettingsClick?.Invoke(this, EventArgs.Empty);
         }
 
-        private void btnChangePassword_Click(object sender, EventArgs e)
+        private void btnDefaultOwnerPassword_Click(object sender, EventArgs e)
         {
-            ChangeOwnerPasswordClick?.Invoke(this, EventArgs.Empty);
+            DefaultOwnerPasswordClick?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void linkPasswordHelp_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            LanguageHelper.OpenDocumentation("passwords");
+        }
+
+        private void btnClearOwnerPassword_Click(object sender, EventArgs e)
+        {
+            txtOwnerPassword.Text = Empty;
         }
 
         private void cbWatermark_CheckedChanged(object sender, EventArgs e)

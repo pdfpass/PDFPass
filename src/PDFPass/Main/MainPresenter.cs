@@ -27,7 +27,7 @@ namespace PDFPass.Main
             _view.EncryptClick += OnEncryptClick;
             _view.DecryptClick += OnDecryptClick;
             _view.SettingsClick += OnSettingsClick;
-            _view.ChangeOwnerPasswordClick += OnChangeOwnerPasswordClick;
+            _view.DefaultOwnerPasswordClick += OnDefaultOwnerPasswordClick;
             _view.GeneratePasswordClick += OnGeneratePasswordClick;
             _view.InputFileChanged += OnInputFileChanged;
             _view.CloseClick += OnCloseClick;
@@ -89,15 +89,9 @@ namespace PDFPass.Main
             _view.UserPassword = PdfUtils.GenerateRandomPassword(PwLengthMin, PwLengthMax);
         }
 
-        private void OnChangeOwnerPasswordClick(object? sender, EventArgs e)
+        private void OnDefaultOwnerPasswordClick(object? sender, EventArgs e)
         {
-            var ownerPassword = _view.PromptForPassword(Strings.SetOwnerPassword, Strings.EnterOwnerPasswordPrompt,
-                allowPasswordReveal: true);
-            if (ownerPassword != null)
-            {
-                _view.OwnerPassword = ownerPassword;
-                UpdateView();
-            }
+            _view.OwnerPassword = Settings.owner_password;
         }
 
         private void OnSettingsClick(object? sender, EventArgs e)
@@ -166,6 +160,11 @@ namespace PDFPass.Main
                 {
                     return;
                 }
+            }
+            else if (string.Equals(_view.UserPassword, _view.OwnerPassword, StringComparison.Ordinal)
+                     && !_view.ShowWarning(Strings.MatchingPasswordsWarning))
+            {
+                return;
             }
 
             if (Settings.password_confirm)
