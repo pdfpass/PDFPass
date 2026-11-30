@@ -205,7 +205,8 @@ namespace PDFPass.Main
                 _view.SetStatus(Strings.StatusEncrypting);
                 var writerProperties = GetWriterProperties();
                 var waterMarkText = _view.WatermarkEnabled ? _view.WatermarkText : "";
-                PdfUtils.WriteEncryptedPdf(_view.InputFile, _view.OutputFile, writerProperties, waterMarkText);
+                PdfUtils.WriteEncryptedPdf(_view.InputFile, _view.OutputFile, writerProperties, waterMarkText,
+                    _view.WatermarkOpacityPercent / 100f);
             }
             catch (Exception ex)
             {

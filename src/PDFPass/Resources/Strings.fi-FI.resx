@@ -149,6 +149,12 @@
     <data name="UseWatermark" xml:space="preserve">
         <value>Lisää vesileima 💧</value>
     </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+        <value>Vesileiman peittävyys (%)</value>
+    </data>
+    <data name="Opacity" xml:space="preserve">
+        <value>Peittävyys</value>
+    </data>
     <data name="Sample" xml:space="preserve">
         <value>Näyte</value>
     </data>

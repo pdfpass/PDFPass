@@ -17,15 +17,16 @@ internal static class Program
 
     private const string HELP = """
         Usage:
-          pdfpassc encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text>] [--force]
+          pdfpassc encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text> [--opacity <percent>]] [--force]
           pdfpassc decrypt -i <input> -o <output> [--password <owner-password>] [--force]
-          pdfpassc watermark -i <input> -o <output> --text <text> [--force]
+          pdfpassc watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
           pdfpassc --help | --version
 
         -i and -o can also be written as --input and --output.
         Password fallbacks: PDFPASSC_USER_PASSWORD, PDFPASSC_OWNER_PASSWORD, PDFPASSC_PASSWORD.
         Encrypt requires at least one password. Decrypt requires the owner password.
         Password flags may expose values in shell history and process listings.
+        --opacity sets watermark opacity as a whole number from 0 to 100 (default: 20).
         Use --force to replace an existing destination.
         """;
 
@@ -83,10 +84,21 @@ internal static class Program
             return Error("--watermark requires non-blank text.", INVALID_ARGUMENTS);
         }
 
+        if (options.OpacityPercent.HasValue && options.Watermark is null)
+        {
+            return Error("--opacity requires --watermark when encrypting.", INVALID_ARGUMENTS);
+        }
+
+        if (options.OpacityPercent is < 0 or > 100)
+        {
+            return Error("--opacity must be a whole number from 0 to 100.", INVALID_ARGUMENTS);
+        }
+
         var writer = new WriterProperties().SetStandardEncryption(
             user is null ? null : Encoding.UTF8.GetBytes(user), Encoding.UTF8.GetBytes((owner ?? user)!),
             0, EncryptionConstants.ENCRYPTION_AES_256);
-        return WriteOutput(options, (input, output) => PdfUtils.WriteFromUnencryptedPdf(input, output, writer, options.Watermark));
+        return WriteOutput(options, (input, output) =>
+            PdfUtils.WriteFromUnencryptedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f));
     }
 
     private static int Decrypt(DecryptOptions options)
@@ -107,8 +119,13 @@ internal static class Program
             return Error("--text requires non-blank watermark text.", INVALID_ARGUMENTS);
         }
 
+        if (options.OpacityPercent is < 0 or > 100)
+        {
+            return Error("--opacity must be a whole number from 0 to 100.", INVALID_ARGUMENTS);
+        }
+
         return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteFromUnencryptedPdf(input, output, new WriterProperties(), options.Text));
+            PdfUtils.WriteFromUnencryptedPdf(input, output, new WriterProperties(), options.Text, options.OpacityPercent / 100f));
     }
 
     private static int WriteOutput(FileOptions options, Action<string, Stream> writePdf)

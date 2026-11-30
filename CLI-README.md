@@ -18,14 +18,15 @@ From another directory, use the executable's full path. In PowerShell, use `&` t
 ## Command reference
 
 ```text
-pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text>] [--force]
+pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text> [--opacity <percent>]] [--force]
 pdfpassc.exe decrypt -i <input> -o <output> [--password <owner-password>] [--force]
-pdfpassc.exe watermark -i <input> -o <output> --text <text> [--force]
+pdfpassc.exe watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
 ```
 
 - `-i` and `-o` are required for each operation. Use `--input` and `--output` for their long forms.
 - Relative paths resolve from the current working directory. Quote paths containing spaces and create the output directory before running the command.
 - Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass writes to a temporary file in the destination directory before moving the result into place.
+- `--opacity` accepts a whole number from 0 (invisible) to 100 (fully opaque) and defaults to 20. Use it with `watermark --text` or `encrypt --watermark`.
 
 ### Encrypt
 
@@ -40,7 +41,7 @@ pdfpassc.exe watermark -i <input> -o <output> --text <text> [--force]
 Set `PDFPASSC_OWNER_PASSWORD` in the process environment before running this example. With only that variable set, recipients can open the PDF without a password. Set `PDFPASSC_USER_PASSWORD` as well to require a password to open it.
 
 ```powershell
-.\pdfpassc.exe encrypt -i 'Original document.pdf' -o 'Encrypted document.pdf' --watermark 'Internal use'
+.\pdfpassc.exe encrypt -i 'Original document.pdf' -o 'Encrypted document.pdf' --watermark 'Internal use' --opacity 35
 ```
 
 Omit `--watermark` for encryption alone.
@@ -60,7 +61,7 @@ With `PDFPASSC_PASSWORD` set to the owner password:
 `watermark` adds diagonal text to every page of an unencrypted PDF and writes an unencrypted copy. To watermark and encrypt in one invocation, use `encrypt --watermark <text>`. For an already encrypted PDF, decrypt it first.
 
 ```powershell
-.\pdfpassc.exe watermark -i 'Original document.pdf' -o 'Watermarked document.pdf' --text 'Dôverné'
+.\pdfpassc.exe watermark -i 'Original document.pdf' -o 'Watermarked document.pdf' --text 'Dôverné' --opacity 35
 ```
 
 ## Passwords and automation

@@ -52,7 +52,7 @@ namespace PDFPass.Main
                 group.Font = legendFont;
             }
 
-            foreach (var label in new[] { label1, label2, label4, labelPassword })
+            foreach (var label in new[] { label1, label2, label4, labelPassword, lblWatermarkPercent })
                 label.ForeColor = foreground;
             cbWatermark.ForeColor = foreground;
             cbWatermark.Paint += CheckboxColors.PaintCheckedBox;
@@ -85,6 +85,8 @@ namespace PDFPass.Main
 
             cmbWatermark.BackColor = Color.White;
             cmbWatermark.ForeColor = foreground;
+            nudWatermarkOpacity.BackColor = Color.White;
+            nudWatermarkOpacity.ForeColor = foreground;
             foreach (var button in new[]
                      {
                          btnInputBrowse, btnOutputBrowse, btnChangePassword, btnPasswordGenerate, btnPaste, btnCopy,
@@ -154,6 +156,8 @@ namespace PDFPass.Main
             get => cbWatermark.Checked;
             set => cbWatermark.Checked = value;
         }
+
+        public int WatermarkOpacityPercent => (int)nudWatermarkOpacity.Value;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string WatermarkText
@@ -297,6 +301,12 @@ namespace PDFPass.Main
 
             // Update checkbox
             cbWatermark.Text = Strings.UseWatermark;
+            nudWatermarkOpacity.AccessibleName = Strings.WatermarkOpacity;
+            var opacity = Strings.Opacity;
+            watermarkOpacityTooltip.SetToolTip(lblWatermarkPercent, opacity);
+            watermarkOpacityTooltip.SetToolTip(nudWatermarkOpacity, opacity);
+            foreach (Control child in nudWatermarkOpacity.Controls)
+                watermarkOpacityTooltip.SetToolTip(child, opacity);
 
             // Update placeholders
             txtPassword.PlaceholderText = Strings.EnterPassword;
@@ -394,6 +404,7 @@ namespace PDFPass.Main
         private void cbWatermark_CheckedChanged(object sender, EventArgs e)
         {
             cmbWatermark.Enabled = cbWatermark.Checked;
+            nudWatermarkOpacity.Enabled = cbWatermark.Checked;
         }
 
         private void btnPaste_Click(object sender, EventArgs e)

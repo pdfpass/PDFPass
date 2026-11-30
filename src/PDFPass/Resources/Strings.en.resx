@@ -149,6 +149,12 @@
     <data name="UseWatermark" xml:space="preserve">
     <value>Apply watermark 💧</value>
   </data>
+    <data name="WatermarkOpacity" xml:space="preserve">
+    <value>Watermark opacity (%)</value>
+  </data>
+    <data name="Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
     <data name="Sample" xml:space="preserve">
     <value>Sample</value>
   </data>
