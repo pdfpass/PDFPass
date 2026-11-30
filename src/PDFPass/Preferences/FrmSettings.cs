@@ -21,14 +21,6 @@ namespace PDFPass.Preferences
 
             // Update UI text from resources
             UpdateUiText();
-
-            // Initialize language selection
-            LanguageHelper.InitializeLanguageComboBox(comboBoxLanguage, Settings.language);
-
-            // Subscribe to language change events
-            EventHandler languageChanged = (_, _) => UpdateUiText();
-            LocalizationManager.LanguageChanged += languageChanged;
-            Disposed += (_, _) => LocalizationManager.LanguageChanged -= languageChanged;
         }
 
         private void ApplyColors()
@@ -39,7 +31,7 @@ namespace PDFPass.Preferences
             ForeColor = foreground;
 
             var legendFont = FrmMain.CreateLegendFont();
-            foreach (var group in new[] { groupBox1, groupBox2, groupBoxLanguage })
+            foreach (var group in new[] { groupBox1, groupBox2 })
             {
                 group.BackColor = ColorTranslator.FromHtml("#e8e6e1");
                 group.ForeColor = brassText;
@@ -87,11 +79,8 @@ namespace PDFPass.Preferences
                 input.SizeChanged += (_, _) => UpdateFocusLine();
             }
 
-            foreach (var combo in new[] { cboEncryptionType, comboBoxLanguage })
-            {
-                combo.BackColor = Color.White;
-                combo.ForeColor = foreground;
-            }
+            cboEncryptionType.BackColor = Color.White;
+            cboEncryptionType.ForeColor = foreground;
 
             foreach (var button in new[] { btnOK, btnCancel, btnRunBrowse })
             {
@@ -132,7 +121,6 @@ namespace PDFPass.Preferences
             // Update group boxes
             groupBox1.Text = Strings.AfterSuccessfulEncryption.ToUpper();
             groupBox2.Text = Strings.EncryptionOptions.ToUpper();
-            groupBoxLanguage.Text = Strings.LanguageTitle.ToUpper();
 
             // Update checkboxes
             chkOpen.Text = Strings.OpenOutputFile;
@@ -176,7 +164,7 @@ namespace PDFPass.Preferences
             };
 
             // Attach datasource to combo box.
-            cboEncryptionType.DataSource = new BindingSource(encryptionTypes, null);
+            cboEncryptionType.DataSource = new BindingSource(encryptionTypes, string.Empty);
             cboEncryptionType.DisplayMember = "Value";
             cboEncryptionType.ValueMember = "Key";
 
@@ -293,27 +281,6 @@ namespace PDFPass.Preferences
                 UseShellExecute = true // Essential for opening in default browser
             };
             Process.Start(startInfo);
-        }
-
-        private void comboBoxLanguage_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            // Save language setting
-            var selectedLanguage = LanguageHelper.GetSelectedLanguage(comboBoxLanguage);
-            if (selectedLanguage != Settings.language)
-            {
-                // Language changed, apply it
-                Settings.language = selectedLanguage;
-                LanguageHelper.ApplyLanguageChange(selectedLanguage);
-
-                // // Show a message that changes will fully apply after restart
-                // MessageBox.Show(
-                //     Strings.LanguageChangeRestartRequired,
-                //     Strings.Information,
-                //     MessageBoxButtons.OK,
-                //     MessageBoxIcon.Information);
-            }
-
-            Settings.Save();
         }
     }
 }

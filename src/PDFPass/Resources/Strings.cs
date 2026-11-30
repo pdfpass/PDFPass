@@ -161,13 +161,6 @@ namespace PDFPass.Resources
         public static string CommandLineError => LocalizationManager.GetString(nameof(CommandLineError));
         public static string SettingsChanged => LocalizationManager.GetString(nameof(SettingsChanged));
 
-        // Language settings
-        public static string LanguageTitle => LocalizationManager.GetString(nameof(LanguageTitle));
-        public static string SetLanguage => LocalizationManager.GetString(nameof(SetLanguage));
-
-        public static string LanguageChangeRestartRequired =>
-            LocalizationManager.GetString(nameof(LanguageChangeRestartRequired));
-
         // File handling
         public static string Encrypted => LocalizationManager.GetString(nameof(Encrypted));
         public static string Decrypted => LocalizationManager.GetString(nameof(Decrypted));

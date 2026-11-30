@@ -71,7 +71,7 @@ namespace PDFPass.Main
 	        label1 = new System.Windows.Forms.Label();
 	        btnPasteTooltip = new System.Windows.Forms.ToolTip(components);
 	        watermarkOpacityTooltip = new System.Windows.Forms.ToolTip(components);
-	        pbLanguage = new System.Windows.Forms.PictureBox();
+	        languagePanel = new System.Windows.Forms.FlowLayoutPanel();
 	        languageToolTip = new System.Windows.Forms.ToolTip(components);
 	        statusStrip = new System.Windows.Forms.StatusStrip();
 	        statusLabel = new System.Windows.Forms.ToolStripStatusLabel();
@@ -80,7 +80,6 @@ namespace PDFPass.Main
 	        groupBox3.SuspendLayout();
 	        gbWatermark.SuspendLayout();
 	        ((System.ComponentModel.ISupportInitialize)nudWatermarkOpacity).BeginInit();
-	        ((System.ComponentModel.ISupportInitialize)pbLanguage).BeginInit();
 	        statusStrip.SuspendLayout();
 	        SuspendLayout();
 	        // 
@@ -510,18 +509,13 @@ namespace PDFPass.Main
 	        label1.Text = "Text:";
 	        label1.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
 	        // 
-	        // pbLanguage
+	        // languagePanel
 	        // 
-	        pbLanguage.Image = ((System.Drawing.Image)resources.GetObject("pbLanguage.Image"));
-	        pbLanguage.InitialImage = ((System.Drawing.Image)resources.GetObject("pbLanguage.InitialImage"));
-	        pbLanguage.Location = new System.Drawing.Point(416, 1);
-	        pbLanguage.Name = "pbLanguage";
-	        pbLanguage.Size = new System.Drawing.Size(136, 18);
-	        pbLanguage.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-	        pbLanguage.TabIndex = 20;
-	        pbLanguage.TabStop = false;
-	        pbLanguage.Click += pictureBox1_Click;
-	        pbLanguage.MouseHover += pictureBox1_MouseHover;
+	        languagePanel.Location = new System.Drawing.Point(416, 1);
+	        languagePanel.Name = "languagePanel";
+	        languagePanel.Size = new System.Drawing.Size(136, 18);
+	        languagePanel.TabIndex = 20;
+	        languagePanel.WrapContents = false;
 	        // 
 	        // statusStrip
 	        // 
@@ -558,7 +552,7 @@ namespace PDFPass.Main
 	        CancelButton = btnClose;
 	        ClientSize = new System.Drawing.Size(561, 547);
 	        Controls.Add(statusStrip);
-	        Controls.Add(pbLanguage);
+	        Controls.Add(languagePanel);
 	        Controls.Add(gbWatermark);
 	        Controls.Add(btnSettings);
 	        Controls.Add(btnClose);
@@ -587,7 +581,6 @@ namespace PDFPass.Main
 	        gbWatermark.ResumeLayout(false);
 	        gbWatermark.PerformLayout();
 	        ((System.ComponentModel.ISupportInitialize)nudWatermarkOpacity).EndInit();
-	        ((System.ComponentModel.ISupportInitialize)pbLanguage).EndInit();
 	        statusStrip.ResumeLayout(false);
 	        statusStrip.PerformLayout();
 	        ResumeLayout(false);
@@ -596,7 +589,7 @@ namespace PDFPass.Main
 
         private System.Windows.Forms.ToolTip languageToolTip;
 
-        private System.Windows.Forms.PictureBox pbLanguage;
+        private System.Windows.Forms.FlowLayoutPanel languagePanel;
 
         private System.Windows.Forms.StatusStrip statusStrip;
 

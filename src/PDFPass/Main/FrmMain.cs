@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -9,8 +8,8 @@ using System.Windows.Forms;
 using PDFPass.Controls;
 using PDFPass.Input;
 using PDFPass.Localization;
+using PDFPass.Preferences;
 using PDFPass.Resources;
-using static System.Environment;
 using static System.String;
 using Clipboard = System.Windows.Forms.Clipboard;
 using MessageBox = System.Windows.Forms.MessageBox;
@@ -27,6 +26,7 @@ namespace PDFPass.Main
         {
             InitializeComponent();
             ApplyColors();
+            InitializeLanguageButtons();
             txtInputFile.TextChanged += (_, _) => UpdatePasswordButtons();
             txtOutputFile.TextChanged += (_, _) => UpdatePasswordButtons();
             txtOwnerPassword.TextChanged += (_, _) => UpdatePasswordButtons();
@@ -357,8 +357,6 @@ namespace PDFPass.Main
             // Show program version
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString();
             lblVersion.Text = $"{Strings.Version}{Join(".", (version ?? "1.0.0").Split('.').Take(3))}";
-            pbLanguage.Left = groupBox1.Right - pbLanguage.Width;
-
 
             // Update buttons
             btnDefaultOwnerPassword.Text = Strings.DefaultPassword;
@@ -381,15 +379,18 @@ namespace PDFPass.Main
             // Update combobox items - only if not already populated
             if (cmbWatermark.Items.Count == 0 || cmbWatermark.Items[0]?.ToString() != Strings.Sample)
             {
+                var selectedIndex = cmbWatermark.SelectedIndex;
+                var text = cmbWatermark.Text;
+                var hadPresets = cmbWatermark.Items.Count > 0;
                 cmbWatermark.Items.Clear();
                 cmbWatermark.Items.Add(Strings.Sample);
                 cmbWatermark.Items.Add(Strings.WCopy);
                 cmbWatermark.Items.Add(Strings.Confidential);
                 cmbWatermark.Items.Add(Strings.Draft);
-                if (cmbWatermark.SelectedIndex < 0 && cmbWatermark.Items.Count > 0)
-                {
-                    cmbWatermark.SelectedIndex = 0;
-                }
+                if (hadPresets && selectedIndex < 0)
+                    cmbWatermark.Text = text;
+                else
+                    cmbWatermark.SelectedIndex = Math.Max(0, selectedIndex);
             }
 
             var fileFilter = $"{Strings.PDFFiles}|*.pdf|{Strings.AllFiles}|*.*";
@@ -564,23 +565,49 @@ namespace PDFPass.Main
             }
         }
 
-        private void pictureBox1_Click(object sender, EventArgs e)
+        private void InitializeLanguageButtons()
         {
-            btnSettings_Click(null!, EventArgs.Empty);
-        }
+            // Match the left-to-right order of the flags in the resource.
+            var languages = new[]
+            {
+                (Code: "sk-SK", Name: "Slovenčina"),
+                (Code: LanguageHelper.DefaultLanguage, Name: "English"),
+                (Code: "cs-CZ", Name: "Čeština"),
+                (Code: "fi-FI", Name: "Suomi")
+            };
+            var resources = new ComponentResourceManager(typeof(FrmMain));
+            using var flags = (Bitmap)resources.GetObject("LanguageFlags")!;
+            var flagWidth = flags.Width / languages.Length;
+            var buttonWidth = languagePanel.Width / languages.Length;
+            languagePanel.Left = groupBox1.Right - languagePanel.Width;
 
-        private void pictureBox1_MouseHover(object sender, EventArgs e)
-        {
-            var tooltip = Empty;
-            var availableLanguages = LanguageHelper.AvailableLanguages;
+            for (var i = 0; i < languages.Length; i++)
+            {
+                var (code, name) = languages[i];
+                var image = flags.Clone(new Rectangle(i * flagWidth, 0, flagWidth, flags.Height), flags.PixelFormat);
+                var button = new Button
+                {
+                    AccessibleName = name,
+                    BackgroundImage = image,
+                    BackgroundImageLayout = ImageLayout.Zoom,
+                    Cursor = Cursors.Hand,
+                    FlatStyle = FlatStyle.Flat,
+                    Margin = Padding.Empty,
+                    Size = new Size(buttonWidth, languagePanel.Height),
+                    TabIndex = i
+                };
+                button.FlatAppearance.BorderSize = 0;
+                button.Disposed += (_, _) => image.Dispose();
+                button.Click += (_, _) =>
+                {
+                    if (code == Settings.language) return;
 
-            tooltip = availableLanguages.Keys.Select(key => LocalizationManager.ResourceManager.GetString("SetLanguage",
-                    new CultureInfo(key)))
-                .Aggregate(tooltip,
-                    (current,
-                        value) => current + value + NewLine);
-
-            languageToolTip.SetToolTip(pbLanguage, tooltip);
+                    Settings.SaveLanguage(code);
+                    LocalizationManager.SetLanguage(code);
+                };
+                languageToolTip.SetToolTip(button, name);
+                languagePanel.Controls.Add(button);
+            }
         }
     }
 
