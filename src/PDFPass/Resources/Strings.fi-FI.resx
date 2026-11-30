@@ -310,6 +310,9 @@
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
         <value>Kaikki PDF-lukuohjelmat eivät noudata näitä käyttöoikeuksia.</value>
     </data>
+    <data name="PermissionsLearnMore" xml:space="preserve">
+        <value>Lue lisää</value>
+    </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
         <value>Salli tulostus (pieni tarkkuus)</value>
     </data>

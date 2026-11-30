@@ -49,7 +49,7 @@ namespace PDFPass.Preferences
 	        groupBox2 = new System.Windows.Forms.GroupBox();
 	        chkAlwaysDefaultOwnerPassword = new System.Windows.Forms.CheckBox();
 	        txtOwnerPassword = new GreyOutlineTextBox();
-	        label4 = new System.Windows.Forms.Label();
+	        label4 = new System.Windows.Forms.LinkLabel();
 	        chkDegradedPrinting = new System.Windows.Forms.CheckBox();
 	        chkAssembly = new System.Windows.Forms.CheckBox();
 	        chkScreenreaders = new System.Windows.Forms.CheckBox();
@@ -316,8 +316,10 @@ namespace PDFPass.Preferences
 	        label4.Name = "label4";
 	        label4.Size = new System.Drawing.Size(430, 15);
 	        label4.TabIndex = 26;
+	        label4.TabStop = true;
 	        label4.Text = "Tieto oprávnenia niektoré PDF prehliadače ignorujú.";
 	        label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+	        label4.LinkClicked += label4_LinkClicked;
 	        // 
 	        // chkDegradedPrinting
 	        // 
@@ -603,7 +605,7 @@ namespace PDFPass.Preferences
 		private System.Windows.Forms.CheckBox chkModifying;
 		private System.Windows.Forms.CheckBox chkCopying;
 		private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.LinkLabel label4;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.TextBox txtArguments;
         private System.Windows.Forms.Label label6;

@@ -308,7 +308,10 @@
     <value>(permanent owner password)</value>
   </data>
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
-    <value>Some PDF viewers may ignore these permission settings.</value>
+    <value>PDF permissions aren’t guaranteed.</value>
+  </data>
+    <data name="PermissionsLearnMore" xml:space="preserve">
+    <value>Learn more</value>
   </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
     <value>Allow printing (low resolution)</value>

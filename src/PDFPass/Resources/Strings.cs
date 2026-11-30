@@ -115,6 +115,8 @@ namespace PDFPass.Resources
         public static string PermissionsIgnoredWarning =>
             LocalizationManager.GetString(nameof(PermissionsIgnoredWarning));
 
+        public static string PermissionsLearnMore => LocalizationManager.GetString(nameof(PermissionsLearnMore));
+
         public static string AllowPrintingLowRes => LocalizationManager.GetString(nameof(AllowPrintingLowRes));
         public static string AllowPageArrangement => LocalizationManager.GetString(nameof(AllowPageArrangement));
         public static string AllowAccessTechnologies => LocalizationManager.GetString(nameof(AllowAccessTechnologies));

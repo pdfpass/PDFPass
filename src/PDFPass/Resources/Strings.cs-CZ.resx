@@ -310,6 +310,9 @@
     <data name="PermissionsIgnoredWarning" xml:space="preserve">
     <value>Některé PDF prohlížeče mohou tato oprávnění ignorovat.</value>
   </data>
+    <data name="PermissionsLearnMore" xml:space="preserve">
+    <value>Další informace</value>
+  </data>
     <data name="AllowPrintingLowRes" xml:space="preserve">
     <value>Povolit tisk (nízké rozlišení)</value>
   </data>
