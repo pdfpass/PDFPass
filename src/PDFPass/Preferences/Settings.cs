@@ -197,9 +197,15 @@ namespace PDFPass.Preferences
             Registry.SetValue(RegKey, "owner_password", owner_password, RegistryValueKind.String);
             Registry.SetValue(RegKey, "always_default_owner_password", always_default_owner_password,
                 RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "language", language, RegistryValueKind.String);
+
             // Notify all listeners
             CallNotify();
+        }
+
+        internal static void SaveLanguage(string languageCode)
+        {
+            Registry.SetValue(RegKey, "language", languageCode, RegistryValueKind.String);
+            language = languageCode;
         }
     }
 }

@@ -379,12 +379,6 @@
     <data name="RunFileNotExists" xml:space="preserve">
         <value>Suoritettavaa ohjelmatiedostoa ei löydy.</value>
     </data>
-    <data name="LanguageTitle" xml:space="preserve">
-        <value>Kieli</value>
-    </data>
-    <data name="LanguageChangeRestartRequired" xml:space="preserve">
-        <value>Kielen vaihto tulee kokonaan voimaan, kun sovellus käynnistetään uudelleen.</value>
-    </data>
 
     <!-- Input box resources -->
     <data name="FillWithDefaultPassword" xml:space="preserve">
@@ -423,8 +417,5 @@
     </data>
     <data name="FileNotExist" xml:space="preserve">
         <value>Tiedostoa ei löydy.</value>
-    </data>
-    <data name="SetLanguage" xml:space="preserve">
-        <value>Aseta kieli</value>
     </data>
 </root>
