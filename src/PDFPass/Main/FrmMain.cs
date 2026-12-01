@@ -310,6 +310,12 @@ namespace PDFPass.Main
             Close();
         }
 
+        public void ShowSettings()
+        {
+            using var dialog = new FrmSettings();
+            dialog.ShowDialog(this);
+        }
+
         public bool ConfirmOverwrite()
         {
             return MessageBox.Show(this, Strings.ConfirmOverwriteFile, Strings.OverwriteFile,
@@ -405,6 +411,7 @@ namespace PDFPass.Main
                 throw new InvalidOperationException("Presenter is not set.");
             }
 
+            Settings.Load();
             _presenter.OnFormLoad();
         }
 

@@ -1,8 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
-using iText.Kernel.Pdf;
-using PDFPass.Preferences;
 using PDFPass.Resources;
 
 namespace PDFPass.Pdf
@@ -34,34 +31,7 @@ namespace PDFPass.Pdf
                     return new ProcessResult(false, Strings.SourceAndDestinationSame);
                 }
 
-                // Encryption properties:
-                var encryptionProperties = (int)Settings.encryption_type;
-
-                // If specified, disable encrypting metadata.
-                if (!Settings.encrypt_metadata)
-                {
-                    encryptionProperties |= EncryptionConstants.DO_NOT_ENCRYPT_METADATA;
-                }
-
-                // Set document options
-                var documentOptions = 0;
-                if (Settings.allow_printing) documentOptions |= EncryptionConstants.ALLOW_PRINTING;
-                if (Settings.allow_degraded_printing) documentOptions |= EncryptionConstants.ALLOW_DEGRADED_PRINTING;
-                if (Settings.allow_modifying) documentOptions |= EncryptionConstants.ALLOW_MODIFY_CONTENTS;
-                if (Settings.allow_modifying_annotations) documentOptions |= EncryptionConstants.ALLOW_MODIFY_ANNOTATIONS;
-                if (Settings.allow_copying) documentOptions |= EncryptionConstants.ALLOW_COPY;
-                if (Settings.allow_form_fill) documentOptions |= EncryptionConstants.ALLOW_FILL_IN;
-                if (Settings.allow_assembly) documentOptions |= EncryptionConstants.ALLOW_ASSEMBLY;
-                if (Settings.allow_screenreaders) documentOptions |= EncryptionConstants.ALLOW_SCREENREADERS;
-
-                var writerProperties = new WriterProperties(); // Set properties of output
-                var userPasswordBytes = Encoding.UTF8.GetBytes(userPassword);
-                var ownerPasswordBytes = Encoding.UTF8.GetBytes(ownerPassword);
-
-                writerProperties.SetStandardEncryption(userPasswordBytes,
-                    string.IsNullOrEmpty(ownerPassword) ? userPasswordBytes : ownerPasswordBytes,
-                    documentOptions,
-                    encryptionProperties); // Enable encryption
+                var writerProperties = DesktopEncryption.CreateWriterProperties(userPassword, ownerPassword);
 
                 var waterMark = applyWatermark ? watermarkText : string.Empty;
 

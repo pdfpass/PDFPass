@@ -68,6 +68,31 @@ public sealed class OwnerPasswordStoreTests : IDisposable
         Assert.Equal(unreadable, Assert.IsType<byte[]>(Registry.GetValue(RegistryPath, ValueName, null)));
     }
 
+    [Fact]
+    public void RegistrySettingsStore_RetainsExistingValueNamesAndTypes()
+    {
+        const string password = "fixture-legacy";
+        Registry.SetValue(RegistryPath, ValueName, password, RegistryValueKind.String);
+        Registry.SetValue(RegistryPath, "encryption_type", (int)Settings.EncryptionType.AES_128, RegistryValueKind.DWord);
+        ISettingsStore store = new RegistrySettingsStore(RegistryPath);
+
+        Assert.Equal((int)Settings.EncryptionType.AES_128, store.Read("encryption_type", -1));
+        Assert.Equal(password, store.ReadOwnerPassword());
+        store.Write("show_folder_after", true);
+        store.Write("encryption_type", (int)Settings.EncryptionType.AES_256);
+        store.Write("language", "cs-CZ");
+
+        using var key = Registry.CurrentUser.OpenSubKey(_keyName);
+        Assert.NotNull(key);
+        Assert.Equal(RegistryValueKind.Binary, key.GetValueKind(ValueName));
+        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("show_folder_after"));
+        Assert.Equal(1, key.GetValue("show_folder_after"));
+        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("encryption_type"));
+        Assert.Equal((int)Settings.EncryptionType.AES_256, key.GetValue("encryption_type"));
+        Assert.Equal(RegistryValueKind.String, key.GetValueKind("language"));
+        Assert.Equal("cs-CZ", key.GetValue("language"));
+    }
+
     public void Dispose()
     {
         Registry.CurrentUser.DeleteSubKey(_keyName, throwOnMissingSubKey: false);

@@ -1,8 +1,5 @@
 using System;
-using System.Diagnostics;
 using System.IO;
-using System.Text;
-using iText.Kernel.Pdf;
 using PDFPass.Pdf;
 using PDFPass.Preferences;
 using PDFPass.Resources;
@@ -14,14 +11,16 @@ namespace PDFPass.Main
     {
         private readonly IMainView _view;
         private readonly MainModel _model;
+        private readonly IOutputShell _outputShell;
         private string? _lastGeneratedOutputFile;
         private const int PwLengthMin = 12;
         private const int PwLengthMax = 24;
 
-        public MainPresenter(IMainView view, MainModel model)
+        public MainPresenter(IMainView view, MainModel model, IOutputShell outputShell)
         {
             _view = view;
             _model = model;
+            _outputShell = outputShell;
             _view.SetPresenter(this);
 
             _view.EncryptClick += OnEncryptClick;
@@ -35,7 +34,6 @@ namespace PDFPass.Main
 
         public void OnFormLoad()
         {
-            Settings.Load();
             if (Settings.always_default_owner_password)
             {
                 _view.OwnerPassword = Settings.owner_password;
@@ -85,8 +83,7 @@ namespace PDFPass.Main
 
         private void OnSettingsClick(object? sender, EventArgs e)
         {
-            var settings = new FrmSettings();
-            settings.ShowDialog(_view as System.Windows.Forms.IWin32Window);
+            _view.ShowSettings();
             UpdateView();
         }
 
@@ -185,7 +182,7 @@ namespace PDFPass.Main
             try
             {
                 _view.SetStatus(Strings.StatusEncrypting);
-                var writerProperties = GetWriterProperties();
+                var writerProperties = DesktopEncryption.CreateWriterProperties(_view.UserPassword, _view.OwnerPassword);
                 var waterMarkText = _view.WatermarkEnabled ? _view.WatermarkText : "";
                 PdfUtils.WriteEncryptedPdf(_view.InputFile, _view.OutputFile, writerProperties, waterMarkText,
                     _view.WatermarkOpacityPercent / 100f, overwrite);
@@ -235,43 +232,13 @@ namespace PDFPass.Main
             return !overwrite || _view.ConfirmOverwrite();
         }
 
-        private WriterProperties GetWriterProperties()
-        {
-            var encryptionProperties = (int)Settings.encryption_type;
-            if (!Settings.encrypt_metadata)
-            {
-                encryptionProperties |= EncryptionConstants.DO_NOT_ENCRYPT_METADATA;
-            }
-
-            var documentOptions = 0;
-            if (Settings.allow_printing) documentOptions |= EncryptionConstants.ALLOW_PRINTING;
-            if (Settings.allow_degraded_printing) documentOptions |= EncryptionConstants.ALLOW_DEGRADED_PRINTING;
-            if (Settings.allow_modifying) documentOptions |= EncryptionConstants.ALLOW_MODIFY_CONTENTS;
-            if (Settings.allow_modifying_annotations) documentOptions |= EncryptionConstants.ALLOW_MODIFY_ANNOTATIONS;
-            if (Settings.allow_copying) documentOptions |= EncryptionConstants.ALLOW_COPY;
-            if (Settings.allow_form_fill) documentOptions |= EncryptionConstants.ALLOW_FILL_IN;
-            if (Settings.allow_assembly) documentOptions |= EncryptionConstants.ALLOW_ASSEMBLY;
-            if (Settings.allow_screenreaders) documentOptions |= EncryptionConstants.ALLOW_SCREENREADERS;
-
-            var writerProperties = new WriterProperties();
-            var userPassword = Encoding.UTF8.GetBytes(_view.UserPassword);
-            var ownerPassword = Encoding.UTF8.GetBytes(_view.OwnerPassword ?? Empty);
-
-            writerProperties.SetStandardEncryption(userPassword,
-                IsNullOrEmpty(_view.OwnerPassword) ? userPassword : ownerPassword,
-                documentOptions,
-                encryptionProperties);
-
-            return writerProperties;
-        }
-
         private void ExecuteAfterSteps()
         {
             if (Settings.run_after)
             {
                 try
                 {
-                    Process.Start(Settings.run_after_file, Settings.run_after_arguments + " " + _view.OutputFile);
+                    _outputShell.RunCommand(Settings.run_after_file, Settings.run_after_arguments + " " + _view.OutputFile);
                 }
                 catch (Exception ex)
                 {
@@ -281,17 +248,12 @@ namespace PDFPass.Main
 
             if (Settings.open_after)
             {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = _view.OutputFile,
-                    UseShellExecute = true
-                };
-                Process.Start(psi);
+                _outputShell.OpenFile(_view.OutputFile);
             }
 
             if (Settings.show_folder_after)
             {
-                Process.Start("explorer.exe", $"/select, \"{_view.OutputFile}\"");
+                _outputShell.RevealFile(_view.OutputFile);
             }
 
             if (Settings.close_after)

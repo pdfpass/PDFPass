@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using CommandLine;
+using PDFPass.Infrastructure;
 using PDFPass.Localization;
 using PDFPass.Main;
 using PDFPass.Preferences;
@@ -58,9 +59,7 @@ namespace PDFPass
             // 1. Create an instance of the View (your form).
             var view = new FrmMain();
 
-            // 2. Create an instance of the Presenter, passing the View to its constructor.
-            //    (Note: You may need to replace 'MainPresenter' with your actual presenter class name).
-            var presenter = new MainPresenter(view, new MainModel());
+            _ = new MainPresenter(view, new MainModel(), new WindowsOutputShell());
 
 
             if (opts.InputFile != null)

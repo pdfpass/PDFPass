@@ -116,9 +116,7 @@ internal static class Program
             return Error("--opacity must be a whole number from 0 to 100.", INVALID_ARGUMENTS);
         }
 
-        var writer = new WriterProperties().SetStandardEncryption(
-            user is null ? null : Encoding.UTF8.GetBytes(user), Encoding.UTF8.GetBytes((owner ?? user)!),
-            0, EncryptionConstants.ENCRYPTION_AES_256);
+        var writer = PdfUtils.CreateEncryptionWriterProperties(user, owner, 0, EncryptionConstants.ENCRYPTION_AES_256);
         return WriteOutput(options, (input, output) =>
             PdfUtils.WriteEncryptedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
                 options.Force));
