@@ -22,10 +22,15 @@ namespace PDFPass.Main
     {
         private MainPresenter? _presenter;
         private bool _isInputEncrypted;
+        private readonly Image _passwordLockImage;
+        private readonly Image _passwordUnlockImage;
 
         public FrmMain()
         {
             InitializeComponent();
+            _passwordLockImage = pbPasswordLock.Image!;
+            var resources = new ComponentResourceManager(typeof(FrmMain));
+            _passwordUnlockImage = (Image)resources.GetObject("PasswordUnlockImage")!;
             ApplyColors();
             InitializeLanguageButtons();
             txtInputFile.TextChanged += (_, _) => UpdatePasswordButtons();
@@ -233,7 +238,7 @@ namespace PDFPass.Main
         {
             _isInputEncrypted = isInputEncrypted;
             UpdateClipboardButtons();
-            UpdatePasswordLabel();
+            UpdateModeLabels();
             btnEncrypt.Visible = !isInputEncrypted;
             btnDecrypt.Visible = isInputEncrypted;
             btnSettings.Visible = !isInputEncrypted;
@@ -262,12 +267,11 @@ namespace PDFPass.Main
                 && (!IsNullOrWhiteSpace(UserPassword) || !IsNullOrWhiteSpace(OwnerPassword));
         }
 
-        private void UpdatePasswordLabel()
+        private void UpdateModeLabels()
         {
-            labelPassword.Text = _isInputEncrypted ? Strings.PasswordForUnlocking : Strings.UserPassword;
-            txtPassword.PlaceholderText = _isInputEncrypted ? Strings.EnterPassword : Strings.EnterUserPassword;
-            txtPassword.AccessibleName = labelPassword.Text;
-            pbPasswordLock.Visible = !_isInputEncrypted;
+            label4.Text = _isInputEncrypted ? Strings.SelectFileForDecryption : Strings.SelectFileForEncryption;
+            label2.Text = _isInputEncrypted ? Strings.SelectPathForDecryptedFile : Strings.SelectPathForEncryptedFile;
+            pbPasswordLock.Image = _isInputEncrypted ? _passwordUnlockImage : _passwordLockImage;
         }
 
         private void PositionPasswordIcon(PictureBox icon, Label label)
@@ -337,9 +341,10 @@ namespace PDFPass.Main
 
             // Update labels
             label1.Text = Strings.Text;
-            label2.Text = Strings.SelectPathForEncryptedFile;
-            label4.Text = Strings.SelectFileForEncryption;
-            UpdatePasswordLabel();
+            labelPassword.Text = Strings.UserPassword;
+            txtPassword.PlaceholderText = Strings.EnterUserPassword;
+            txtPassword.AccessibleName = labelPassword.Text;
+            UpdateModeLabels();
             labelOwnerPassword.Text = Strings.OwnerPassword.TrimEnd(':');
             linkPasswordHelp.Text = Strings.LearnMore;
             linkPasswordHelp.Left = btnPaste.Right - linkPasswordHelp.Width;

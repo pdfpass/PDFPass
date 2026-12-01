@@ -77,11 +77,17 @@
     <data name="SelectFileForEncryption" xml:space="preserve">
     <value>Select a file to encrypt:</value>
   </data>
+    <data name="SelectFileForDecryption" xml:space="preserve">
+    <value>Select a file to decrypt:</value>
+  </data>
     <data name="OutputFile" xml:space="preserve">
     <value>Destination File</value>
   </data>
     <data name="SelectPathForEncryptedFile" xml:space="preserve">
     <value>Select destination for encrypted file:</value>
+  </data>
+    <data name="SelectPathForDecryptedFile" xml:space="preserve">
+    <value>Select destination for decrypted file:</value>
   </data>
     <data name="Passwords" xml:space="preserve">
     <value>Passwords</value>
@@ -97,9 +103,6 @@
   </data>
     <data name="ClearPassword" xml:space="preserve">
     <value>Clear</value>
-  </data>
-    <data name="PasswordForUnlocking" xml:space="preserve">
-    <value>Password to unlock PDF 🔓</value>
   </data>
     <data name="Generate" xml:space="preserve">
     <value>Generate</value>
