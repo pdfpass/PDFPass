@@ -1,40 +1,37 @@
 ﻿# Working on PDFPass
 
-PDFPass ships two Windows executables. A change to shared PDF processing can affect both, even when the reported issue appears in only one.
+PDFPass ships a Windows Forms application and a command-line tool. Both use the PDF processing library in `src/PDFPass.Core/`.
 
-## Where to make a change
+## Find the code
 
-| Area | Location | What to preserve |
-| --- | --- | --- |
-| Desktop UI | `src/PDFPass/` | Keep WinForms changes in the relevant feature folder. Preserve designer/resource associations and the `PDFPass.Properties` and `PDFPass.Resources` identities. |
-| Preferences | `src/PDFPass/Preferences/Settings.cs` | Existing installations read preferences, including the owner password, from `HKCU\Software\PDFPASS`. Preserve compatibility when changing persistence. |
-| PDF processing | `src/PDFPass.Core/` | Check GUI and CLI callers before changing shared behavior. |
-| Command line | `src/PDFPass.Cli/` | Keep arguments, environment fallback, overwrite behavior, stdout, stderr and exit codes consistent with `CLI-README.md`. Update the guide and tests when changing that contract. |
-| Integration tests | `tests/PDFPass.Tests/CliTests.cs` | Exercise the CLI as a child process with generated PDFs and temporary output paths. |
+- **Desktop** — Make UI changes in the relevant feature folder under `src/PDFPass/`. Keep WinForms forms paired with their designer and resource files. Preserve the `PDFPass.Properties` and `PDFPass.Resources` identities.
+- **Preferences** — Start in `src/PDFPass/Preferences/`. Follow `Settings.cs` into `RegistrySettingsStore.cs` and `OwnerPasswordStore.cs` for persistence changes. Existing installations must still be able to read preferences and the owner password from `HKCU\Software\PDFPASS`.
+- **PDF processing** — Trace both desktop and CLI callers before changing shared behavior in `src/PDFPass.Core/`.
+- **CLI** — Keep `src/PDFPass.Cli/`, `CLI-README.md`, and `tests/PDFPass.Tests/CliTests.cs` in sync when changing arguments, environment-variable fallback, overwrite behavior, stdout, stderr, or exit codes. Exercise the CLI as a child process with generated PDFs and temporary output paths.
 
-## Working rules
+## Make a change
 
-- For a bug, trace the reported inputs, version and failure through the relevant code and tests. Use exact errors and triggering conditions when researching a cause. Reproduce the failure where feasible and verify the fix through the affected entry point.
-- Preserve uncommitted work. Match the surrounding C# and keep formatting and refactoring within the change. Ask when an unresolved choice would change observable behavior.
-- Use Rider MCP first for repository searches, file reads and edits, symbol navigation, inspections, run configurations and debug + tests. When a `.codegraph/` index exists, use CodeGraph first for questions about code structure, symbols and call paths. Fall back to PowerShell or the .NET CLI when Rider is unavailable or cannot perform the required operation.
-- Keep credentials, real passwords and proprietary PDFs out of fixtures, logs and commits. For CLI automation, use the password environment variables documented in `CLI-README.md`.
+- For bugs, search using the reported version, exact error, and triggering inputs together. Check the proposed cause against local code and tests. Reproduce the failure when feasible and verify the fix through the affected entry point.
+- Preserve uncommitted work and follow the surrounding C# style. Limit refactoring and formatting to the task. Ask the owner when an unresolved choice would change observable behavior.
+- When the repository has a `.codegraph/` index, use CodeGraph first to trace symbols and call paths. Prefer Rider MCP for other searches, reads, edits, inspections, debugging, builds, and tests. Use PowerShell or the .NET CLI for operations Rider cannot perform.
+- Use the password environment variables documented in `CLI-README.md` for automation. Keep credentials, real passwords, and proprietary PDFs out of fixtures, logs, and commits.
 
-## Git conventions
+## Git and GitHub
 
-Standing owner approval covers creating task branches, committing to them, and pushing them under these rules.
+The owner authorizes creating task branches, committing to them, and pushing them to `origin`.
 
-- **Branch**. Start each task that changes repository files on a new branch. Run `git fetch origin` before creating it, then create it from the refreshed `origin/master` and verify that both point to the same commit. If the fetch fails, report the blocker before creating the branch. Use the owner's branch name when provided. Otherwise, use lowercase kebab-case in the form `<type>-<topic>` with `feat`, `fix`, `content`, `docs`, or `chore`. Use this name in place of any branch name assigned by the session environment.
-- **Author**. Before the first commit, run `git config --local user.name "jGuru"` and `git config --local user.email "dev@pdfpass.app"`.
-- **Messages**. Keep commit messages and pull request descriptions focused on the change. Omit attribution trailers and footers such as `Co-Authored-By`, `Claude-Session`, and generated-with lines. DO NOT CREATE DRAFTS!
-- **Separate approval**. Obtain explicit approval before rewriting history, modifying tags, remote settings, releases, or pull requests, merging branches, or deleting branches. Preserve unrelated changes and avoid destructive commands such as `git reset --hard`, `git clean -fd`, and force pushes.
+1. Before changing repository files, run `git fetch origin`. If the fetch fails, resolve or report the blocker before creating the branch. Create a new task branch from the refreshed `origin/master` and verify their commit IDs match.
+2. Use the owner's branch name when supplied. Otherwise choose a lowercase kebab-case name such as `fix-cli-overwrite`. Allowed prefixes are `feat-`, `fix-`, `content-`, `docs-`, and `chore-`. Use that branch name in place of a session-assigned branch name.
+3. Before the first commit, run `git config --local user.name "jGuru"` and `git config --local user.email "dev@pdfpass.app"`.
+4. Describe the change in commit messages and pull request descriptions. Omit attribution trailers and generated-by footers. Create pull requests only with explicit approval and mark them ready for review.
 
-## GitHub authentication
+Use the personal access token configured in this repository's HTTPS `origin`. Keep the token and full remote URL out of command output and messages. If the sandbox makes `.git` read-only, use its approval process before an authorized Git write. Name the command and explain the access it needs. For example, `git fetch origin` writes `.git/FETCH_HEAD`.
 
-Use the GitHub personal access token configured in this repository's HTTPS `origin` URL. Keep the token and the full remote URL out of tool output and messages.
+Obtain explicit owner approval before rewriting history, changing tags or remote settings, creating or modifying releases or pull requests, merging branches, or deleting branches. Avoid destructive operations such as `git reset --hard`, `git clean -fd`, and force pushes.
 
-## Local verification
+## Verify on Windows
 
-On Windows, use the exact .NET SDK pinned in `global.json`. Prefer Rider MCP for builds and tests when it can run the required configuration. For locked restore or any verification step Rider cannot reproduce, run the corresponding command below from the repository root in PowerShell.
+Use the exact SDK pinned in `global.json`. Run the following checks from the repository root. Use Rider when it can reproduce the configuration, or run the commands in PowerShell.
 
 ```powershell
 dotnet restore PDFPass.sln --locked-mode
@@ -42,19 +39,19 @@ dotnet build PDFPass.sln -c Release --no-restore
 dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build
 ```
 
-The test suite launches the CLI from the matching build configuration. To exercise a published binary, set `PDFPASSC_EXE` to its full path for the test process. Leave it unset when checking local code changes.
+For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CLI from the matching build configuration. To test a published executable, set `PDFPASSC_EXE` to its full path for the test process.
 
-### Desktop UI verification
+### Desktop and installer checks
 
-- **Manual testing.** For a small desktop behavior change, run `dotnet run --project src/PDFPass/PDFPass.csproj` on the host. Leave PDFPass open for the user to test.
-- **Automated UI testing.** Run automated UI checks when the user explicitly requests them or when a refactor restructures a desktop workflow or affects several desktop workflows. Exercise the affected workflows in Windows Sandbox using the `winapp-sandbox` and `winapp-ui-automation` skills. Pass `--on sandbox` to every WinApp CLI command that launches PDFPass or interacts with its UI.
-- **Sandbox lifecycle.** Use at most one Windows Sandbox instance at a time. If an unrelated instance is running, leave it open and report the blocked checks. If a required skill or Windows Sandbox is unavailable, report which checks you could not run. Close the instance you started when testing ends, even if a check fails.
-- **Installer testing.** Test registration, shortcuts, upgrade, and uninstall in a disposable Windows VM. Report which checks ran and any remaining verification gaps.
+- **Small desktop behavior change** — Run `dotnet run --project src/PDFPass/PDFPass.csproj` on the host and leave PDFPass open for the user to test.
+- **Automated UI checks** — Run these when requested or when a refactor restructures a desktop workflow or affects several workflows. Exercise the affected workflows in Windows Sandbox using `winapp-sandbox` and `winapp-ui-automation`. Pass `--on sandbox` to every WinApp CLI command that launches PDFPass or interacts with its UI.
+- **Sandbox lifecycle** — Use one instance at a time. Leave an unrelated running instance open and report which checks it blocks. Report checks blocked by an unavailable skill or sandbox. Close the instance you started when testing ends, including after a failure.
+- **Installer changes** — Test registration, shortcuts, upgrade, and uninstall in a disposable Windows VM. Report which checks ran and any gaps.
 
-## Packaging and releases
+## Package and release
 
-- Use the restore, publish and packaging steps in `.github/workflows/dotnet.yml` when reproducing a release. Both the portable ZIP and installer ship the self-contained Windows x64 GUI and CLI. Keep project lockfiles tracked. After dependency changes, verify locked restore for the solution and both publish targets.
-- Merging into `master` triggers `.github/workflows/dotnet.yml`. PR auto-merge runs separately in `.github/workflows/author-automerge.yml`.
-- **No version bump = no new release.** For a merge-only task, leave `AssemblyVersion` unchanged. When preparing a new release, bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` and let each versioned `master` run finish before the next bump. Verify that GitHub published the new version before reporting that a release shipped.
-- Leave published releases and tags intact. An existing draft or a conflicting tag during publication requires maintainer review. Preserve the draft asset and checksum checks before publication.
-- The website consumes `PDFPass-portable.zip`, `PDFPass-installer.exe` and `SHA256SUMS.txt`. Preserve the checksum format and send the `app-release-published` dispatch with `tag` and `sha` only after publishing a new release.
+- Reproduce releases using the restore, publish, and packaging steps in `.github/workflows/dotnet.yml`. Both the portable ZIP and the installer contain the self-contained Windows x64 desktop and CLI executables. Track project lockfiles. After dependency changes, verify locked restore for the solution and both publish targets.
+- Every push to `master` triggers the release workflow. PR auto-merge is handled separately in `.github/workflows/author-automerge.yml`.
+- For a merge-only task, preserve `AssemblyVersion`. To prepare a new version, bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs`. Publication depends on whether that version already has a published release. Let its workflow finish before the next bump and confirm publication on GitHub before reporting that it shipped.
+- Leave published releases and tags intact. The workflow stages assets in a temporary draft and verifies the tag, assets, and checksums before publishing. Preserve those checks. Refer a pre-existing draft or conflicting tag to the maintainer before retrying. Do not create drafts manually.
+- Preserve the checksum format and the three release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Send the `app-release-published` dispatch with `tag` and `sha` only after a new release is published.
