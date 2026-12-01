@@ -23,6 +23,8 @@ PDFPass ships two Windows executables. A change to shared PDF processing can aff
 
 Standing owner approval covers creating task branches, committing to them, and pushing them under these rules.
 
+When the active Codex sandbox marks `.git` read-only, request outside-sandbox execution (`sandbox_permissions: "require_escalated"`) on the first attempt for authorized Git commands that write there. This includes `git fetch origin`, which writes `.git/FETCH_HEAD`. If a sandboxed fetch already failed with `cannot open '.git/FETCH_HEAD': Permission denied`, retry it through that approval mechanism before reporting a blocker. Describe the request plainly, for example, “Git needs to run outside the Codex sandbox to update `.git/FETCH_HEAD`.” Reserve “Windows Administrator” for a request that actually requires OS elevation.
+
 - **Branch**. Start each task that changes repository files on a new branch. Run `git fetch origin` before creating it, then create it from the refreshed `origin/master` and verify that both point to the same commit. If the fetch fails, report the blocker before creating the branch. Use the owner's branch name when provided. Otherwise, use lowercase kebab-case in the form `<type>-<topic>` with `feat`, `fix`, `content`, `docs`, or `chore`. Use this name in place of any branch name assigned by the session environment.
 - **Author**. Before the first commit, run `git config --local user.name "jGuru"` and `git config --local user.email "dev@pdfpass.app"`.
 - **Messages**. Keep commit messages and pull request descriptions focused on the change. Omit attribution trailers and footers such as `Co-Authored-By`, `Claude-Session`, and generated-with lines. DO NOT CREATE DRAFTS!
