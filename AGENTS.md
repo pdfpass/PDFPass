@@ -1,12 +1,23 @@
 # Working on PDFPass
 
-PDFPass ships a Windows Forms application and a command-line tool. Both use the PDF processing library in `src/PDFPass.Core/`.
+## Architecture and portability
+
+- **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF encryption, decryption, watermarking, password generation, and safe output writes in `PdfUtils.cs`. Core has no project references.
+- **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopEncryption.cs` for shared workflow and desktop encryption settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, and `ISettingsStore`.
+- **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation and Core. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies Windows adapters. Keep GUI framework dependencies and desktop OS integration here, including controls, native dialogs, clipboard, the Windows shell, Registry, and DPAPI.
+- **CLI** (`src/PDFPass.Cli/`, `net10.0`) references only Core and links the shared `Properties/AssemblyInfo.cs` source for version metadata. Keep command parsing, password input, output, and exit codes in the CLI. Keep CLI operations noninteractive and independent of the desktop runtime.
+
+Keep Core, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Put GUI framework references and OS-specific integrations in the desktop host. Preserve the existing guarded filesystem code in Core for shared path comparison and safe PDF replacement, including Windows ACLs and EFS and Unix file modes. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
+
+### Dialog contracts
+
+Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before refreshing views, writing files, or continuing the workflow. Warning and overwrite dialogs return `true` for Yes. Password prompts return `null` on cancellation and honor `allowPasswordReveal`. Keep WinForms modal dialogs on the UI thread and complete their tasks after the dialogs close. Await presenter calls in UI event handlers and reserve `async void` for those handlers.
 
 ## Find the code
 
-- **Desktop** — Make UI changes in the relevant feature folder under `src/PDFPass/`. Keep WinForms forms paired with their designer and resource files. Preserve the `PDFPass.Properties` and `PDFPass.Resources` identities.
-- **Preferences** — Start in `src/PDFPass/Preferences/`. Follow `Settings.cs` into `RegistrySettingsStore.cs` and `OwnerPasswordStore.cs` for persistence changes. Existing installations must still be able to read preferences and the owner password from `HKCU\Software\PDFPASS`.
-- **PDF processing** — Trace both desktop and CLI callers before changing shared behavior in `src/PDFPass.Core/`.
+- **Desktop** — Start with `src/PDFPass.Presentation/Main/MainPresenter.cs` for workflow changes and the corresponding feature folder in `src/PDFPass/` for UI changes. Keep WinForms forms paired with their designer and resource files. Shared strings live in `src/PDFPass.Presentation/Resources/`. Preserve the `PDFPass.Properties` and `PDFPass.Resources` identities.
+- **Preferences** — Start with `Settings.cs` and `ISettingsStore.cs` under `src/PDFPass.Presentation/Preferences/`. For persistence, follow `RegistrySettingsStore.cs` and `OwnerPasswordStore.cs` in `src/PDFPass/Preferences/`. Existing installations must still be able to read preferences and the owner password from `HKCU\Software\PDFPASS`.
+- **PDF processing** — Trace `MainPresenter` and `src/PDFPass.Cli/Program.cs` into `PdfUtils` before changing shared behavior.
 - **CLI** — Keep `src/PDFPass.Cli/`, `CLI-README.md`, and `tests/PDFPass.Tests/CliTests.cs` in sync when changing arguments, environment-variable fallback, overwrite behavior, stdout, stderr, or exit codes. Exercise the CLI as a child process with generated PDFs and temporary output paths.
 
 ## Make a change
@@ -29,14 +40,28 @@ Use the personal access token configured in this repository's HTTPS `origin`. Ke
 
 Obtain explicit owner approval before rewriting history, changing tags or remote settings, creating or modifying releases or pull requests, merging branches, or deleting branches. Avoid destructive operations such as `git reset --hard`, `git clean -fd`, and force pushes.
 
-## Verify on Windows
+## Verify changes
 
-Use the exact SDK pinned in `global.json`. Run the following checks from the repository root. Use Rider when it can reproduce the configuration, or run the commands in PowerShell.
+Use the exact SDK pinned in `global.json` and run commands from the repository root. Use Rider when it can reproduce the configuration. For changes to shared projects, review target frameworks, project and package references, and OS API calls against the portability boundaries above.
+
+### Portable checks
+
+Run the Presentation suite directly on Windows or another .NET-supported OS. `MainPresenterTests.cs` uses fake host adapters and generated PDFs to exercise workflows, including pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
+
+```text
+dotnet restore tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj --locked-mode
+dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-restore
+```
+
+### Windows checks
+
+Run the full solution build and both suites on Windows. `PDFPass.Tests` covers the CLI child process, Core password generation, and Windows-specific persistence and output protection.
 
 ```powershell
 dotnet restore PDFPass.sln --locked-mode
 dotnet build PDFPass.sln -c Release --no-restore
 dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build
+dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-build
 ```
 
 For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CLI from the matching build configuration. To test a published executable, set `PDFPASSC_EXE` to its full path for the test process.
