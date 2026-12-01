@@ -47,8 +47,11 @@ public abstract class PdfUtils
 
     public static bool AreEquivalentPaths(string input, string output)
     {
-        return string.Equals(ComparablePath(Path.GetFullPath(input)), ComparablePath(Path.GetFullPath(output)),
-            StringComparison.OrdinalIgnoreCase);
+        var fullInput = Path.GetFullPath(input);
+        var fullOutput = Path.GetFullPath(output);
+        return OperatingSystem.IsWindows()
+            ? string.Equals(ComparablePath(fullInput), ComparablePath(fullOutput), StringComparison.OrdinalIgnoreCase)
+            : string.Equals(fullInput, fullOutput, StringComparison.Ordinal);
     }
 
     private static string ComparablePath(string path)
@@ -178,6 +181,18 @@ public abstract class PdfUtils
         if (existingDestination is null)
             return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
 
+        if (!OperatingSystem.IsWindows())
+        {
+            return new FileStream(path, new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                UnixCreateMode = File.GetUnixFileMode(existingDestination) &
+                                 ~(UnixFileMode.SetUser | UnixFileMode.SetGroup | UnixFileMode.StickyBit)
+            });
+        }
+
         var destination = new FileInfo(existingDestination);
         FileSecurity security;
         try
@@ -214,8 +229,11 @@ public abstract class PdfUtils
     {
         if (!string.IsNullOrEmpty(watermarkText))
         {
-            var fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
-            var font = PdfFontFactory.CreateFont(fontPath, PdfEncodings.IDENTITY_H,
+            using var fontResource = typeof(PdfUtils).Assembly.GetManifestResourceStream("NotoSans-Regular.ttf")
+                ?? throw new InvalidOperationException("The embedded watermark font is missing.");
+            var fontBytes = new byte[checked((int)fontResource.Length)];
+            fontResource.ReadExactly(fontBytes);
+            var font = PdfFontFactory.CreateFont(fontBytes, PdfEncodings.IDENTITY_H,
                 PdfFontFactory.EmbeddingStrategy.FORCE_EMBEDDED);
             for (var i = 1; i <= document.GetNumberOfPages(); i++)
             {

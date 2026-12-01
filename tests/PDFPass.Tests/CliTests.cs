@@ -765,7 +765,7 @@ public sealed class CliTests : IDisposable
             {
                 var configuration = typeof(CliTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>();
                 return Path.Combine(current.FullName, "src", "PDFPass.Cli", "bin", configuration!.Configuration,
-                    "net10.0-windows", "pdfpassc.exe");
+                    "net10.0", "pdfpassc.exe");
             }
         }
 
@@ -782,6 +782,9 @@ public sealed class CliTests : IDisposable
         {
             if (data is TextRenderInfo text && text.GetText() == WATERMARK)
             {
+                var font = text.GetFont();
+                Assert.True(font.IsEmbedded());
+                Assert.EndsWith("NotoSans-Regular", font.GetFontProgram().GetFontNames().GetFontName());
                 Baselines.Add(text.GetBaseline());
             }
         }

@@ -169,6 +169,7 @@ jobs:
           $files = @{
             'PDFPass.exe' = 'bin\Release\PDFPass.exe'
             'pdfpassc.exe' = 'bin\Release\cli\pdfpassc.exe'
+            'NotoSans-OFL.txt' = 'bin\Release\NotoSans-OFL.txt'
             'register-context-menu.cmd' = 'cmds\register-context-menu.cmd'
             'unregister-context-menu.cmd' = 'cmds\unregister-context-menu.cmd'
             'create-desktop-shortcut.cmd' = 'cmds\create-desktop-shortcut.cmd'

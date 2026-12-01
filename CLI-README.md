@@ -6,6 +6,8 @@
 
 The Windows x64 portable ZIP and installer both include `pdfpassc.exe` beside `PDFPass.exe`. The release is self-contained and includes the .NET runtime. Download it from [pdfpass.app](https://pdfpass.app).
 
+With the .NET 10 SDK, you can also build the CLI from source with `dotnet build src/PDFPass.Cli/PDFPass.Cli.csproj` and run it with `dotnet src/PDFPass.Cli/bin/Debug/net10.0/pdfpassc.dll --help`. Watermarking uses the bundled [Noto Sans Regular font](https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015) and requires no installed font.
+
 Open PowerShell in the folder containing the executable and run:
 
 ```powershell
