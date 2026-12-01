@@ -77,11 +77,17 @@
     <data name="SelectFileForEncryption" xml:space="preserve">
     <value>Vybrat soubor pro zašifrování:</value>
   </data>
+    <data name="SelectFileForDecryption" xml:space="preserve">
+    <value>Vybrat soubor k dešifrování:</value>
+  </data>
     <data name="OutputFile" xml:space="preserve">
     <value>Výstupní soubor</value>
   </data>
     <data name="SelectPathForEncryptedFile" xml:space="preserve">
     <value>Vybrat cestu pro zašifrovaný soubor:</value>
+  </data>
+    <data name="SelectPathForDecryptedFile" xml:space="preserve">
+    <value>Vybrat cestu pro dešifrovaný soubor:</value>
   </data>
     <data name="Passwords" xml:space="preserve">
     <value>Hesla</value>
@@ -97,9 +103,6 @@
   </data>
     <data name="ClearPassword" xml:space="preserve">
     <value>Vymazat</value>
-  </data>
-    <data name="PasswordForUnlocking" xml:space="preserve">
-    <value>Heslo pro odemknutí PDF 🔓</value>
   </data>
     <data name="Generate" xml:space="preserve">
     <value>Generovat</value>

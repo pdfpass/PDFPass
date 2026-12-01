@@ -11,10 +11,14 @@ namespace PDFPass.Resources
         public static string ApplicationTitle => LocalizationManager.GetString(nameof(ApplicationTitle));
         public static string InputFile => LocalizationManager.GetString(nameof(InputFile));
         public static string SelectFileForEncryption => LocalizationManager.GetString(nameof(SelectFileForEncryption));
+        public static string SelectFileForDecryption => LocalizationManager.GetString(nameof(SelectFileForDecryption));
         public static string OutputFile => LocalizationManager.GetString(nameof(OutputFile));
 
         public static string SelectPathForEncryptedFile =>
             LocalizationManager.GetString(nameof(SelectPathForEncryptedFile));
+
+        public static string SelectPathForDecryptedFile =>
+            LocalizationManager.GetString(nameof(SelectPathForDecryptedFile));
 
         public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
         public static string ShowPassword => LocalizationManager.GetString(nameof(ShowPassword));
@@ -23,7 +27,6 @@ namespace PDFPass.Resources
         public static string UserPassword => LocalizationManager.GetString(nameof(UserPassword));
         public static string DefaultPassword => LocalizationManager.GetString(nameof(DefaultPassword));
         public static string ClearPassword => LocalizationManager.GetString(nameof(ClearPassword));
-        public static string PasswordForUnlocking => LocalizationManager.GetString(nameof(PasswordForUnlocking));
         public static string Generate => LocalizationManager.GetString(nameof(Generate));
         public static string EnterPassword => LocalizationManager.GetString(nameof(EnterPassword));
         public static string EnterUserPassword => LocalizationManager.GetString(nameof(EnterUserPassword));
