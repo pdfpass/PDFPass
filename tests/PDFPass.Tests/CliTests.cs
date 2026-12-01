@@ -108,6 +108,68 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task RecoveryWithOpenPasswordPreservesSourceAndRespectsOverwrite()
+    {
+        var source = CreateProtectedPdf(USER_PASSWORD);
+        var sourceBytes = File.ReadAllBytes(source);
+        var output = FilePath("recovered.pdf");
+        var existingPlainPdf = CreatePdf();
+        await File.WriteAllTextAsync(output, "existing output");
+        string[] args = ["decrypt", "--recovery", "-i", source, "-o", output];
+
+        AssertError(await RunAsync([.. args, "--password", USER_PASSWORD]), 1, "--force");
+        AssertError(await RunAsync([.. args, "--password", WRONG_PASSWORD, "--force"]), 1, "open password");
+        AssertError(await RunAsync([.. args, "--force"]), 1, "open password");
+        AssertError(await RunAsync("decrypt", "--recovery", "-i", source, "-o", source, "--force"), 2, "different");
+        AssertError(await RunAsync("decrypt", "--recovery", "-i", existingPlainPdf, "-o", output, "--force"),
+            1, "unencrypted");
+        Assert.Equal("existing output", await File.ReadAllTextAsync(output));
+
+        var environment = new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = WRONG_PASSWORD };
+        AssertSuccess(await RunAsync(environment, [.. args, "--password", USER_PASSWORD, "--force"]), output);
+        AssertPlainPdf(output);
+        Assert.Equal(sourceBytes, File.ReadAllBytes(source));
+    }
+
+    [Theory]
+    [InlineData(null, "omitted")]
+    [InlineData(null, "stdin")]
+    [InlineData("  ", "stdin")]
+    [InlineData(USER_PASSWORD, "environment")]
+    public async Task RecoveryAcceptsTheOpenPasswordThroughCliInputSources(string? openPassword, string passwordSource)
+    {
+        var input = CreateProtectedPdf(openPassword);
+        var output = FilePath("recovered.pdf");
+        string[] args = ["decrypt", "--recovery", "-i", input, "-o", output];
+        var result = passwordSource switch
+        {
+            "stdin" => await RunAsync(new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = WRONG_PASSWORD },
+                Encoding.UTF8.GetBytes($"{openPassword}\n"), [.. args, "--password-stdin"]),
+            "environment" => await RunAsync(new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = openPassword! },
+                args),
+            _ => await RunAsync(args)
+        };
+
+        AssertSuccess(result, output);
+        AssertPlainPdf(output);
+        AssertProtectedPdf(input, openPassword, fullPermissions: false);
+    }
+
+    [Fact]
+    public async Task RecoveryRejectsMissingInvalidOrConflictingStdin()
+    {
+        var input = CreateProtectedPdf(null);
+        var output = FilePath("failed-recovery.pdf");
+        string[] args = ["decrypt", "--recovery", "-i", input, "-o", output, "--password-stdin"];
+
+        AssertError(await RunAsync(args), 2, "standard input");
+        AssertError(await RunAsync(null, [0xff, 0x0a], args), 2, "standard input");
+        AssertError(await RunAsync([.. args, "--password", OWNER_PASSWORD]), 2, "cannot be combined");
+        AssertError(await RunAsync(null, Encoding.UTF8.GetBytes(WRONG_PASSWORD), args), 1, "open password");
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
     public async Task PasswordFlagsOverrideTheCorrespondingEnvironmentVariables()
     {
         var input = CreatePdf();
@@ -232,6 +294,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, help.ExitCode);
         Assert.Contains("encrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("decrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("--recovery", help.Stdout);
         Assert.Contains("watermark", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--opacity", help.Stdout);
         Assert.Empty(help.Stderr);

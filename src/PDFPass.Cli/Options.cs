@@ -44,6 +44,9 @@ internal sealed class DecryptOptions : FileOptions
 
     [Option("password-stdin")]
     public bool PasswordStdin { get; set; }
+
+    [Option("recovery")]
+    public bool Recovery { get; set; }
 }
 
 [Verb("watermark")]
