@@ -18,6 +18,14 @@ public abstract class PdfUtils
     // List of characters to be used in random passwords
     private const string PwChars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789#@&#@&#@&#@&";
 
+    public static WriterProperties CreateEncryptionWriterProperties(string? userPassword, string? ownerPassword,
+        int permissions, int encryptionProperties)
+    {
+        var user = userPassword is null ? null : Encoding.UTF8.GetBytes(userPassword);
+        var owner = string.IsNullOrEmpty(ownerPassword) ? user : Encoding.UTF8.GetBytes(ownerPassword);
+        return new WriterProperties().SetStandardEncryption(user, owner, permissions, encryptionProperties);
+    }
+
     public static PdfEncryptionStatus GetEncryption(string pdfFilePath)
     {
         try

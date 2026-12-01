@@ -1,10 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using iText.Kernel.Pdf;
-using Microsoft.Win32;
-
-// Registry access
-
 
 namespace PDFPass.Preferences
 {
@@ -50,49 +46,49 @@ namespace PDFPass.Preferences
         public static List<SettingChangedNotification>
             Notify = []; // Add delegate functions to this list to be notified.
 
-        // Constants:
-        const string RegKey = "HKEY_CURRENT_USER\\Software\\PDFPASS\\"; // Main registry key
+        private static readonly ISettingsStore Store = new RegistrySettingsStore();
 
-        public static void Load()
+        public static void Load() => Load(Store);
+
+        internal static void Load(ISettingsStore store)
         {
-            // Read settings from registry.
             object obj;
 
             // Run program after encryption?
-            obj = Registry.GetValue(RegKey, "run_after", 0) ?? 0;
+            obj = store.Read("run_after", 0) ?? 0;
             run_after = Convert.ToInt32(obj) == 1;
 
             // Program to run:
-            run_after_file = (Registry.GetValue(RegKey, "run_after_file", "") as string) ?? string.Empty;
+            run_after_file = (store.Read("run_after_file", "") as string) ?? string.Empty;
 
             // Run After arguments
-            run_after_arguments = (Registry.GetValue(RegKey, "run_after_arguments", "") as string) ?? string.Empty;
+            run_after_arguments = (store.Read("run_after_arguments", "") as string) ?? string.Empty;
 
             // Require password confirmation
-            obj = Registry.GetValue(RegKey, "password_confirm", 0) ?? 0;
+            obj = store.Read("password_confirm", 0) ?? 0;
             password_confirm = Convert.ToInt32(obj) == 1;
 
             // Close after encrypting
-            obj = Registry.GetValue(RegKey, "close_after", 0) ?? 0;
+            obj = store.Read("close_after", 0) ?? 0;
             close_after = Convert.ToInt32(obj) == 1;
 
 
             // Show folder after encrypting
-            obj = Registry.GetValue(RegKey, "show_folder_after", 0) ?? 0;
+            obj = store.Read("show_folder_after", 0) ?? 0;
             show_folder_after = Convert.ToInt32(obj) == 1;
 
             // Open file after encrypting
-            obj = Registry.GetValue(RegKey, "open_after", 0) ?? 0;
+            obj = store.Read("open_after", 0) ?? 0;
             open_after = Convert.ToInt32(obj) == 1;
 
             // Show confirmation dialog after encrypting
-            obj = Registry.GetValue(RegKey, "confirmation_dialog_after", 0) ?? 0;
+            obj = store.Read("confirmation_dialog_after", 0) ?? 0;
             confirmation_dialog_after = Convert.ToInt32(obj) == 1;
 
 
             // Encryption options:
             // Encryption type:
-            obj = Registry.GetValue(RegKey, "encryption_type", (int)EncryptionType.AES_256) ??
+            obj = store.Read("encryption_type", (int)EncryptionType.AES_256) ??
                   (int)EncryptionType.AES_256;
             var encVal = Convert.ToInt32(obj);
             encryption_type = Enum.IsDefined(typeof(EncryptionType), encVal)
@@ -100,50 +96,50 @@ namespace PDFPass.Preferences
                 : EncryptionType.AES_256;
 
             // Encrypt metadata
-            obj = Registry.GetValue(RegKey, "encrypt_metadata", 0) ?? 0;
+            obj = store.Read("encrypt_metadata", 0) ?? 0;
             encrypt_metadata = Convert.ToInt32(obj) == 1;
 
             // Allow printing
-            obj = Registry.GetValue(RegKey, "allow_printing", 0) ?? 0;
+            obj = store.Read("allow_printing", 0) ?? 0;
             allow_printing = Convert.ToInt32(obj) == 1;
 
             // Allow degraded printing
-            obj = Registry.GetValue(RegKey, "allow_degraded_printing", 0) ?? 0;
+            obj = store.Read("allow_degraded_printing", 0) ?? 0;
             allow_degraded_printing = Convert.ToInt32(obj) == 1;
 
             // Allow modifying
-            obj = Registry.GetValue(RegKey, "allow_modifying", 0) ?? 0;
+            obj = store.Read("allow_modifying", 0) ?? 0;
             allow_modifying = Convert.ToInt32(obj) == 1;
 
             // Allow modifying notations
-            obj = Registry.GetValue(RegKey, "allow_modifying_annotations", 0) ?? 0;
+            obj = store.Read("allow_modifying_annotations", 0) ?? 0;
             allow_modifying_annotations = Convert.ToInt32(obj) == 1;
 
             // Allow copying
-            obj = Registry.GetValue(RegKey, "allow_copying", 0) ?? 0;
+            obj = store.Read("allow_copying", 0) ?? 0;
             allow_copying = Convert.ToInt32(obj) == 1;
 
             // Allow form fill
-            obj = Registry.GetValue(RegKey, "allow_form_fill", 0) ?? 0;
+            obj = store.Read("allow_form_fill", 0) ?? 0;
             allow_form_fill = Convert.ToInt32(obj) == 1;
 
             // Allow assembly
-            obj = Registry.GetValue(RegKey, "allow_assembly", 0) ?? 0;
+            obj = store.Read("allow_assembly", 0) ?? 0;
             allow_assembly = Convert.ToInt32(obj) == 1;
 
             // Allow screenreaders
-            obj = Registry.GetValue(RegKey, "allow_screenreaders", 0) ?? 0;
+            obj = store.Read("allow_screenreaders", 0) ?? 0;
             allow_screenreaders = Convert.ToInt32(obj) == 1;
 
             // Owner Password:
-            owner_password = OwnerPasswordStore.Load(RegKey);
+            owner_password = store.ReadOwnerPassword();
 
             //Set Always Deafult Owner Password:
-            obj = Registry.GetValue(RegKey, "always_default_owner_password", 1) ?? 1;
+            obj = store.Read("always_default_owner_password", 1) ?? 1;
             always_default_owner_password = Convert.ToInt32(obj) == 1;
 
             // Selected language
-            language = (Registry.GetValue(RegKey, "language", "sk-SK") as string) ?? "sk-SK";
+            language = (store.Read("language", "sk-SK") as string) ?? "sk-SK";
 
             // Notify all listeners of updates.
             CallNotify();
@@ -160,35 +156,33 @@ namespace PDFPass.Preferences
         }
 
 
-        public static void Save()
-            // Write all settings to registry
-        {
-            Registry.SetValue(RegKey, "run_after", run_after, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "run_after_file", run_after_file, RegistryValueKind.String);
-            Registry.SetValue(RegKey, "run_after_arguments", run_after_arguments, RegistryValueKind.String);
+        public static void Save() => Save(Store);
 
-            Registry.SetValue(RegKey, "password_confirm", password_confirm, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "close_after", close_after, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "show_folder_after", show_folder_after, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "open_after", open_after, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "confirmation_dialog_after", confirmation_dialog_after,
-                RegistryValueKind.DWord);
+        internal static void Save(ISettingsStore store)
+        {
+            store.Write("run_after", run_after);
+            store.Write("run_after_file", run_after_file);
+            store.Write("run_after_arguments", run_after_arguments);
+
+            store.Write("password_confirm", password_confirm);
+            store.Write("close_after", close_after);
+            store.Write("show_folder_after", show_folder_after);
+            store.Write("open_after", open_after);
+            store.Write("confirmation_dialog_after", confirmation_dialog_after);
 
             // Encryption options:
-            Registry.SetValue(RegKey, "encryption_type", encryption_type, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "encrypt_metadata", encrypt_metadata, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_printing", allow_printing, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_degraded_printing", allow_degraded_printing, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_modifying", allow_modifying, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_modifying_annotations", allow_modifying_annotations,
-                RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_copying", allow_copying, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_form_fill", allow_form_fill, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_assembly", allow_assembly, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "allow_screenreaders", allow_screenreaders, RegistryValueKind.DWord);
-            OwnerPasswordStore.Save(RegKey, owner_password);
-            Registry.SetValue(RegKey, "always_default_owner_password", always_default_owner_password,
-                RegistryValueKind.DWord);
+            store.Write("encryption_type", (int)encryption_type);
+            store.Write("encrypt_metadata", encrypt_metadata);
+            store.Write("allow_printing", allow_printing);
+            store.Write("allow_degraded_printing", allow_degraded_printing);
+            store.Write("allow_modifying", allow_modifying);
+            store.Write("allow_modifying_annotations", allow_modifying_annotations);
+            store.Write("allow_copying", allow_copying);
+            store.Write("allow_form_fill", allow_form_fill);
+            store.Write("allow_assembly", allow_assembly);
+            store.Write("allow_screenreaders", allow_screenreaders);
+            store.WriteOwnerPassword(owner_password);
+            store.Write("always_default_owner_password", always_default_owner_password);
 
             // Notify all listeners
             CallNotify();
@@ -196,7 +190,7 @@ namespace PDFPass.Preferences
 
         internal static void SaveLanguage(string languageCode)
         {
-            Registry.SetValue(RegKey, "language", languageCode, RegistryValueKind.String);
+            Store.Write("language", languageCode);
             language = languageCode;
         }
     }

@@ -28,6 +28,7 @@ namespace PDFPass.Main
         void ShowError(string message);
         bool ShowWarning(string message);
         void ShowInfo(string message);
+        void ShowSettings();
         void SetStatus(string message);
         void UpdateView(bool isInputEncrypted);
         void CloseForm();
