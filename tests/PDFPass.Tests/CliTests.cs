@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -418,6 +420,42 @@ public sealed class CliTests : IDisposable
         {
             AssertPlainPdf(output, command == "watermark" ? WATERMARK : null);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForcedDecryptionPreservesTheDestinationAccessList(bool protectedAccessList)
+    {
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var original = File.ReadAllBytes(input);
+        var output = new FileInfo(FilePath("restricted.pdf"));
+        File.WriteAllBytes(output.FullName, [1, 2, 3]);
+        var security = output.GetAccessControl(AccessControlSections.Access);
+        security.SetAccessRuleProtection(protectedAccessList, preserveInheritance: false);
+        using var identity = WindowsIdentity.GetCurrent();
+        security.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.FullControl,
+            AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinGuestsSid, null),
+            FileSystemRights.Read, AccessControlType.Deny));
+        output.SetAccessControl(security);
+        var expectedAccessList = GetAccessRules(output.GetAccessControl(AccessControlSections.Access)).ToArray();
+
+        AssertSuccess(await RunAsync("decrypt", "-i", input, "-o", output.FullName, "--password", OWNER_PASSWORD,
+            "--force"), output.FullName);
+
+        AssertPlainPdf(output.FullName);
+        var actualSecurity = output.GetAccessControl(AccessControlSections.Access);
+        Assert.Equal(protectedAccessList, actualSecurity.AreAccessRulesProtected);
+        Assert.Equal(expectedAccessList, GetAccessRules(actualSecurity));
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Empty(directory.GetFiles(".pdfpass-*.tmp"));
+
+        static IEnumerable<(string, FileSystemRights, AccessControlType, bool)> GetAccessRules(FileSecurity fileSecurity) =>
+            fileSecurity.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+                .Cast<FileSystemAccessRule>()
+                .Select(rule => (rule.IdentityReference.Value, rule.FileSystemRights, rule.AccessControlType, rule.IsInherited))
+                .Order();
     }
 
     [Fact]

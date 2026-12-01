@@ -25,7 +25,7 @@ pdfpassc.exe watermark -i <input> -o <output> --text <text> [--opacity <percent>
 
 - `-i` and `-o` are required for each operation. Use `--input` and `--output` for their long forms.
 - Relative paths resolve from the current working directory. Quote paths containing spaces and create the output directory before running the command.
-- Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass writes to a temporary file in the destination directory before moving the result into place.
+- Use different input and output files. An existing destination is protected by default. Add `--force` to replace it. PDFPass stages the result in the destination directory and carries forward the existing destination's Windows access rules and EFS protection when replacing it.
 - `--opacity` accepts a whole number from 0 (invisible) to 100 (fully opaque) and defaults to 20. Use it with `watermark --text` or `encrypt --watermark`.
 
 ### Encrypt
@@ -90,7 +90,7 @@ On success, a file operation writes the absolute output path to stdout. Help and
 | --- | --- | --- |
 | `0` | Operation, help, or version succeeded. | |
 | `1` | The operation failed. | Read stderr. Check the owner password, the input PDF's encryption state, and whether you can write to the output directory. If the destination already exists, choose another path or add `--force` to replace it. |
-| `2` | Invalid command or arguments. | Run `--help`. Check for missing options, blank passwords or watermark text, and input and output paths that refer to the same file. |
+| `2` | Invalid command or arguments. | Run `--help`. Check for missing options, blank passwords or watermark text, and matching input and output paths. |
 
 Run this PowerShell script from the directory containing the executable and input PDF, with `PDFPASSC_OWNER_PASSWORD` supplied by the runner. The script captures stdout and propagates the CLI's exit code on failure.
 
