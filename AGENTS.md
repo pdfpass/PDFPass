@@ -51,7 +51,7 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 ## Package and release
 
 - Reproduce releases using the restore, publish, and packaging steps in `.github/workflows/dotnet.yml`. Both the portable ZIP and the installer contain the self-contained Windows x64 desktop and CLI executables. Track project lockfiles. After dependency changes, verify locked restore for the solution and both publish targets.
-- Every push to `master` triggers the release workflow. PR auto-merge is handled separately in `.github/workflows/author-automerge.yml`.
+- Every push to `master` triggers the release workflow.
 - For a merge-only task, preserve `AssemblyVersion`. To prepare a new version, bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs`. Publication depends on whether that version already has a published release. Let its workflow finish before the next bump and confirm publication on GitHub before reporting that it shipped.
 - Leave published releases and tags intact. The workflow stages assets in a temporary draft and verifies the tag, assets, and checksums before publishing. Preserve those checks. Refer a pre-existing draft or conflicting tag to the maintainer before retrying. Do not create drafts manually.
 - Preserve the checksum format and the three release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Send the `app-release-published` dispatch with `tag` and `sha` only after a new release is published.
