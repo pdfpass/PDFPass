@@ -1,6 +1,6 @@
 # PDFPass command-line guide
 
-`pdfpassc.exe` encrypts, decrypts, and watermarks PDFs from scripts and terminals. It processes one input file per invocation and runs without prompts or a graphical window.
+`pdfpassc.exe` encrypts, decrypts, recovers, and watermarks PDFs from scripts and terminals. It processes one input file per invocation and runs without prompts or a graphical window.
 
 ## Get started
 
@@ -21,7 +21,7 @@ From another directory, use the executable's full path. In PowerShell, use `&` t
 
 ```text
 pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
-pdfpassc.exe decrypt -i <input> -o <output> [--password <owner-password> | --password-stdin] [--force]
+pdfpassc.exe decrypt -i <input> -o <output> [--recovery] [--password <password> | --password-stdin] [--force]
 pdfpassc.exe watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
 ```
 
@@ -50,13 +50,23 @@ Omit `--watermark` for encryption alone.
 
 ### Decrypt
 
-`decrypt` takes an encrypted PDF and writes an unencrypted copy. Supply the owner password. A user password that opens a PDF with restricted permissions cannot decrypt it.
+`decrypt` takes an encrypted PDF and writes an unencrypted copy. Standard decryption requires the owner password.
 
 With `PDFPASSC_PASSWORD` set to the owner password:
 
 ```powershell
 .\pdfpassc.exe decrypt --input 'Encrypted document.pdf' --output 'Restored document.pdf'
 ```
+
+### Recovery mode
+
+`decrypt --recovery` matches the desktop Recovery mode. It writes an unencrypted copy using any password that opens the PDF, including a user password with restricted permissions. The source PDF is preserved.
+
+```powershell
+.\pdfpassc.exe decrypt --recovery -i 'Encrypted document.pdf' -o 'Recovered document.pdf' --password 'example-user'
+```
+
+If the PDF opens without a password, omit the password options and leave `PDFPASSC_PASSWORD` unset.
 
 ### Watermark
 
@@ -76,9 +86,9 @@ Pipe passwords to a standard-input option to keep them out of the command line a
 | `encrypt` | `--owner-password-stdin` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
 | `decrypt` | `--password-stdin` | `--password` | `PDFPASSC_PASSWORD` |
 
-Either option overrides its matching environment variable. Combining a standard-input option with its matching value flag is an error. Omit optional flags and leave unused variables unset. Supplied passwords and watermark text must contain at least one non-whitespace character.
+Either option overrides its matching environment variable. Combining a standard-input option with its matching value flag is an error. Omit optional flags and leave unused variables unset. Watermark text and passwords for encryption and standard decryption must contain at least one non-whitespace character. Recovery mode accepts empty and whitespace-only passwords.
 
-Standard input takes one UTF-8 line per selected password. Send the user password first when selecting both encryption options, regardless of command-line order. Leading and trailing spaces are kept. Missing lines, blank lines, or invalid UTF-8 in the password input cause an error. The CLI requires redirected input for these options and does not prompt.
+Standard input takes one UTF-8 line per selected password. Send the user password first when selecting both encryption options, regardless of command-line order. Leading and trailing spaces are kept. Blank lines are accepted in recovery mode. Missing lines and invalid UTF-8 always cause an error. The CLI requires redirected input for these options and does not prompt.
 
 In PowerShell 7.2 or later, use a masked prompt and pipe the result to the CLI.
 
@@ -91,7 +101,7 @@ On success, a file operation writes the absolute output path to stdout. Help and
 | Exit code | Meaning | What to check on failure |
 | --- | --- | --- |
 | `0` | Operation, help, or version succeeded. | |
-| `1` | The operation failed. | Read stderr. Check the owner password, the input PDF's encryption state, and whether you can write to the output directory. If the destination already exists, choose another path or add `--force` to replace it. |
+| `1` | The operation failed. | Read stderr. Check the password for the selected mode, the input PDF's encryption state, and whether you can write to the output directory. If the destination already exists, choose another path or add `--force` to replace it. |
 | `2` | Invalid command or arguments. | Run `--help`. Check for missing options, blank passwords or watermark text, and matching input and output paths. |
 
 Run this PowerShell script from the directory containing the executable and input PDF, with `PDFPASSC_OWNER_PASSWORD` supplied by the runner. The script captures stdout and propagates the CLI's exit code on failure.

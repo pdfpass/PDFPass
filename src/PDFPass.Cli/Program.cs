@@ -20,13 +20,14 @@ internal static class Program
     private const string HELP = """
         Usage:
           pdfpassc encrypt -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
-          pdfpassc decrypt -i <input> -o <output> [--password <owner-password> | --password-stdin] [--force]
+          pdfpassc decrypt -i <input> -o <output> [--recovery] [--password <password> | --password-stdin] [--force]
           pdfpassc watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
           pdfpassc --help | --version
 
         -i and -o can also be written as --input and --output.
         Password fallbacks: PDFPASSC_USER_PASSWORD, PDFPASSC_OWNER_PASSWORD, PDFPASSC_PASSWORD.
         Encrypt requires at least one password. Decrypt requires the owner password.
+        With --recovery, use the open password or omit it if the PDF opens without one.
         Stdin options read one UTF-8 line from redirected input per password (user first, then owner).
         Each stdin option overrides its matching environment fallback and conflicts with its matching value flag.
         Password flags may expose values in shell history and process listings.
@@ -132,13 +133,21 @@ internal static class Program
                 return Error("--password-stdin cannot be combined with --password.", INVALID_ARGUMENTS);
             }
 
-            var stdinPasswords = ReadStdinPasswords(1);
+            var stdinPasswords = ReadStdinPasswords(1, allowBlank: options.Recovery);
             if (stdinPasswords is null)
             {
-                return Error(STDIN_PASSWORD_REQUIRED, INVALID_ARGUMENTS);
+                return Error(options.Recovery
+                    ? "Supply one UTF-8 line on redirected standard input for --password-stdin."
+                    : STDIN_PASSWORD_REQUIRED, INVALID_ARGUMENTS);
             }
 
             password = stdinPasswords[0];
+        }
+
+        if (options.Recovery)
+        {
+            return WriteOutput(options, (input, output) =>
+                PdfUtils.WriteRecoveredPdf(input, output, password ?? string.Empty, options.Force));
         }
 
         if (string.IsNullOrWhiteSpace(password))
@@ -149,7 +158,7 @@ internal static class Program
         return WriteOutput(options, (input, output) => PdfUtils.WriteDecryptedPdf(input, output, password, options.Force));
     }
 
-    private static string[]? ReadStdinPasswords(int count)
+    private static string[]? ReadStdinPasswords(int count, bool allowBlank = false)
     {
         if (count == 0)
         {
@@ -170,7 +179,7 @@ internal static class Program
             for (var index = 0; index < count; index++)
             {
                 var password = reader.ReadLine();
-                if (string.IsNullOrWhiteSpace(password))
+                if (password is null || (!allowBlank && string.IsNullOrWhiteSpace(password)))
                 {
                     return null;
                 }
@@ -249,6 +258,10 @@ internal static class Program
         {
             return Error(options switch
             {
+                DecryptOptions { Recovery: true, PasswordStdin: true } =>
+                    "The PDF requires its correct open password. Check the password supplied on standard input.",
+                DecryptOptions { Recovery: true } =>
+                    "The PDF requires its correct open password. Check --password or PDFPASSC_PASSWORD.",
                 DecryptOptions { PasswordStdin: true } =>
                     "The PDF requires its correct owner password. Check the password supplied on standard input.",
                 DecryptOptions => "The PDF requires its correct owner password. Check --password or PDFPASSC_PASSWORD.",
