@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using iText.Kernel.Pdf;
 using Microsoft.Win32;
-using PDFPass.Pdf;
 
 // Registry access
 
@@ -137,14 +136,7 @@ namespace PDFPass.Preferences
             allow_screenreaders = Convert.ToInt32(obj) == 1;
 
             // Owner Password:
-            var ownerPwd = Registry.GetValue(RegKey, "owner_password", null) as string;
-            if (string.IsNullOrEmpty(ownerPwd))
-            {
-                ownerPwd = PdfUtils.GenerateRandomPassword(20, 25);
-                Registry.SetValue(RegKey, "owner_password", ownerPwd, RegistryValueKind.String);
-            }
-
-            owner_password = ownerPwd;
+            owner_password = OwnerPasswordStore.Load(RegKey);
 
             //Set Always Deafult Owner Password:
             obj = Registry.GetValue(RegKey, "always_default_owner_password", 1) ?? 1;
@@ -194,7 +186,7 @@ namespace PDFPass.Preferences
             Registry.SetValue(RegKey, "allow_form_fill", allow_form_fill, RegistryValueKind.DWord);
             Registry.SetValue(RegKey, "allow_assembly", allow_assembly, RegistryValueKind.DWord);
             Registry.SetValue(RegKey, "allow_screenreaders", allow_screenreaders, RegistryValueKind.DWord);
-            Registry.SetValue(RegKey, "owner_password", owner_password, RegistryValueKind.String);
+            OwnerPasswordStore.Save(RegKey, owner_password);
             Registry.SetValue(RegKey, "always_default_owner_password", always_default_owner_password,
                 RegistryValueKind.DWord);
 

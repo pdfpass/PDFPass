@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using iText.IO.Font;
 using iText.Kernel.Exceptions;
@@ -149,18 +150,12 @@ public abstract class PdfUtils
 
     public static string GenerateRandomPassword(int pwLengthMin, int pwLengthMax)
     {
-        // Generate a random password
-        var rnd = new Random(); // Random number generator
-        var length = rnd.Next(pwLengthMin, pwLengthMax); // Choose password length.
-        var result = "";
+        ArgumentOutOfRangeException.ThrowIfNegative(pwLengthMin);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pwLengthMax, pwLengthMin);
 
-        // Pick 'length' characters from the allowed characters.
-        for (var i = 0; i < length; i++)
-        {
-            result += PwChars[rnd.Next(0, PwChars.Length - 1)].ToString();
-        }
-
-        return result;
+        // Shift the range down to make the maximum inclusive without overflowing.
+        var length = RandomNumberGenerator.GetInt32(pwLengthMin - 1, pwLengthMax) + 1;
+        return RandomNumberGenerator.GetString(PwChars, length);
     }
 
     private static void AddWatermark(PdfPage page, PdfFont font, string watermark, float opacity)

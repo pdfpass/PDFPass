@@ -14,17 +14,21 @@ internal static class Program
 {
     private const int OPERATION_FAILED = 1;
     private const int INVALID_ARGUMENTS = 2;
+    private const string STDIN_PASSWORD_REQUIRED =
+        "Supply one non-blank UTF-8 line on redirected standard input for each password-stdin option.";
 
     private const string HELP = """
         Usage:
-          pdfpassc encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text> [--opacity <percent>]] [--force]
-          pdfpassc decrypt -i <input> -o <output> [--password <owner-password>] [--force]
+          pdfpassc encrypt -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
+          pdfpassc decrypt -i <input> -o <output> [--password <owner-password> | --password-stdin] [--force]
           pdfpassc watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
           pdfpassc --help | --version
 
         -i and -o can also be written as --input and --output.
         Password fallbacks: PDFPASSC_USER_PASSWORD, PDFPASSC_OWNER_PASSWORD, PDFPASSC_PASSWORD.
         Encrypt requires at least one password. Decrypt requires the owner password.
+        Stdin options read one UTF-8 line from redirected input per password (user first, then owner).
+        Each stdin option overrides its matching environment fallback and conflicts with its matching value flag.
         Password flags may expose values in shell history and process listings.
         --opacity sets watermark opacity as a whole number from 0 to 100 (default: 20).
         Use --force to replace an existing destination.
@@ -70,8 +74,26 @@ internal static class Program
 
     private static int Encrypt(EncryptOptions options)
     {
-        var user = options.UserPassword ?? Environment.GetEnvironmentVariable("PDFPASSC_USER_PASSWORD");
-        var owner = options.OwnerPassword ?? Environment.GetEnvironmentVariable("PDFPASSC_OWNER_PASSWORD");
+        if ((options.UserPasswordStdin && options.UserPassword is not null) ||
+            (options.OwnerPasswordStdin && options.OwnerPassword is not null))
+        {
+            return Error("A password-stdin option cannot be combined with its matching password value flag.",
+                INVALID_ARGUMENTS);
+        }
+
+        var stdinPasswords = ReadStdinPasswords((options.UserPasswordStdin ? 1 : 0) +
+                                                (options.OwnerPasswordStdin ? 1 : 0));
+        if (stdinPasswords is null)
+        {
+            return Error(STDIN_PASSWORD_REQUIRED, INVALID_ARGUMENTS);
+        }
+
+        var user = options.UserPasswordStdin
+            ? stdinPasswords[0]
+            : options.UserPassword ?? Environment.GetEnvironmentVariable("PDFPASSC_USER_PASSWORD");
+        var owner = options.OwnerPasswordStdin
+            ? stdinPasswords[^1]
+            : options.OwnerPassword ?? Environment.GetEnvironmentVariable("PDFPASSC_OWNER_PASSWORD");
         if ((user is null && owner is null) || (user is not null && string.IsNullOrWhiteSpace(user)) ||
             (owner is not null && string.IsNullOrWhiteSpace(owner)))
         {
@@ -104,12 +126,65 @@ internal static class Program
     private static int Decrypt(DecryptOptions options)
     {
         var password = options.Password ?? Environment.GetEnvironmentVariable("PDFPASSC_PASSWORD");
+        if (options.PasswordStdin)
+        {
+            if (options.Password is not null)
+            {
+                return Error("--password-stdin cannot be combined with --password.", INVALID_ARGUMENTS);
+            }
+
+            var stdinPasswords = ReadStdinPasswords(1);
+            if (stdinPasswords is null)
+            {
+                return Error(STDIN_PASSWORD_REQUIRED, INVALID_ARGUMENTS);
+            }
+
+            password = stdinPasswords[0];
+        }
+
         if (string.IsNullOrWhiteSpace(password))
         {
             return Error("Supply a non-blank owner password via --password or PDFPASSC_PASSWORD.", INVALID_ARGUMENTS);
         }
 
         return WriteOutput(options, (input, output) => PdfUtils.WriteDecryptedPdf(input, output, password));
+    }
+
+    private static string[]? ReadStdinPasswords(int count)
+    {
+        if (count == 0)
+        {
+            return [];
+        }
+
+        if (!Console.IsInputRedirected)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var reader = new StreamReader(Console.OpenStandardInput(),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+                detectEncodingFromByteOrderMarks: false);
+            var passwords = new string[count];
+            for (var index = 0; index < count; index++)
+            {
+                var password = reader.ReadLine();
+                if (string.IsNullOrWhiteSpace(password))
+                {
+                    return null;
+                }
+
+                passwords[index] = password;
+            }
+
+            return passwords;
+        }
+        catch (Exception ex) when (ex is IOException or DecoderFallbackException)
+        {
+            return null;
+        }
     }
 
     private static int Watermark(WatermarkOptions options)
@@ -191,9 +266,13 @@ internal static class Program
         }
         catch (BadPasswordException)
         {
-            return Error(options is DecryptOptions
-                ? "The PDF requires its correct owner password. Check --password or PDFPASSC_PASSWORD."
-                : "The input PDF is encrypted. Decrypt it before encrypting or watermarking it.");
+            return Error(options switch
+            {
+                DecryptOptions { PasswordStdin: true } =>
+                    "The PDF requires its correct owner password. Check the password supplied on standard input.",
+                DecryptOptions => "The PDF requires its correct owner password. Check --password or PDFPASSC_PASSWORD.",
+                _ => "The input PDF is encrypted. Decrypt it before encrypting or watermarking it."
+            });
         }
         catch (PdfInputException ex)
         {

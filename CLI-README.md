@@ -18,8 +18,8 @@ From another directory, use the executable's full path. In PowerShell, use `&` t
 ## Command reference
 
 ```text
-pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password>] [--owner-password <password>] [--watermark <text> [--opacity <percent>]] [--force]
-pdfpassc.exe decrypt -i <input> -o <output> [--password <owner-password>] [--force]
+pdfpassc.exe encrypt -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
+pdfpassc.exe decrypt -i <input> -o <output> [--password <owner-password> | --password-stdin] [--force]
 pdfpassc.exe watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
 ```
 
@@ -66,17 +66,23 @@ With `PDFPASSC_PASSWORD` set to the owner password:
 
 ## Passwords and automation
 
-Supply passwords through the child process environment when scripting. Password flags can expose values in shell history and process listings. Have your secret manager or CI runner inject only the variables the job needs.
+Pipe passwords to a standard-input option to keep them out of the command line and process environment. Password value flags can expose values in shell history and process listings. If your secret manager or CI runner uses environment variables, inject only the variables the job needs.
 
-| Command | Flag | Environment fallback |
-| --- | --- | --- |
-| `encrypt` | `--user-password` | `PDFPASSC_USER_PASSWORD` |
-| `encrypt` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
-| `decrypt` | `--password` | `PDFPASSC_PASSWORD` |
+| Command | Standard-input option | Value flag | Environment fallback |
+| --- | --- | --- | --- |
+| `encrypt` | `--user-password-stdin` | `--user-password` | `PDFPASSC_USER_PASSWORD` |
+| `encrypt` | `--owner-password-stdin` | `--owner-password` | `PDFPASSC_OWNER_PASSWORD` |
+| `decrypt` | `--password-stdin` | `--password` | `PDFPASSC_PASSWORD` |
 
-Each flag overrides its matching environment variable. Omit optional flags and leave unused variables unset. Supplied passwords and watermark text must contain at least one non-whitespace character.
+Either option overrides its matching environment variable. Combining a standard-input option with its matching value flag is an error. Omit optional flags and leave unused variables unset. Supplied passwords and watermark text must contain at least one non-whitespace character.
 
-For a local test in a fresh PowerShell 7.2 or later session, enter the owner password with `$env:PDFPASSC_OWNER_PASSWORD = Read-Host -MaskInput 'Owner password'`. Close the session when finished to clear its environment.
+Standard input takes one UTF-8 line per selected password. Send the user password first when selecting both encryption options, regardless of command-line order. Leading and trailing spaces are kept. Missing lines, blank lines, or invalid UTF-8 in the password input cause an error. The CLI requires redirected input for these options and does not prompt.
+
+In PowerShell 7.2 or later, use a masked prompt and pipe the result to the CLI.
+
+```powershell
+(Read-Host -MaskInput 'Owner password') | .\pdfpassc.exe decrypt -i 'Encrypted document.pdf' -o 'Restored document.pdf' --password-stdin
+```
 
 On success, a file operation writes the absolute output path to stdout. Help and version also go to stdout. Error messages go to stderr. Check the exit code before consuming the output path.
 
