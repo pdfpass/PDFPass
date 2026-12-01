@@ -418,4 +418,31 @@
     <data name="FileNotExist" xml:space="preserve">
       <value>Súbor neexistuje!</value>
     </data>
+  <data name="Password" xml:space="preserve">
+    <value>Heslo</value>
+  </data>
+  <data name="DecryptionMode" xml:space="preserve">
+    <value>Režim dešifrovania</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Štandardný</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Obnova</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Vyžaduje oprávnenie vlastníka.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Odstráni heslá a obmedzenia vrátane obmedzení vlastníka.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Obnoviť</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Obnovuje sa…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Pripravené · Pôvodný súbor zostane zachovaný</value>
+  </data>
 </root>

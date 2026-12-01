@@ -418,4 +418,31 @@
     <data name="FileNotExist" xml:space="preserve">
       <value>File doesn't exist!</value>
     </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="DecryptionMode" xml:space="preserve">
+    <value>Decryption mode</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Requires owner authorization.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Removes passwords and restrictions, including owner restrictions.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Recover</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Recovering…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Ready · Original file is preserved</value>
+  </data>
 </root>

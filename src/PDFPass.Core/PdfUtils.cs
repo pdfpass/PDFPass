@@ -110,6 +110,13 @@ public abstract class PdfUtils
             null);
     }
 
+    public static void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
+        bool overwrite = true)
+    {
+        WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), openPassword, null,
+            null, allowRestrictedAccess: true);
+    }
+
     public static void WriteWatermarkedPdf(string inputFileName, string outputFileName, string watermarkText,
         float? watermarkOpacity, bool overwrite)
     {
@@ -118,7 +125,8 @@ public abstract class PdfUtils
     }
 
     private static void WritePdf(string inputFileName, string outputFileName, bool overwrite,
-        WriterProperties writerProperties, string? password, string? watermarkText, float? watermarkOpacity)
+        WriterProperties writerProperties, string? password, string? watermarkText, float? watermarkOpacity,
+        bool allowRestrictedAccess = false)
     {
         var input = Path.GetFullPath(inputFileName);
         var output = Path.GetFullPath(outputFileName);
@@ -143,7 +151,7 @@ public abstract class PdfUtils
                 throw new PdfInputException("The input PDF is encrypted. Decrypt it before encrypting or watermarking it.");
             }
 
-            if (!inputReader.IsOpenedWithFullPermission())
+            if (!allowRestrictedAccess && !inputReader.IsOpenedWithFullPermission())
             {
                 throw new BadPasswordException(BadPasswordException.PdfReaderNotOpenedWithOwnerPassword);
             }
@@ -151,6 +159,10 @@ public abstract class PdfUtils
 
         // Stamping needs its own reader. This view uses the original open file and leaves it open when closed.
         using var reader = new PdfReader(inputReader.GetSafeFile().CreateSourceView(), readerProperties);
+        if (allowRestrictedAccess)
+        {
+            reader.SetUnethicalReading(true);
+        }
         var directory = Path.GetDirectoryName(output) ?? throw new IOException("The output must name a file.");
         var tempPath = Path.Combine(directory, $".pdfpass-{Guid.NewGuid():N}.tmp");
         var replaceExisting = overwrite && File.Exists(output);
