@@ -213,7 +213,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
         {
-            return Error("Provide valid Windows paths for --input and --output.", INVALID_ARGUMENTS);
+            return Error("Provide valid paths for --input and --output.", INVALID_ARGUMENTS);
         }
         catch (PathTooLongException)
         {

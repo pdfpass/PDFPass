@@ -74,6 +74,7 @@ Type: files; Name: "{app}\pridaj-odkaz-na-plochu.cmd"
 [Files]
 Source: "release-zip\pdfpass-portable\PDFPass.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "release-zip\pdfpass-portable\pdfpassc.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release-zip\pdfpass-portable\NotoSans-OFL.txt"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

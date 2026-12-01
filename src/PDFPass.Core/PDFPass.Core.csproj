@@ -1,11 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFramework>net10.0-windows</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
         <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
         <PublishSingleFile>true</PublishSingleFile>
     </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Fonts/NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf"/>
+        <None Update="Fonts/NotoSans-OFL.txt" TargetPath="NotoSans-OFL.txt" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
     <ItemGroup>
         <PackageReference Include="itext" Version="9.8.1.1"/>
         <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1"/>
