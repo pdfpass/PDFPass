@@ -1,4 +1,4 @@
-﻿# Working on PDFPass
+# Working on PDFPass
 
 PDFPass ships a Windows Forms application and a command-line tool. Both use the PDF processing library in `src/PDFPass.Core/`.
 
