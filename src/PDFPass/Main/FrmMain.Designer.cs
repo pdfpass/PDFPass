@@ -42,6 +42,11 @@ namespace PDFPass.Main
 	        btnOutputBrowse = new RoundedButton();
 	        txtOutputFile = new GreyOutlineTextBox();
 	        groupBox3 = new System.Windows.Forms.GroupBox();
+	        gbDecryptionMode = new System.Windows.Forms.GroupBox();
+	        decryptionOptions = new System.Windows.Forms.FlowLayoutPanel();
+	        rbStandard = new System.Windows.Forms.RadioButton();
+	        rbRecovery = new System.Windows.Forms.RadioButton();
+	        lblDecryptionMode = new System.Windows.Forms.Label();
 	        linkPasswordHelp = new System.Windows.Forms.LinkLabel();
 	        labelOwnerPassword = new System.Windows.Forms.Label();
 	        txtOwnerPassword = new PasswordTextBox();
@@ -374,6 +379,56 @@ namespace PDFPass.Main
 	        btnCopy.UseVisualStyleBackColor = true;
 	        btnCopy.Click += btnCopy_Click;
 	        // 
+	        // gbDecryptionMode
+	        //
+	        gbDecryptionMode.Controls.Add(decryptionOptions);
+	        gbDecryptionMode.Controls.Add(lblDecryptionMode);
+	        gbDecryptionMode.Location = new System.Drawing.Point(12, 405);
+	        gbDecryptionMode.Name = "gbDecryptionMode";
+	        gbDecryptionMode.Size = new System.Drawing.Size(541, 108);
+	        gbDecryptionMode.TabIndex = 14;
+	        gbDecryptionMode.TabStop = false;
+	        gbDecryptionMode.Text = "Decryption mode";
+	        gbDecryptionMode.Visible = false;
+	        //
+	        // decryptionOptions
+	        //
+	        decryptionOptions.Controls.Add(rbStandard);
+	        decryptionOptions.Controls.Add(rbRecovery);
+	        decryptionOptions.Location = new System.Drawing.Point(21, 21);
+	        decryptionOptions.Name = "decryptionOptions";
+	        decryptionOptions.Size = new System.Drawing.Size(507, 32);
+	        decryptionOptions.WrapContents = false;
+	        //
+	        // rbStandard
+	        //
+	        rbStandard.AutoSize = true;
+	        rbStandard.Checked = true;
+	        rbStandard.Font = new System.Drawing.Font("Segoe UI", 12F);
+	        rbStandard.Margin = new System.Windows.Forms.Padding(3, 3, 14, 3);
+	        rbStandard.Name = "rbStandard";
+	        rbStandard.TabIndex = 0;
+	        rbStandard.TabStop = true;
+	        rbStandard.Text = "Standard";
+	        //
+	        // rbRecovery
+	        //
+	        rbRecovery.AutoSize = true;
+	        rbRecovery.Font = new System.Drawing.Font("Segoe UI", 12F);
+	        rbRecovery.Name = "rbRecovery";
+	        rbRecovery.TabIndex = 1;
+	        rbRecovery.Text = "Recovery";
+	        rbRecovery.CheckedChanged += RecoveryModeChanged;
+	        //
+	        // lblDecryptionMode
+	        //
+	        lblDecryptionMode.Font = new System.Drawing.Font("Segoe UI", 10F);
+	        lblDecryptionMode.Location = new System.Drawing.Point(24, 57);
+	        lblDecryptionMode.Name = "lblDecryptionMode";
+	        lblDecryptionMode.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+	        lblDecryptionMode.Size = new System.Drawing.Size(504, 42);
+	        lblDecryptionMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+	        //
 	        // btnDecrypt
 	        // 
 	        btnDecrypt.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
@@ -554,6 +609,7 @@ namespace PDFPass.Main
 	        Controls.Add(statusStrip);
 	        Controls.Add(languagePanel);
 	        Controls.Add(gbWatermark);
+	        Controls.Add(gbDecryptionMode);
 	        Controls.Add(btnSettings);
 	        Controls.Add(btnClose);
 	        Controls.Add(btnEncrypt);
@@ -626,6 +682,11 @@ namespace PDFPass.Main
         private System.Windows.Forms.PictureBox pbPasswordLock;
         private System.Windows.Forms.PictureBox pbOwnerPasswordKey;
         private System.Windows.Forms.GroupBox gbWatermark;
+        private System.Windows.Forms.GroupBox gbDecryptionMode;
+        private System.Windows.Forms.FlowLayoutPanel decryptionOptions;
+        private System.Windows.Forms.RadioButton rbStandard;
+        private System.Windows.Forms.RadioButton rbRecovery;
+        private System.Windows.Forms.Label lblDecryptionMode;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cmbWatermark;
         private System.Windows.Forms.CheckBox cbWatermark;

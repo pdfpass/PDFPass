@@ -65,7 +65,7 @@ namespace PDFPass.Main
             BackColor = background;
             ForeColor = foreground;
             var legendFont = CreateLegendFont();
-            foreach (var group in new[] { groupBox1, groupBox2, groupBox3, gbWatermark })
+            foreach (var group in new[] { groupBox1, groupBox2, groupBox3, gbWatermark, gbDecryptionMode })
             {
                 group.BackColor = surface;
                 group.ForeColor = brassText;
@@ -75,6 +75,8 @@ namespace PDFPass.Main
             foreach (var label in new[] { label1, label2, label4, labelPassword, labelOwnerPassword, lblWatermarkPercent })
                 label.ForeColor = foreground;
             cbWatermark.ForeColor = foreground;
+            rbStandard.ForeColor = foreground;
+            rbRecovery.ForeColor = foreground;
             cbWatermark.Paint += CheckboxColors.PaintCheckedBox;
             txtOwnerPassword.ForeColor = foreground;
             foreach (var input in new[] { txtInputFile, txtOutputFile, txtPassword })
@@ -124,6 +126,7 @@ namespace PDFPass.Main
             btnSettings.FlatAppearance.BorderColor = borderColor;
             btnClose.FlatAppearance.BorderColor = borderColor;
             btnEncrypt.FlatAppearance.BorderColor = borderColor;
+            btnDecrypt.FlatAppearance.BorderColor = borderColor;
 
             btnEncrypt.BackColor = brass;
             btnDecrypt.BackColor = brass;
@@ -236,19 +239,29 @@ namespace PDFPass.Main
 
         public void UpdateView(bool isInputEncrypted)
         {
+            if (isInputEncrypted && !_isInputEncrypted)
+            {
+                SetStatus(Strings.StatusReadyOriginalPreserved);
+            }
+            else if (!isInputEncrypted && statusLabel.Text == Strings.StatusReadyOriginalPreserved)
+            {
+                SetStatus(Strings.StatusReady);
+            }
             _isInputEncrypted = isInputEncrypted;
             UpdateClipboardButtons();
             UpdateModeLabels();
             btnEncrypt.Visible = !isInputEncrypted;
             btnDecrypt.Visible = isInputEncrypted;
             btnSettings.Visible = !isInputEncrypted;
-            btnPasswordGenerate.Enabled = !isInputEncrypted;
+            btnPasswordGenerate.Visible = !isInputEncrypted;
             labelOwnerPassword.Visible = !isInputEncrypted;
             pbOwnerPasswordKey.Visible = !isInputEncrypted;
             txtOwnerPassword.Visible = !isInputEncrypted;
             btnDefaultOwnerPassword.Visible = !isInputEncrypted;
             btnClearOwnerPassword.Visible = !isInputEncrypted;
             gbWatermark.Visible = !isInputEncrypted;
+            gbDecryptionMode.Visible = isInputEncrypted;
+            AcceptButton = isInputEncrypted ? btnDecrypt : btnEncrypt;
             UpdatePasswordLayout();
         }
 
@@ -271,7 +284,30 @@ namespace PDFPass.Main
         {
             label4.Text = _isInputEncrypted ? Strings.SelectFileForDecryption : Strings.SelectFileForEncryption;
             label2.Text = _isInputEncrypted ? Strings.SelectPathForDecryptedFile : Strings.SelectPathForEncryptedFile;
+            labelPassword.Text = _isInputEncrypted ? Strings.Password : Strings.UserPassword;
+            txtPassword.PlaceholderText = _isInputEncrypted ? Strings.EnterPassword : Strings.EnterUserPassword;
+            txtPassword.AccessibleName = labelPassword.Text;
+            txtPassword.UseSystemPasswordChar = _isInputEncrypted;
+            txtPassword.Width = _isInputEncrypted
+                ? btnPaste.Left - txtPassword.Left - LogicalToDeviceUnits(6)
+                : btnPasswordGenerate.Left - txtPassword.Left - LogicalToDeviceUnits(6);
             pbPasswordLock.Image = _isInputEncrypted ? _passwordUnlockImage : _passwordLockImage;
+        }
+
+        private void UpdateDecryptionModeText()
+        {
+            var recovery = rbRecovery.Checked;
+            btnDecrypt.Text = recovery ? Strings.Recover : Strings.Decrypt;
+            lblDecryptionMode.Text = recovery ? $"⚠  {Strings.RecoveryModeDescription}" : Strings.StandardModeDescription;
+            lblDecryptionMode.BackColor = recovery ? ColorTranslator.FromHtml("#faedcc") : gbDecryptionMode.BackColor;
+            lblDecryptionMode.ForeColor = recovery ? ForeColor : ColorTranslator.FromHtml("#5e5a54");
+        }
+
+        private void RecoveryModeChanged(object? sender, EventArgs e)
+        {
+            UpdateDecryptionModeText();
+            if (_isInputEncrypted)
+                SetStatus(Strings.StatusReadyOriginalPreserved);
         }
 
         private void PositionPasswordIcon(PictureBox icon, Label label)
@@ -293,7 +329,8 @@ namespace PDFPass.Main
 
             groupBox3.Height = bottom + gap + LogicalToDeviceUnits(2);
             gbWatermark.Top = groupBox3.Bottom + gap;
-            var actionAreaTop = _isInputEncrypted ? groupBox3.Bottom : gbWatermark.Bottom;
+            gbDecryptionMode.Top = gbWatermark.Top;
+            var actionAreaTop = _isInputEncrypted ? gbDecryptionMode.Bottom : gbWatermark.Bottom;
             var actionPadding = LogicalToDeviceUnits(25);
             var actionTop = actionAreaTop + actionPadding / 2;
             btnClose.Top = btnEncrypt.Top = btnDecrypt.Top = btnSettings.Top = actionTop;
@@ -331,19 +368,20 @@ namespace PDFPass.Main
         {
             // Update form title
             this.Text = Strings.ApplicationTitle;
-            SetStatus(Strings.StatusReady);
+            SetStatus(_isInputEncrypted ? Strings.StatusReadyOriginalPreserved : Strings.StatusReady);
 
             // Update group boxes
             groupBox1.Text = Strings.InputFile.ToUpper();
             groupBox2.Text = Strings.OutputFile.ToUpper();
             groupBox3.Text = Strings.Passwords.ToUpper();
             gbWatermark.Text = Strings.Watermark.ToUpper();
+            gbDecryptionMode.Text = Strings.DecryptionMode.ToUpper();
+            rbStandard.Text = Strings.StandardMode;
+            rbRecovery.Text = Strings.RecoveryMode;
+            UpdateDecryptionModeText();
 
             // Update labels
             label1.Text = Strings.Text;
-            labelPassword.Text = Strings.UserPassword;
-            txtPassword.PlaceholderText = Strings.EnterUserPassword;
-            txtPassword.AccessibleName = labelPassword.Text;
             UpdateModeLabels();
             labelOwnerPassword.Text = Strings.OwnerPassword.TrimEnd(':');
             linkPasswordHelp.Text = Strings.LearnMore;
@@ -361,7 +399,6 @@ namespace PDFPass.Main
             btnClearOwnerPassword.Text = Strings.ClearPassword;
             btnClose.Text = Strings.Close;
             btnCopy.Text = Strings.Copy;
-            btnDecrypt.Text = Strings.Decrypt;
             btnEncrypt.Text = Strings.Encrypt;
             btnPasswordGenerate.Text = Strings.Generate;
             btnPaste.Text = Strings.Paste;
@@ -458,7 +495,7 @@ namespace PDFPass.Main
 
         private async void BtnDecryptClick(object sender, EventArgs e)
         {
-            if (_presenter != null) await _presenter.DecryptAsync();
+            if (_presenter != null) await _presenter.DecryptAsync(rbRecovery.Checked);
         }
 
         private async void btnSettings_Click(object sender, EventArgs e)

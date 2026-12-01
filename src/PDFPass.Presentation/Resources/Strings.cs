@@ -21,6 +21,7 @@ namespace PDFPass.Resources
             LocalizationManager.GetString(nameof(SelectPathForDecryptedFile));
 
         public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
+        public static string Password => LocalizationManager.GetString(nameof(Password));
         public static string ShowPassword => LocalizationManager.GetString(nameof(ShowPassword));
         public static string HidePassword => LocalizationManager.GetString(nameof(HidePassword));
         public static string CopiedToClipboard => LocalizationManager.GetString(nameof(CopiedToClipboard));
@@ -35,6 +36,12 @@ namespace PDFPass.Resources
         public static string Paste => LocalizationManager.GetString(nameof(Paste));
         public static string Copy => LocalizationManager.GetString(nameof(Copy));
         public static string Decrypt => LocalizationManager.GetString(nameof(Decrypt));
+        public static string DecryptionMode => LocalizationManager.GetString(nameof(DecryptionMode));
+        public static string StandardMode => LocalizationManager.GetString(nameof(StandardMode));
+        public static string RecoveryMode => LocalizationManager.GetString(nameof(RecoveryMode));
+        public static string StandardModeDescription => LocalizationManager.GetString(nameof(StandardModeDescription));
+        public static string RecoveryModeDescription => LocalizationManager.GetString(nameof(RecoveryModeDescription));
+        public static string Recover => LocalizationManager.GetString(nameof(Recover));
         public static string Encrypt => LocalizationManager.GetString(nameof(Encrypt));
         public static string Close => LocalizationManager.GetString(nameof(Close));
         public static string PDFFiles => LocalizationManager.GetString(nameof(PDFFiles));
@@ -54,6 +61,8 @@ namespace PDFPass.Resources
         public static string StatusReady => LocalizationManager.GetString(nameof(StatusReady));
         public static string StatusEncrypting => LocalizationManager.GetString(nameof(StatusEncrypting));
         public static string StatusDecrypting => LocalizationManager.GetString(nameof(StatusDecrypting));
+        public static string StatusRecovering => LocalizationManager.GetString(nameof(StatusRecovering));
+        public static string StatusReadyOriginalPreserved => LocalizationManager.GetString(nameof(StatusReadyOriginalPreserved));
         public static string StatusCompleted => LocalizationManager.GetString(nameof(StatusCompleted));
 
         // Error messages

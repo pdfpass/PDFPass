@@ -388,6 +388,43 @@ public sealed class MainPresenterTests : IDisposable
         Assert.Equal(text, PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("reader-password")]
+    public async Task Recovery_RequiresTheOpenPasswordAndPreservesTheOriginal(string openPassword)
+    {
+        const string text = "Recovery preserves document content";
+        var input = Path.Combine(_directory, "protected.pdf");
+        var output = Path.Combine(_directory, "recovered.pdf");
+        var properties = PdfUtils.CreateEncryptionWriterProperties(openPassword, "owner-password", 0,
+            EncryptionConstants.ENCRYPTION_AES_256);
+        using (var document = new Document(new PdfDocument(new PdfWriter(input, properties))))
+        {
+            document.Add(new Paragraph(text));
+        }
+        var sourceBytes = File.ReadAllBytes(input);
+        Assert.False(PdfUtils.IsPasswordWithFullPermissions(input, openPassword));
+        var calls = new List<string>();
+        var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "wrong" };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls));
+
+        await presenter.DecryptAsync(recovery: true);
+
+        Assert.Equal([$"error:{Strings.IncorrectPassword}"], calls);
+        Assert.False(File.Exists(output));
+
+        calls.Clear();
+        view.UserPassword = openPassword;
+        await presenter.DecryptAsync(recovery: true);
+
+        Assert.Equal([Strings.StatusRecovering, Strings.StatusCompleted], calls);
+        Assert.Equal(sourceBytes, File.ReadAllBytes(input));
+        using var pdf = new PdfDocument(new PdfReader(output));
+        Assert.False(pdf.GetReader().IsEncrypted());
+        Assert.Equal(1, pdf.GetNumberOfPages());
+        Assert.Equal(text, PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
+    }
+
     private static string PasswordPrompt(string title, string prompt, bool allowPasswordReveal = false) =>
         $"password:{title}:{prompt}:{allowPasswordReveal}";
 

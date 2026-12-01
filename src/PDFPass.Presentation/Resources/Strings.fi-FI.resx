@@ -418,4 +418,31 @@
     <data name="FileNotExist" xml:space="preserve">
         <value>Tiedostoa ei löydy.</value>
     </data>
+  <data name="Password" xml:space="preserve">
+    <value>Salasana</value>
+  </data>
+  <data name="DecryptionMode" xml:space="preserve">
+    <value>Salauksen purkutila</value>
+  </data>
+  <data name="StandardMode" xml:space="preserve">
+    <value>Tavallinen</value>
+  </data>
+  <data name="RecoveryMode" xml:space="preserve">
+    <value>Palautus</value>
+  </data>
+  <data name="StandardModeDescription" xml:space="preserve">
+    <value>Edellyttää omistajan oikeuksia.</value>
+  </data>
+  <data name="RecoveryModeDescription" xml:space="preserve">
+    <value>Poistaa salasanat ja rajoitukset, myös omistajan asettamat rajoitukset.</value>
+  </data>
+  <data name="Recover" xml:space="preserve">
+    <value>Palauta</value>
+  </data>
+  <data name="StatusRecovering" xml:space="preserve">
+    <value>Palautetaan…</value>
+  </data>
+  <data name="StatusReadyOriginalPreserved" xml:space="preserve">
+    <value>Valmis · Alkuperäinen tiedosto säilytetään</value>
+  </data>
 </root>

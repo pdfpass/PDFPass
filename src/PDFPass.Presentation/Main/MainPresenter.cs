@@ -75,12 +75,12 @@ namespace PDFPass.Main
             await RefreshViewAsync();
         }
 
-        public async Task DecryptAsync()
+        public async Task DecryptAsync(bool recovery = false)
         {
             if (await ValidateInputAsync() is not { } paths) return;
 
             var userPassword = _view.UserPassword;
-            if (IsNullOrEmpty(userPassword))
+            if (!recovery && IsNullOrEmpty(userPassword))
             {
                 await _dialogs.ShowErrorAsync(Strings.NoPasswordEntered);
                 return;
@@ -94,14 +94,21 @@ namespace PDFPass.Main
                     return;
                 }
 
-                if (!PdfUtils.IsPasswordWithFullPermissions(paths.InputFile, userPassword))
+                if (!recovery && !PdfUtils.IsPasswordWithFullPermissions(paths.InputFile, userPassword))
                 {
                     await _dialogs.ShowInfoAsync(Strings.OwnerPasswordRequired);
                     return;
                 }
 
-                _view.SetStatus(Strings.StatusDecrypting);
-                PdfUtils.WriteDecryptedPdf(paths.InputFile, paths.OutputFile, userPassword, paths.Overwrite);
+                _view.SetStatus(recovery ? Strings.StatusRecovering : Strings.StatusDecrypting);
+                if (recovery)
+                {
+                    PdfUtils.WriteRecoveredPdf(paths.InputFile, paths.OutputFile, userPassword, paths.Overwrite);
+                }
+                else
+                {
+                    PdfUtils.WriteDecryptedPdf(paths.InputFile, paths.OutputFile, userPassword, paths.Overwrite);
+                }
             }
             catch (Exception ex)
             {
