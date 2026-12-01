@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using iText.Kernel.Pdf;
 using PDFPass.Main;
 using PDFPass.Pdf;
@@ -28,21 +29,69 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Fact]
-    public void SettingsClick_ShowsSettingsBeforeRefreshingView()
+    public async Task ShowSettingsAsync_RefreshesViewAfterDialogCloses()
     {
         var calls = new List<string>();
         var view = new MainView(calls);
-        _ = new MainPresenter(view, new MainModel(), new OutputShell(calls));
+        var pendingDialog = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        view.SettingsDialog = pendingDialog.Task;
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls));
 
-        view.ClickSettings();
+        var operation = presenter.ShowSettingsAsync();
 
+        Assert.Equal(["settings"], calls);
+        pendingDialog.SetResult();
+        await operation;
         Assert.Equal(["settings", "refresh:False"], calls);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DesktopEncryption_WritesConfiguredAlgorithmMetadataAndPermissions(bool usePresenter)
+    public async Task EncryptAsync_UsesOverwriteDecisionForTheOriginalDestination(bool confirm)
+    {
+        Settings.Load(new MemorySettingsStore());
+        var input = Path.Combine(_directory, "input.pdf");
+        var output = Path.Combine(_directory, "existing.pdf");
+        var otherOutput = Path.Combine(_directory, "other.pdf");
+        WritePdf(input);
+        File.WriteAllText(output, "existing content");
+        File.WriteAllText(otherOutput, "other content");
+
+        var calls = new List<string>();
+        var pendingDialog = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var view = new MainView(calls)
+        {
+            InputFile = input,
+            OutputFile = output,
+            UserPassword = "reader",
+            OverwriteDialog = pendingDialog.Task
+        };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls));
+
+        var operation = presenter.EncryptAsync();
+
+        Assert.Equal(["overwrite"], calls);
+        Assert.Equal("existing content", File.ReadAllText(output));
+        view.OutputFile = otherOutput;
+        pendingDialog.SetResult(confirm);
+        await operation;
+
+        if (confirm)
+        {
+            Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
+        }
+        else
+        {
+            Assert.Equal("existing content", File.ReadAllText(output));
+        }
+        Assert.Equal("other content", File.ReadAllText(otherOutput));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DesktopEncryption_WritesConfiguredAlgorithmMetadataAndPermissions(bool usePresenter)
     {
         var calls = new List<string>();
         var preferences = new MemorySettingsStore();
@@ -59,10 +108,7 @@ public sealed class MainPresenterTests : IDisposable
 
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "output file.pdf");
-        using (var document = new PdfDocument(new PdfWriter(input)))
-        {
-            document.AddNewPage();
-        }
+        WritePdf(input);
 
         const string userPassword = "reader-ž";
         const string ownerPassword = "owner-密碼";
@@ -75,8 +121,8 @@ public sealed class MainPresenterTests : IDisposable
                 UserPassword = userPassword,
                 OwnerPassword = ownerPassword
             };
-            _ = new MainPresenter(view, new MainModel(), new OutputShell(calls));
-            view.ClickEncrypt();
+            var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls));
+            await presenter.EncryptAsync();
 
             Assert.Equal([
                 Strings.StatusEncrypting,
@@ -103,13 +149,19 @@ public sealed class MainPresenterTests : IDisposable
         Assert.True(PdfUtils.IsPasswordWithFullPermissions(output, ownerPassword));
     }
 
+    private static void WritePdf(string path)
+    {
+        using var document = new PdfDocument(new PdfWriter(path));
+        document.AddNewPage();
+    }
+
     public void Dispose()
     {
         Settings.Load(_previousSettings);
         Directory.Delete(_directory, recursive: true);
     }
 
-    private sealed class MainView(List<string> calls) : IMainView
+    private sealed class MainView(List<string> calls) : IMainView, IMainDialogs
     {
         public string InputFile { get; set; } = "";
         public string OutputFile { get; set; } = "";
@@ -120,26 +172,27 @@ public sealed class MainPresenterTests : IDisposable
         public string WatermarkText { get; set; } = "";
         public bool EncryptOnStart { get; set; }
 
-        public event EventHandler? EncryptClick;
-        public event EventHandler? SettingsClick;
-        public event EventHandler? DecryptClick { add { } remove { } }
-        public event EventHandler? DefaultOwnerPasswordClick { add { } remove { } }
-        public event EventHandler? GeneratePasswordClick { add { } remove { } }
-        public event EventHandler? InputFileChanged { add { } remove { } }
-        public event EventHandler? CloseClick { add { } remove { } }
+        public Task SettingsDialog { get; set; } = Task.CompletedTask;
+        public Task<bool>? OverwriteDialog { get; set; }
 
-        public void ClickEncrypt() => EncryptClick?.Invoke(this, EventArgs.Empty);
-        public void ClickSettings() => SettingsClick?.Invoke(this, EventArgs.Empty);
-        public void ShowError(string message) => throw new InvalidOperationException(message);
-        public bool ShowWarning(string message) => throw new InvalidOperationException(message);
-        public void ShowInfo(string message) => throw new InvalidOperationException(message);
-        public void ShowSettings() => calls.Add("settings");
+        public Task ShowErrorAsync(string message) => throw new InvalidOperationException(message);
+        public Task<bool> ShowWarningAsync(string message) => throw new InvalidOperationException(message);
+        public Task ShowInfoAsync(string message) => throw new InvalidOperationException(message);
+        public Task ShowSettingsAsync()
+        {
+            calls.Add("settings");
+            return SettingsDialog;
+        }
+
         public void SetStatus(string message) => calls.Add(message);
         public void UpdateView(bool isInputEncrypted) => calls.Add($"refresh:{isInputEncrypted}");
-        public void CloseForm() => calls.Add("close");
-        public void SetPresenter(MainPresenter presenter) { }
-        public bool ConfirmOverwrite() => throw new InvalidOperationException("Unexpected overwrite prompt.");
-        public string? PromptForPassword(string title, string prompt, bool allowPasswordReveal = false) =>
+        public void Close() => calls.Add("close");
+        public Task<bool> ConfirmOverwriteAsync()
+        {
+            calls.Add("overwrite");
+            return OverwriteDialog ?? throw new InvalidOperationException("Unexpected overwrite prompt.");
+        }
+        public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false) =>
             throw new InvalidOperationException("Unexpected password prompt.");
     }
 

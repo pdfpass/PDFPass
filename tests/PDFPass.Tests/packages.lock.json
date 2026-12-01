@@ -204,7 +204,8 @@
         "dependencies": {
           "CommandLineParser": "[2.9.1, )",
           "Newtonsoft.Json": "[13.0.4, )",
-          "PDFPass.Core": "[1.0.0, )"
+          "PDFPass.Core": "[1.0.0, )",
+          "PDFPass.Presentation": "[1.0.0, )"
         }
       },
       "pdfpass.core": {
@@ -212,6 +213,12 @@
         "dependencies": {
           "itext": "[9.8.1.1, )",
           "itext.bouncy-castle-adapter": "[9.8.1.1, )"
+        }
+      },
+      "pdfpass.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "PDFPass.Core": "[1.0.0, )"
         }
       }
     }
