@@ -1,6 +1,6 @@
 ﻿namespace PDFPass.Preferences;
 
-internal interface ISettingsStore
+public interface ISettingsStore
 {
     object? Read(string name, object defaultValue);
     void Write(string name, bool value);

@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 #endif
 
 
-[assembly: AssemblyVersion("2026.20.17")]
+[assembly: AssemblyVersion("2026.20.18")]
 [assembly: AssemblyDescription("Free PDF Encryption Utility")]
 [assembly: AssemblyProduct("PDFPass")]
 #if WINDOWS

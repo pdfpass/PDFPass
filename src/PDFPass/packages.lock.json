@@ -111,6 +111,12 @@
           "itext": "[9.8.1.1, )",
           "itext.bouncy-castle-adapter": "[9.8.1.1, )"
         }
+      },
+      "pdfpass.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "PDFPass.Core": "[1.0.0, )"
+        }
       }
     },
     "net10.0-windows7.0/win-x64": {}

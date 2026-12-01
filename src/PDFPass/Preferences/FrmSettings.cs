@@ -176,7 +176,7 @@ namespace PDFPass.Preferences
         private void frmSettings_Load(object sender, EventArgs e)
         {
             // Load settings from registry.
-            Settings.Load();
+            Settings.Load(RegistrySettingsStore.Instance);
 
             // Populate settings to form controls
             chkRun.Checked = Settings.run_after;
@@ -253,7 +253,7 @@ namespace PDFPass.Preferences
             Settings.owner_password = txtOwnerPassword.Text;
             Settings.always_default_owner_password = chkAlwaysDefaultOwnerPassword.Checked;
 
-            Settings.Save();
+            Settings.Save(RegistrySettingsStore.Instance);
 
             // Close settings window
             Close();

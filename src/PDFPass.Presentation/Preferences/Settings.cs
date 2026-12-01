@@ -46,11 +46,7 @@ namespace PDFPass.Preferences
         public static List<SettingChangedNotification>
             Notify = []; // Add delegate functions to this list to be notified.
 
-        private static readonly ISettingsStore Store = new RegistrySettingsStore();
-
-        public static void Load() => Load(Store);
-
-        internal static void Load(ISettingsStore store)
+        public static void Load(ISettingsStore store)
         {
             object obj;
 
@@ -156,9 +152,7 @@ namespace PDFPass.Preferences
         }
 
 
-        public static void Save() => Save(Store);
-
-        internal static void Save(ISettingsStore store)
+        public static void Save(ISettingsStore store)
         {
             store.Write("run_after", run_after);
             store.Write("run_after_file", run_after_file);
@@ -188,9 +182,9 @@ namespace PDFPass.Preferences
             CallNotify();
         }
 
-        internal static void SaveLanguage(string languageCode)
+        public static void SaveLanguage(ISettingsStore store, string languageCode)
         {
-            Store.Write("language", languageCode);
+            store.Write("language", languageCode);
             language = languageCode;
         }
     }

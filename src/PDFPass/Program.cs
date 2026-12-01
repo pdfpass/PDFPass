@@ -39,7 +39,7 @@ namespace PDFPass
         private static void Main(string[] args)
         {
             // Initialize localization (i18n)
-            Settings.Load();
+            Settings.Load(RegistrySettingsStore.Instance);
             var language = Settings.language;
             language ??= LanguageHelper.DefaultLanguage;
             LocalizationManager.SetLanguage(language);
@@ -59,7 +59,7 @@ namespace PDFPass
             // 1. Create an instance of the View (your form).
             var view = new FrmMain();
 
-            _ = new MainPresenter(view, new MainModel(), new WindowsOutputShell());
+            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell()));
 
 
             if (opts.InputFile != null)

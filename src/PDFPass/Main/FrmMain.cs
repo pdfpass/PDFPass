@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using PDFPass.Controls;
 using PDFPass.Input;
@@ -17,7 +18,7 @@ using Point = System.Drawing.Point;
 
 namespace PDFPass.Main
 {
-    public partial class FrmMain : Form, IMainView
+    public partial class FrmMain : Form, IMainView, IMainDialogs
     {
         private MainPresenter? _presenter;
         private bool _isInputEncrypted;
@@ -200,36 +201,26 @@ namespace PDFPass.Main
 
         #endregion
 
-        #region Events
-
-        public event EventHandler? EncryptClick;
-        public event EventHandler? DecryptClick;
-        public event EventHandler? SettingsClick;
-        public event EventHandler? DefaultOwnerPasswordClick;
-        public event EventHandler? GeneratePasswordClick;
-        public event EventHandler? InputFileChanged;
-        public event EventHandler? CloseClick;
-
-        #endregion
-
         #region Methods
 
-        public void ShowError(string message)
+        public Task ShowErrorAsync(string message)
         {
             SetStatus(message);
             MessageBox.Show(message, Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return Task.CompletedTask;
         }
 
-        public bool ShowWarning(string message)
+        public Task<bool> ShowWarningAsync(string message)
         {
-            return MessageBox.Show(message, Strings.Warning, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) ==
-                   DialogResult.Yes;
+            return Task.FromResult(MessageBox.Show(message, Strings.Warning, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning) == DialogResult.Yes);
         }
 
-        public void ShowInfo(string message)
+        public Task ShowInfoAsync(string message)
         {
             SetStatus(message);
             MessageBox.Show(message, Strings.Information, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return Task.CompletedTask;
         }
 
         public void SetStatus(string message)
@@ -305,24 +296,20 @@ namespace PDFPass.Main
             ClientSize = new Size(ClientSize.Width, actionAreaTop + btnClose.Height + actionPadding + statusStrip.Height);
         }
 
-        public void CloseForm()
-        {
-            Close();
-        }
-
-        public void ShowSettings()
+        public Task ShowSettingsAsync()
         {
             using var dialog = new FrmSettings();
             dialog.ShowDialog(this);
+            return Task.CompletedTask;
         }
 
-        public bool ConfirmOverwrite()
+        public Task<bool> ConfirmOverwriteAsync()
         {
-            return MessageBox.Show(this, Strings.ConfirmOverwriteFile, Strings.OverwriteFile,
-                MessageBoxButtons.YesNo) == DialogResult.Yes;
+            return Task.FromResult(MessageBox.Show(this, Strings.ConfirmOverwriteFile, Strings.OverwriteFile,
+                MessageBoxButtons.YesNo) == DialogResult.Yes);
         }
 
-        public string? PromptForPassword(string title, string prompt, bool allowPasswordReveal = false)
+        public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false)
         {
             using var input = new FrmInputBox
             {
@@ -331,7 +318,7 @@ namespace PDFPass.Main
                 Password = true,
                 AllowPasswordReveal = allowPasswordReveal
             };
-            return input.ShowDialog() == DialogResult.OK ? input.Result : null;
+            return Task.FromResult(input.ShowDialog() == DialogResult.OK ? input.Result : null);
         }
 
         #endregion
@@ -404,22 +391,22 @@ namespace PDFPass.Main
             dlgSave.Filter = fileFilter;
         }
 
-        private void frmMain_Load(object sender, EventArgs e)
+        private async void frmMain_Load(object sender, EventArgs e)
         {
             if (_presenter == null)
             {
                 throw new InvalidOperationException("Presenter is not set.");
             }
 
-            Settings.Load();
-            _presenter.OnFormLoad();
+            Settings.Load(RegistrySettingsStore.Instance);
+            await _presenter.InitializeAsync();
         }
 
-        private void btnInputBrowse_Click(object sender, EventArgs e)
+        private async void btnInputBrowse_Click(object sender, EventArgs e)
         {
             if (dlgOpen.ShowDialog() != DialogResult.OK) return;
             InputFile = dlgOpen.FileName;
-            InputFileChanged?.Invoke(this, EventArgs.Empty);
+            if (_presenter != null) await _presenter.InputFileChangedAsync();
         }
 
         private void btnOutputBrowse_Click(object sender, EventArgs e)
@@ -432,12 +419,12 @@ namespace PDFPass.Main
 
         private void btnClose_Click(object sender, EventArgs e)
         {
-            CloseClick?.Invoke(this, EventArgs.Empty);
+            Close();
         }
 
         private void btnPasswordGenerate_Click(object sender, EventArgs e)
         {
-            GeneratePasswordClick?.Invoke(this, EventArgs.Empty);
+            _presenter?.GeneratePassword();
         }
 
         private void btnCopy_Click(object sender, EventArgs e)
@@ -459,24 +446,24 @@ namespace PDFPass.Main
             UpdatePasswordLayout();
         }
 
-        private void BtnEncryptClick(object sender, EventArgs e)
+        private async void BtnEncryptClick(object sender, EventArgs e)
         {
-            EncryptClick?.Invoke(this, EventArgs.Empty);
+            if (_presenter != null) await _presenter.EncryptAsync();
         }
 
-        private void BtnDecryptClick(object sender, EventArgs e)
+        private async void BtnDecryptClick(object sender, EventArgs e)
         {
-            DecryptClick?.Invoke(this, EventArgs.Empty);
+            if (_presenter != null) await _presenter.DecryptAsync();
         }
 
-        private void btnSettings_Click(object sender, EventArgs e)
+        private async void btnSettings_Click(object sender, EventArgs e)
         {
-            SettingsClick?.Invoke(this, EventArgs.Empty);
+            if (_presenter != null) await _presenter.ShowSettingsAsync();
         }
 
         private void btnDefaultOwnerPassword_Click(object sender, EventArgs e)
         {
-            DefaultOwnerPasswordClick?.Invoke(this, EventArgs.Empty);
+            _presenter?.UseDefaultOwnerPassword();
         }
 
         private void linkPasswordHelp_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
@@ -516,14 +503,14 @@ namespace PDFPass.Main
             btnPasteTooltip.SetToolTip(btnPaste, btnPaste.Enabled ? btnPaste.Text : "Clipboard is empty");
         }
 
-        private void FrmMain_DragDrop(object? sender, DragEventArgs e)
+        private async void FrmMain_DragDrop(object? sender, DragEventArgs e)
         {
             if (e.Data is ITypedDataObject data &&
                 data.TryGetData(DataFormats.FileDrop, out string[]? files) &&
                 files is { Length: > 0 })
             {
                 InputFile = files[0];
-                InputFileChanged?.Invoke(this, EventArgs.Empty);
+                if (_presenter != null) await _presenter.InputFileChangedAsync();
             }
         }
 
@@ -548,9 +535,9 @@ namespace PDFPass.Main
             }
         }
 
-        private void txtInputFile_TextChanged(object sender, EventArgs e)
+        private async void txtInputFile_TextChanged(object sender, EventArgs e)
         {
-            InputFileChanged?.Invoke(this, EventArgs.Empty);
+            if (_presenter != null) await _presenter.InputFileChangedAsync();
         }
 
         private void txtPassword_KeyDown(object sender, KeyEventArgs e)
@@ -609,7 +596,7 @@ namespace PDFPass.Main
                 {
                     if (code == Settings.language) return;
 
-                    Settings.SaveLanguage(code);
+                    Settings.SaveLanguage(RegistrySettingsStore.Instance, code);
                     LocalizationManager.SetLanguage(code);
                 };
                 languageToolTip.SetToolTip(button, name);
