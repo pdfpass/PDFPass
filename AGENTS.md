@@ -46,11 +46,10 @@ The test suite launches the CLI from the matching build configuration. To exerci
 
 ### Desktop UI verification
 
-For a desktop behavior change, launch `dotnet run --project src/PDFPass/PDFPass.csproj` and leave the app open for the user to test manually. Run automated desktop UI testing only when the user explicitly requests it.
-
-When requested, use Microsoft UI Automation (UIA) directly from Windows PowerShell, outside any computer-use plugin. Load the UIA assemblies with `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes` and use `System.Windows.Automation.AutomationElement` and UIA control patterns such as `InvokePattern`. If direct UIA testing is unavailable, report the verification gap.
-
-Test registration, shortcuts, upgrade and uninstall in a disposable Windows VM. Report which checks ran and any remaining verification gaps.
+- **Manual testing.** For a small desktop behavior change, run `dotnet run --project src/PDFPass/PDFPass.csproj` on the host. Leave PDFPass open for the user to test.
+- **Automated UI testing.** Run automated UI checks when the user explicitly requests them or when a refactor restructures a desktop workflow or affects several desktop workflows. Exercise the affected workflows in Windows Sandbox using the `winapp-sandbox` and `winapp-ui-automation` skills. Pass `--on sandbox` to every WinApp CLI command that launches PDFPass or interacts with its UI.
+- **Sandbox lifecycle.** Use at most one Windows Sandbox instance at a time. If an unrelated instance is running, leave it open and report the blocked checks. If a required skill or Windows Sandbox is unavailable, report which checks you could not run. Close the instance you started when testing ends, even if a check fails.
+- **Installer testing.** Test registration, shortcuts, upgrade, and uninstall in a disposable Windows VM. Report which checks ran and any remaining verification gaps.
 
 ## Packaging and releases
 
