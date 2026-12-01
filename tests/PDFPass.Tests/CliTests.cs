@@ -60,13 +60,19 @@ public sealed class CliTests : IDisposable
     [Theory]
     [InlineData("--user-password", true)]
     [InlineData("--owner-password", false)]
+    [InlineData("--user-password-stdin", true)]
+    [InlineData("--owner-password-stdin", false)]
     public async Task EitherSinglePasswordCanDecryptAsOwner(string passwordFlag, bool requiresOpenPassword)
     {
         var input = CreatePdf();
         var encrypted = FilePath("single-password.pdf");
         var decrypted = FilePath("single-password-plain.pdf");
 
-        AssertSuccess(await RunAsync("encrypt", "-i", input, "-o", encrypted, passwordFlag, OWNER_PASSWORD), encrypted);
+        var encryptArguments = new[] { "encrypt", "-i", input, "-o", encrypted, passwordFlag };
+        var result = passwordFlag.EndsWith("-stdin", StringComparison.Ordinal)
+            ? await RunAsync(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD), encryptArguments)
+            : await RunAsync([.. encryptArguments, OWNER_PASSWORD]);
+        AssertSuccess(result, encrypted);
         AssertProtectedPdf(encrypted, OWNER_PASSWORD, fullPermissions: true);
         if (requiresOpenPassword)
         {
@@ -130,6 +136,73 @@ public sealed class CliTests : IDisposable
             "--password", OWNER_PASSWORD), flagDecrypted);
         AssertPlainPdf(envDecrypted);
         AssertPlainPdf(flagDecrypted);
+    }
+
+    [Fact]
+    public async Task StdinPasswordsOverrideEnvironmentAndPreserveUnicodeAndSpaces()
+    {
+        var input = CreatePdf();
+        var encrypted = FilePath("encrypted-with-stdin.pdf");
+        var decrypted = FilePath("decrypted-with-stdin.pdf");
+        var user = $" Ž {USER_PASSWORD} ";
+        var owner = $" {OWNER_PASSWORD} ľ ";
+        var environment = new Dictionary<string, string>
+        {
+            ["PDFPASSC_USER_PASSWORD"] = ENV_USER_PASSWORD,
+            ["PDFPASSC_OWNER_PASSWORD"] = ENV_OWNER_PASSWORD,
+            ["PDFPASSC_PASSWORD"] = ENV_OWNER_PASSWORD
+        };
+
+        AssertSuccess(await RunAsync(environment, Encoding.UTF8.GetBytes($"{user}\r\n{owner}\n"),
+            "encrypt", "-i", input, "-o", encrypted, "--owner-password-stdin", "--user-password-stdin"), encrypted);
+        AssertProtectedPdf(encrypted, user, fullPermissions: false);
+        AssertProtectedPdf(encrypted, owner, fullPermissions: true);
+        AssertBadPassword(encrypted, user.Trim());
+        AssertBadPassword(encrypted, owner.Trim());
+        AssertBadPassword(encrypted, ENV_USER_PASSWORD);
+        AssertBadPassword(encrypted, ENV_OWNER_PASSWORD);
+
+        AssertSuccess(await RunAsync(environment, Encoding.UTF8.GetBytes(owner),
+            "decrypt", "-i", encrypted, "-o", decrypted, "--password-stdin"), decrypted);
+        AssertPlainPdf(decrypted);
+    }
+
+    [Fact]
+    public async Task InvalidStdinDoesNotFallBackToEnvironmentOrCreateOutput()
+    {
+        var input = CreatePdf();
+        var protectedPdf = CreateProtectedPdf(USER_PASSWORD);
+        var output = FilePath("invalid-stdin.pdf");
+        var environment = new Dictionary<string, string>
+        {
+            ["PDFPASSC_OWNER_PASSWORD"] = OWNER_PASSWORD,
+            ["PDFPASSC_PASSWORD"] = OWNER_PASSWORD
+        };
+
+        AssertError(await RunAsync(environment, "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"),
+            2, "standard input");
+        AssertError(await RunAsync(environment, Encoding.UTF8.GetBytes(" \t\n"),
+            "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
+        AssertError(await RunAsync(environment, [0xff, 0x0a],
+            "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
+        AssertError(await RunAsync(environment, Encoding.UTF8.GetBytes($"{USER_PASSWORD}\n"),
+            "encrypt", "-i", input, "-o", output, "--user-password-stdin", "--owner-password-stdin"),
+            2, "standard input");
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData("encrypt", "--user-password")]
+    [InlineData("encrypt", "--owner-password")]
+    [InlineData("decrypt", "--password")]
+    public async Task StdinAndValueFlagsForTheSamePasswordConflict(string command, string flag)
+    {
+        var input = CreatePdf();
+        var output = FilePath("password-conflict.pdf");
+
+        AssertError(await RunAsync(command, "-i", input, "-o", output, flag, OWNER_PASSWORD, $"{flag}-stdin"),
+            2, "cannot be combined");
+        Assert.False(File.Exists(output));
     }
 
     [Theory]
@@ -465,7 +538,11 @@ public sealed class CliTests : IDisposable
 
     private Task<CliResult> RunAsync(params string[] arguments) => RunAsync(null, arguments);
 
-    private async Task<CliResult> RunAsync(IReadOnlyDictionary<string, string>? environment, params string[] arguments)
+    private Task<CliResult> RunAsync(IReadOnlyDictionary<string, string>? environment, params string[] arguments) =>
+        RunAsync(environment, null, arguments);
+
+    private async Task<CliResult> RunAsync(IReadOnlyDictionary<string, string>? environment, byte[]? stdin,
+        params string[] arguments)
     {
         var binary = GetExecutablePath();
         Assert.True(File.Exists(binary), $"CLI executable missing at {binary}. Build the solution or set PDFPASSC_EXE.");
@@ -476,6 +553,7 @@ public sealed class CliTests : IDisposable
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
             WorkingDirectory = directory.FullName
@@ -497,12 +575,17 @@ public sealed class CliTests : IDisposable
         }
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start pdfpassc.");
-        process.StandardInput.Close();
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {
+            if (stdin is not null)
+            {
+                await process.StandardInput.BaseStream.WriteAsync(stdin, timeout.Token);
+            }
+
+            process.StandardInput.Close();
             await process.WaitForExitAsync(timeout.Token);
         }
         catch (OperationCanceledException)

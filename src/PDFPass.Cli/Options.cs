@@ -20,8 +20,14 @@ internal sealed class EncryptOptions : FileOptions
     [Option("user-password")]
     public string? UserPassword { get; set; }
 
+    [Option("user-password-stdin")]
+    public bool UserPasswordStdin { get; set; }
+
     [Option("owner-password")]
     public string? OwnerPassword { get; set; }
+
+    [Option("owner-password-stdin")]
+    public bool OwnerPasswordStdin { get; set; }
 
     [Option("watermark")]
     public string? Watermark { get; set; }
@@ -35,6 +41,9 @@ internal sealed class DecryptOptions : FileOptions
 {
     [Option("password")]
     public string? Password { get; set; }
+
+    [Option("password-stdin")]
+    public bool PasswordStdin { get; set; }
 }
 
 [Verb("watermark")]
