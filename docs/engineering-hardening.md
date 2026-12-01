@@ -26,6 +26,22 @@ Locked Windows x64 restores and local self-contained single-file builds succeede
 
 The CLI pipe was tested with child processes. The interactive PowerShell example remains unverified. Rider's inspection request stalled, so verification relied on the pinned SDK build and analyzers, tests, and diff review. The test lockfile incorporates the desktop project's existing dependencies through a project reference. Production package references and lockfiles are unchanged.
 
+## PDF output safety
+
+The output changes were checked against baseline `7ec3d10` with .NET SDK `10.0.404` and iText `9.8.1.1`.
+
+| Finding | Baseline evidence | Disposition |
+| --- | --- | --- |
+| BUG-04 | The CLI checked input encryption after constructing its stamping document. The desktop write methods opened the output before parsing and validating the input. A malformed PDF truncated an existing destination to zero bytes. A plain PDF sent to decryption with an unavailable output directory raised `DirectoryNotFoundException` before reporting the invalid input. | Core parses the input and checks whether the operation is appropriate and has full permissions before opening a temporary output file. |
+| BUG-05 | The desktop passed the destination path directly to iText. It also asked twice before replacing an existing destination during decryption. | Desktop encrypt and decrypt use the shared Core write path and pass through the result of a single overwrite prompt. |
+| ARCH-07 | The CLI staged its output and the desktop wrote directly. Both relied on separate path checks. | Core writes to a new temporary file beside the destination, closes the PDF and stream, then moves the completed file into place using the caller's overwrite choice. It removes the temporary file on failure and keeps the original source open through the move. Both entry points use the same normalized path comparison. |
+
+`IsPdfReaderPasswordSet()` returned true when opening without a password raised `BadPasswordException`. Its two desktop callers treated that result as the encryption state. The replacement probe classifies plain PDFs, encrypted PDFs that open without a password, and PDFs that require an open password. Both encrypted cases now select Decrypt and use the decrypted filename suggestion. Decryption continues to require full permissions. [iText reader implementation](https://raw.githubusercontent.com/itext/itext-dotnet/9.8.1.1/itext/itext.kernel/itext/kernel/pdf/PdfReader.cs) · [iText stamping permission check](https://raw.githubusercontent.com/itext/itext-dotnet/9.8.1.1/itext/itext.kernel/itext/kernel/pdf/PdfDocument.cs)
+
+The baseline locked restore and Release build passed with zero warnings and errors. All 48 baseline tests passed in both Rider and the Release test run. The two regression tests above failed against the original implementation. After the changes, all 54 tests passed in both Rider and the Release test run. They cover incorrect and limited passwords, malformed PDFs, overwrite with and without `--force`, equivalent Windows paths, locked and read-only destinations, a writer initialization failure after staging, encryption detection, and the existing content and watermark checks. Failure tests verify destination bytes and temporary-file cleanup. A separate CLI run using a directory junction to address the source as its own destination exited with status 1, preserved the source hash, and left zero temporary files.
+
+The Release desktop build passed nine scenarios in Windows Sandbox. The WinApp CLI was unavailable, so the guest ran direct Microsoft UI Automation from Windows PowerShell. Desktop encryption produced a PDF the rebuilt CLI could decrypt with the expected owner password. Desktop decryption produced a valid clear PDF. An owner-password-only PDF exposed Decrypt and generated a decrypted filename suggestion. The guest also checked wrong and limited passwords, equivalent paths, malformed input, declining overwrite, successful replacement after one confirmation, and a locked destination. Every scenario verified unchanged source hashes and checked for leftover staging files. The guest logs are in `obj/pdf-output-ui-verification/sandbox-result/`. A blank PDFPass window was left open in the guest for manual testing.
+
 ## References
 
 - [Microsoft .NET exclusive random bounds](https://learn.microsoft.com/en-us/dotnet/api/system.random.next?view=net-10.0)

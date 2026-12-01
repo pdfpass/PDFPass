@@ -17,6 +17,7 @@ using iText.Kernel.Pdf.Canvas;
 using iText.Kernel.Pdf.Canvas.Parser;
 using iText.Kernel.Pdf.Canvas.Parser.Data;
 using iText.Kernel.Pdf.Canvas.Parser.Listener;
+using PDFPass.Pdf;
 using Xunit;
 using Path = System.IO.Path;
 
@@ -433,6 +434,108 @@ public sealed class CliTests : IDisposable
             "--force"), 1);
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
+    }
+
+    [Fact]
+    public void CoreEncryptPreservesExistingOutputWhenInputIsMalformed()
+    {
+        var input = FilePath("malformed.pdf");
+        var output = FilePath("existing.pdf");
+        File.WriteAllText(input, "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+        byte[] previous = [4, 5, 6];
+        File.WriteAllBytes(output, previous);
+        var original = File.ReadAllBytes(input);
+        var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
+
+        Assert.ThrowsAny<Exception>(() => PdfUtils.WriteEncryptedPdf(input, output, new WriterProperties(), ""));
+        Assert.Equal(previous, File.ReadAllBytes(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
+    }
+
+    [Fact]
+    public void CoreRejectsInvalidInputBeforeOpeningTheOutput()
+    {
+        var plain = CreatePdf();
+        var ownerOnly = CreateProtectedPdf(userPassword: null);
+        var output = FilePath(Path.Combine("missing", "output.pdf"));
+
+        Assert.Throws<PdfInputException>(() => PdfUtils.WriteDecryptedPdf(plain, output, OWNER_PASSWORD));
+        Assert.Throws<PdfInputException>(() => PdfUtils.WriteEncryptedPdf(ownerOnly, output, new WriterProperties(), ""));
+        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteDecryptedPdf(ownerOnly, output, WRONG_PASSWORD));
+    }
+
+    [Fact]
+    public void CoreDistinguishesEncryptionFromAnOpenPasswordRequirement()
+    {
+        Assert.Equal(PdfEncryptionStatus.Unencrypted, PdfUtils.GetEncryption(CreatePdf()));
+        Assert.Equal(PdfEncryptionStatus.EncryptedWithoutOpenPassword,
+            PdfUtils.GetEncryption(CreateProtectedPdf(userPassword: null)));
+        Assert.Equal(PdfEncryptionStatus.OpenPasswordRequired, PdfUtils.GetEncryption(CreateProtectedPdf(USER_PASSWORD)));
+    }
+
+    [Fact]
+    public void WriterFailurePreservesExistingOutputAndCleansUpTemporaryOutput()
+    {
+        var input = CreatePdf();
+        var output = FilePath("existing.pdf");
+        byte[] previous = [4, 5, 6];
+        File.WriteAllBytes(output, previous);
+        var original = File.ReadAllBytes(input);
+        var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
+
+        // iText rejects this setting when it initializes the encryption writer.
+        var properties = new WriterProperties().SetStandardEncryption(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD),
+            0, 7);
+
+        Assert.Throws<PdfException>(() => PdfUtils.WriteEncryptedPdf(input, output, properties, ""));
+        Assert.Equal(previous, File.ReadAllBytes(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task LockedDestinationRejectsForcedReplacementAndCleansUpTemporaryOutput()
+    {
+        var input = CreatePdf();
+        var output = FilePath("locked.pdf");
+        byte[] previous = [4, 5, 6];
+        File.WriteAllBytes(output, previous);
+        using var locked = File.OpenRead(output);
+        var original = File.ReadAllBytes(input);
+        var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
+
+        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+            "--force"), 1, "Could not read the input or write the output");
+        Assert.Equal(previous, File.ReadAllBytes(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task ReadOnlyDestinationRejectsForcedReplacementAndCleansUpTemporaryOutput()
+    {
+        var input = CreatePdf();
+        var output = FilePath("read-only.pdf");
+        byte[] previous = [4, 5, 6];
+        File.WriteAllBytes(output, previous);
+        var attributes = File.GetAttributes(output);
+        var original = File.ReadAllBytes(input);
+        var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
+
+        File.SetAttributes(output, attributes | FileAttributes.ReadOnly);
+        try
+        {
+            AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+                "--force"), 1, "Could not read the input or write the output");
+            Assert.Equal(previous, File.ReadAllBytes(output));
+            Assert.Equal(original, File.ReadAllBytes(input));
+            Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
+        }
+        finally
+        {
+            File.SetAttributes(output, attributes);
+        }
     }
 
     public void Dispose() => directory.Delete(recursive: true);
