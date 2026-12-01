@@ -57,23 +57,12 @@ namespace PDFPass.Main
         private void OnInputFileChanged(object? sender, EventArgs e)
         {
             _model.InputFile = _view.InputFile;
-            if (IsNullOrEmpty(_model.InputFile) || !File.Exists(_model.InputFile))
+            if (!TryGetInputEncryption(out var isEncrypted))
             {
+                _view.UpdateView(false);
                 return;
             }
 
-            try
-            {
-                PdfUtils.IsPdfFile(_model.InputFile);
-            }
-            catch (Exception)
-            {
-                _view.ShowError(Strings.FileNotPdfOrDamaged);
-                _view.InputFile = "";
-                return;
-            }
-
-            var isEncrypted = PdfUtils.IsPdfReaderPasswordSet(_model.InputFile);
             if (IsNullOrEmpty(_view.OutputFile)
                 || string.Equals(_view.OutputFile, _lastGeneratedOutputFile, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(_view.OutputFile, _model.InputFile, StringComparison.OrdinalIgnoreCase))
@@ -103,7 +92,7 @@ namespace PDFPass.Main
 
         private void OnDecryptClick(object? sender, EventArgs e)
         {
-            if (!ValidateInput()) return;
+            if (!ValidateInput(out var overwrite)) return;
 
             if (IsNullOrEmpty(_view.UserPassword))
             {
@@ -111,42 +100,36 @@ namespace PDFPass.Main
                 return;
             }
 
-            if (!PdfUtils.IsPasswordCorrect(_view.InputFile, _view.UserPassword))
+            try
             {
-                _view.ShowError(Strings.IncorrectPassword);
+                if (!PdfUtils.IsPasswordCorrect(_view.InputFile, _view.UserPassword))
+                {
+                    _view.ShowError(Strings.IncorrectPassword);
+                    return;
+                }
+
+                if (!PdfUtils.IsPasswordWithFullPermissions(_view.InputFile, _view.UserPassword))
+                {
+                    _view.ShowInfo(Strings.OwnerPasswordRequired);
+                    return;
+                }
+
+                _view.SetStatus(Strings.StatusDecrypting);
+                PdfUtils.WriteDecryptedPdf(_view.InputFile, _view.OutputFile, _view.UserPassword, overwrite);
+            }
+            catch (Exception ex)
+            {
+                _view.ShowError($"{Strings.UnknownErrorShort} {ex.Message}");
                 return;
             }
 
-            if (PdfUtils.IsPasswordWithFullPermissions(_view.InputFile, _view.UserPassword))
-            {
-                if (File.Exists(_view.OutputFile) && !_view.ConfirmOverwrite())
-                {
-                    return;
-                }
-
-                try
-                {
-                    _view.SetStatus(Strings.StatusDecrypting);
-                    PdfUtils.WriteDecryptedPdf(_view.InputFile, _view.OutputFile, _view.UserPassword);
-                }
-                catch (Exception ex)
-                {
-                    _view.ShowError($"{Strings.UnknownErrorShort} {ex.Message}");
-                    return;
-                }
-
-                _view.SetStatus(Strings.StatusCompleted);
-                ExecuteAfterSteps();
-            }
-            else
-            {
-                _view.ShowInfo(Strings.OwnerPasswordRequired);
-            }
+            _view.SetStatus(Strings.StatusCompleted);
+            ExecuteAfterSteps();
         }
 
         private void OnEncryptClick(object? sender, EventArgs e)
         {
-            if (!ValidateInput()) return;
+            if (!ValidateInput(out var overwrite)) return;
 
             if (IsNullOrWhiteSpace(_view.UserPassword) && IsNullOrWhiteSpace(_view.OwnerPassword))
             {
@@ -205,7 +188,7 @@ namespace PDFPass.Main
                 var writerProperties = GetWriterProperties();
                 var waterMarkText = _view.WatermarkEnabled ? _view.WatermarkText : "";
                 PdfUtils.WriteEncryptedPdf(_view.InputFile, _view.OutputFile, writerProperties, waterMarkText,
-                    _view.WatermarkOpacityPercent / 100f);
+                    _view.WatermarkOpacityPercent / 100f, overwrite);
             }
             catch (Exception ex)
             {
@@ -222,16 +205,11 @@ namespace PDFPass.Main
             ExecuteAfterSteps();
         }
 
-        private bool ValidateInput()
+        private bool ValidateInput(out bool overwrite)
         {
+            overwrite = false;
             _view.InputFile = _view.InputFile.Trim();
             _view.OutputFile = _view.OutputFile.Trim();
-
-            if (string.Equals(_view.InputFile, _view.OutputFile, StringComparison.CurrentCultureIgnoreCase))
-            {
-                _view.ShowError(Strings.SourceAndDestinationSame);
-                return false;
-            }
 
             if (!File.Exists(_view.InputFile))
             {
@@ -239,12 +217,22 @@ namespace PDFPass.Main
                 return false;
             }
 
-            if (File.Exists(_view.OutputFile) && !_view.ConfirmOverwrite())
+            try
             {
+                if (PdfUtils.AreEquivalentPaths(_view.InputFile, _view.OutputFile))
+                {
+                    _view.ShowError(Strings.SourceAndDestinationSame);
+                    return false;
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                _view.ShowError($"{Strings.UnknownErrorShort} {ex.Message}");
                 return false;
             }
 
-            return true;
+            overwrite = File.Exists(_view.OutputFile);
+            return !overwrite || _view.ConfirmOverwrite();
         }
 
         private WriterProperties GetWriterProperties()
@@ -326,19 +314,40 @@ namespace PDFPass.Main
 
         private void UpdateView(bool suggestOutputFile = false)
         {
-            if (IsNullOrEmpty(_view.InputFile) || !File.Exists(_view.InputFile))
+            if (!TryGetInputEncryption(out var isEncrypted))
             {
                 _view.UpdateView(false);
                 return;
             }
 
-            var isEncrypted = PdfUtils.IsPdfReaderPasswordSet(_view.InputFile);
             if (suggestOutputFile && IsNullOrEmpty(_view.OutputFile))
             {
                 SetSuggestedOutputFile(_view.InputFile, isEncrypted);
             }
 
             _view.UpdateView(isEncrypted);
+        }
+
+        private bool TryGetInputEncryption(out bool isEncrypted)
+        {
+            isEncrypted = false;
+            var input = _view.InputFile;
+            if (!File.Exists(input))
+            {
+                return false;
+            }
+
+            try
+            {
+                isEncrypted = PdfUtils.GetEncryption(input) != PdfEncryptionStatus.Unencrypted;
+                return true;
+            }
+            catch (Exception)
+            {
+                _view.ShowError(Strings.FileNotPdfOrDamaged);
+                _view.InputFile = "";
+                return false;
+            }
         }
     }
 }

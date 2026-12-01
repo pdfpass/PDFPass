@@ -18,47 +18,43 @@ public abstract class PdfUtils
     // List of characters to be used in random passwords
     private const string PwChars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789#@&#@&#@&#@&";
 
-    public static bool IsPdfReaderPasswordSet(string pdfFilePath)
+    public static PdfEncryptionStatus GetEncryption(string pdfFilePath)
     {
         try
         {
-            using var pdfReader = new PdfReader(pdfFilePath, new ReaderProperties().SetPassword(null));
+            using var pdfReader = new PdfReader(pdfFilePath);
             using var pdfDocument = new PdfDocument(pdfReader);
-            return false;
+            return pdfReader.IsEncrypted()
+                ? PdfEncryptionStatus.EncryptedWithoutOpenPassword
+                : PdfEncryptionStatus.Unencrypted;
         }
         catch (BadPasswordException)
         {
-            return true;
+            return PdfEncryptionStatus.OpenPasswordRequired;
         }
     }
 
-    public static bool IsPdfFile(string pdfFilePath)
+    public static bool AreEquivalentPaths(string input, string output)
     {
-        if (!File.Exists(pdfFilePath))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var fileStream = File.OpenRead(pdfFilePath);
-            // PDF files begin with "%PDF-"
-            Span<byte> header = stackalloc byte[5];
-            var read = fileStream.Read(header);
-            if (read < 5)
-            {
-                return false;
-            }
-
-            return header[0] == (byte)'%' && header[1] == (byte)'P' && header[2] == (byte)'D' &&
-                   header[3] == (byte)'F' && header[4] == (byte)'-';
-        }
-        catch
-        {
-            return false;
-        }
+        return string.Equals(ComparablePath(Path.GetFullPath(input)), ComparablePath(Path.GetFullPath(output)),
+            StringComparison.OrdinalIgnoreCase);
     }
 
+    private static string ComparablePath(string path)
+    {
+        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+        {
+            return @"\\" + path[8..];
+        }
+
+        if (path.Length >= 7 && path[5] == ':' && path[6] == '\\' &&
+            (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal)))
+        {
+            return path[4..];
+        }
+
+        return path;
+    }
 
     public static bool IsPasswordCorrect(string pdfFilePath, string password)
     {
@@ -88,54 +84,85 @@ public abstract class PdfUtils
     }
 
     public static void WriteEncryptedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
-        string watermarkText, float watermarkOpacity = DefaultWatermarkOpacity)
+        string? watermarkText, float? watermarkOpacity = null, bool overwrite = true)
     {
-        using var reader = new PdfReader(inputFileName);
-        using var writer = new PdfWriter(outputFileName, writerProperties);
-        StampPdf(reader, writer, watermarkText, watermarkOpacity);
+        WritePdf(inputFileName, outputFileName, overwrite, writerProperties, null, watermarkText, watermarkOpacity);
     }
 
-    public static void WriteDecryptedPdf(string inputFileName, string outputFileName, string readPassword)
+    public static void WriteDecryptedPdf(string inputFileName, string outputFileName, string readPassword,
+        bool overwrite = true)
     {
-        var readerProps = new ReaderProperties();
-        var passwordBytes = Encoding.UTF8.GetBytes(readPassword);
-        readerProps.SetPassword(passwordBytes);
-
-        using var reader = new PdfReader(inputFileName, readerProps);
-        using var writer = new PdfWriter(outputFileName);
-        StampPdf(reader, writer);
+        WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), readPassword, null,
+            null);
     }
 
-    public static void WriteFromUnencryptedPdf(string inputFileName, Stream output, WriterProperties writerProperties,
-        string? watermarkText, float? watermarkOpacity = null)
+    public static void WriteWatermarkedPdf(string inputFileName, string outputFileName, string watermarkText,
+        float? watermarkOpacity, bool overwrite)
     {
-        using var reader = new PdfReader(inputFileName);
-        using var writer = new PdfWriter(output, writerProperties);
-        StampPdf(reader, writer, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity, requireEncrypted: false);
+        WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), null, watermarkText,
+            watermarkOpacity);
     }
 
-    public static void WriteDecryptedPdf(string inputFileName, Stream output, string password)
+    private static void WritePdf(string inputFileName, string outputFileName, bool overwrite,
+        WriterProperties writerProperties, string? password, string? watermarkText, float? watermarkOpacity)
     {
-        using var reader = new PdfReader(inputFileName, new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes(password)));
-        using var writer = new PdfWriter(output);
-        StampPdf(reader, writer, requireEncrypted: true);
-    }
-
-    private static void StampPdf(PdfReader reader, PdfWriter writer, string? watermarkText = null,
-        float watermarkOpacity = DefaultWatermarkOpacity, bool? requireEncrypted = null)
-    {
-        // iText's stamping constructor checks IsOpenedWithFullPermission before writing.
-        using var document = new PdfDocument(reader, writer);
-        if (requireEncrypted == true && !reader.IsEncrypted())
+        var input = Path.GetFullPath(inputFileName);
+        var output = Path.GetFullPath(outputFileName);
+        if (AreEquivalentPaths(input, output))
         {
-            throw new PdfInputException("The input PDF is unencrypted. Provide an encrypted PDF to decrypt.");
+            throw new PdfInputException("Input and output must be different paths.");
         }
 
-        if (requireEncrypted == false && reader.IsEncrypted())
+        var readerProperties = new ReaderProperties().SetPassword(password is null ? null : Encoding.UTF8.GetBytes(password));
+        using var inputReader = new PdfReader(input, readerProperties);
+        using (var inputDocument = new PdfDocument(inputReader))
         {
-            throw new PdfInputException("The input PDF is encrypted. Decrypt it before encrypting or watermarking it.");
+            // Keep the source open through publication, including when a path alias points to it.
+            inputDocument.SetCloseReader(false);
+            if (password is not null && !inputReader.IsEncrypted())
+            {
+                throw new PdfInputException("The input PDF is unencrypted. Provide an encrypted PDF to decrypt.");
+            }
+
+            if (password is null && inputReader.IsEncrypted())
+            {
+                throw new PdfInputException("The input PDF is encrypted. Decrypt it before encrypting or watermarking it.");
+            }
+
+            if (!inputReader.IsOpenedWithFullPermission())
+            {
+                throw new BadPasswordException(BadPasswordException.PdfReaderNotOpenedWithOwnerPassword);
+            }
         }
 
+        // Stamping needs its own reader. This view uses the original open file and leaves it open when closed.
+        using var reader = new PdfReader(inputReader.GetSafeFile().CreateSourceView(), readerProperties);
+        var directory = Path.GetDirectoryName(output) ?? throw new IOException("The output must name a file.");
+        var tempPath = Path.Combine(directory, $".pdfpass-{Guid.NewGuid():N}.tmp");
+        var temp = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (temp)
+            using (var writer = new PdfWriter(temp, writerProperties))
+            using (var document = new PdfDocument(reader, writer))
+            {
+                StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
+            }
+
+            File.Move(tempPath, output, overwrite);
+            tempPath = null;
+        }
+        finally
+        {
+            if (tempPath is not null)
+            {
+                File.Delete(tempPath);
+            }
+        }
+    }
+
+    private static void StampPdf(PdfDocument document, string? watermarkText, float watermarkOpacity)
+    {
         if (!string.IsNullOrEmpty(watermarkText))
         {
             var fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
@@ -201,3 +228,10 @@ public abstract class PdfUtils
 }
 
 public sealed class PdfInputException(string message) : Exception(message);
+
+public enum PdfEncryptionStatus
+{
+    Unencrypted,
+    EncryptedWithoutOpenPassword,
+    OpenPasswordRequired
+}

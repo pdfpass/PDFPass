@@ -120,7 +120,8 @@ internal static class Program
             user is null ? null : Encoding.UTF8.GetBytes(user), Encoding.UTF8.GetBytes((owner ?? user)!),
             0, EncryptionConstants.ENCRYPTION_AES_256);
         return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteFromUnencryptedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f));
+            PdfUtils.WriteEncryptedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
+                options.Force));
     }
 
     private static int Decrypt(DecryptOptions options)
@@ -147,7 +148,7 @@ internal static class Program
             return Error("Supply a non-blank owner password via --password or PDFPASSC_PASSWORD.", INVALID_ARGUMENTS);
         }
 
-        return WriteOutput(options, (input, output) => PdfUtils.WriteDecryptedPdf(input, output, password));
+        return WriteOutput(options, (input, output) => PdfUtils.WriteDecryptedPdf(input, output, password, options.Force));
     }
 
     private static string[]? ReadStdinPasswords(int count)
@@ -200,10 +201,10 @@ internal static class Program
         }
 
         return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteFromUnencryptedPdf(input, output, new WriterProperties(), options.Text, options.OpacityPercent / 100f));
+            PdfUtils.WriteWatermarkedPdf(input, output, options.Text, options.OpacityPercent / 100f, options.Force));
     }
 
-    private static int WriteOutput(FileOptions options, Action<string, Stream> writePdf)
+    private static int WriteOutput(FileOptions options, Action<string, string> writePdf)
     {
         string input;
         string output;
@@ -221,7 +222,7 @@ internal static class Program
             return Error("The input or output path is too long.");
         }
 
-        if (string.Equals(ComparablePath(input), ComparablePath(output), StringComparison.OrdinalIgnoreCase))
+        if (PdfUtils.AreEquivalentPaths(input, output))
         {
             return Error("Input and output must be different paths.", INVALID_ARGUMENTS);
         }
@@ -244,25 +245,7 @@ internal static class Program
 
         try
         {
-            var tempPath = Path.Combine(directory, $".pdfpassc-{Guid.NewGuid():N}.tmp");
-            var temp = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            try
-            {
-                using (temp)
-                {
-                    writePdf(input, temp);
-                }
-
-                File.Move(tempPath, output, options.Force);
-                tempPath = null;
-            }
-            finally
-            {
-                if (tempPath is not null)
-                {
-                    File.Delete(tempPath);
-                }
-            }
+            writePdf(input, output);
         }
         catch (BadPasswordException)
         {
@@ -293,22 +276,6 @@ internal static class Program
 
         Console.WriteLine(output);
         return 0;
-    }
-
-    private static string ComparablePath(string path)
-    {
-        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
-        {
-            return @"\\" + path[8..];
-        }
-
-        if (path.Length >= 7 && path[5] == ':' && path[6] == '\\' &&
-            (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal)))
-        {
-            return path[4..];
-        }
-
-        return path;
     }
 
     private static int Error(string message, int exitCode = OPERATION_FAILED)

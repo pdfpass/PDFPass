@@ -15,12 +15,6 @@ namespace PDFPass.Pdf
             inputFile = inputFile.Trim();
             outputFile = outputFile.Trim();
 
-            // Ensure input and output are not the same.
-            if (string.Equals(inputFile, outputFile, StringComparison.CurrentCultureIgnoreCase))
-            {
-                return new ProcessResult(false, Strings.SourceAndDestinationSame);
-            }
-
             // Ensure input file exists.
             if (!File.Exists(inputFile))
             {
@@ -35,6 +29,11 @@ namespace PDFPass.Pdf
 
             try
             {
+                if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
+                {
+                    return new ProcessResult(false, Strings.SourceAndDestinationSame);
+                }
+
                 // Encryption properties:
                 var encryptionProperties = (int)Settings.encryption_type;
 
@@ -82,12 +81,6 @@ namespace PDFPass.Pdf
             inputFile = inputFile.Trim();
             outputFile = outputFile.Trim();
 
-            // Ensure input and output are not the same.
-            if (string.Equals(inputFile, outputFile, StringComparison.CurrentCultureIgnoreCase))
-            {
-                return new ProcessResult(false, Strings.SourceAndDestinationSame);
-            }
-
             // Ensure input file exists.
             if (!File.Exists(inputFile))
             {
@@ -100,27 +93,29 @@ namespace PDFPass.Pdf
                 return new ProcessResult(false, Strings.NoPasswordEntered);
             }
 
-            if (!PdfUtils.IsPasswordCorrect(inputFile, password))
+            try
             {
-                return new ProcessResult(false, Strings.IncorrectPassword);
-            }
+                if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
+                {
+                    return new ProcessResult(false, Strings.SourceAndDestinationSame);
+                }
 
-            if (PdfUtils.IsPasswordWithFullPermissions(inputFile, password))
-            {
-                // Write the un-protected PDF
-                try
+                if (!PdfUtils.IsPasswordCorrect(inputFile, password))
                 {
-                    PdfUtils.WriteDecryptedPdf(inputFile, outputFile, password);
+                    return new ProcessResult(false, Strings.IncorrectPassword);
                 }
-                catch (Exception exception)
+
+                if (!PdfUtils.IsPasswordWithFullPermissions(inputFile, password))
                 {
-                    Console.WriteLine(exception.ToString());
-                    return new ProcessResult(false, Strings.UnknownErrorShort);
+                    return new ProcessResult(false, Strings.OwnerPasswordRequired);
                 }
+
+                PdfUtils.WriteDecryptedPdf(inputFile, outputFile, password);
             }
-            else
+            catch (Exception exception)
             {
-                return new ProcessResult(false, Strings.OwnerPasswordRequired);
+                Console.WriteLine(exception.ToString());
+                return new ProcessResult(false, Strings.UnknownErrorShort);
             }
 
             return new ProcessResult(true);
