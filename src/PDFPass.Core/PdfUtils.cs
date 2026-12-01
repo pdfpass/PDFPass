@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
 using iText.IO.Font;
@@ -8,6 +10,7 @@ using iText.Kernel.Font;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas;
 using iText.Kernel.Pdf.Extgstate;
+using Microsoft.Win32.SafeHandles;
 
 namespace PDFPass.Pdf;
 
@@ -147,7 +150,8 @@ public abstract class PdfUtils
         using var reader = new PdfReader(inputReader.GetSafeFile().CreateSourceView(), readerProperties);
         var directory = Path.GetDirectoryName(output) ?? throw new IOException("The output must name a file.");
         var tempPath = Path.Combine(directory, $".pdfpass-{Guid.NewGuid():N}.tmp");
-        var temp = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        var replaceExisting = overwrite && File.Exists(output);
+        var temp = OpenStagingFile(tempPath, replaceExisting ? output : null);
         try
         {
             using (temp)
@@ -157,7 +161,7 @@ public abstract class PdfUtils
                 StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
             }
 
-            File.Move(tempPath, output, overwrite);
+            File.Move(tempPath, output, replaceExisting);
             tempPath = null;
         }
         finally
@@ -168,6 +172,43 @@ public abstract class PdfUtils
             }
         }
     }
+
+    private static FileStream OpenStagingFile(string path, string? existingDestination)
+    {
+        if (existingDestination is null)
+            return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+        var destination = new FileInfo(existingDestination);
+        FileSecurity security;
+        try
+        {
+            security = destination.GetAccessControl(AccessControlSections.Access);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                   or NotSupportedException)
+        {
+            // Some filesystems reject security queries because they cannot store ACLs.
+            const uint persistentAcls = 0x00000008;
+            using var handle = File.OpenHandle(existingDestination, share: FileShare.ReadWrite | FileShare.Delete);
+            if (GetVolumeInformationByHandleW(handle, 0, 0, 0, 0, out var flags, 0, 0) && (flags & persistentAcls) == 0)
+                return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            throw;
+        }
+
+        // A same-directory move retains the staging file's security. Apply the
+        // destination's protections at creation, before writing any PDF data.
+        var options = (destination.Attributes & FileAttributes.Encrypted) != 0
+            ? FileOptions.Encrypted
+            : FileOptions.None;
+        return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write, FileShare.None, 4096, options,
+            security);
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetVolumeInformationByHandleW(SafeFileHandle file, nint volumeName, uint volumeNameLength,
+        nint serialNumber, nint maximumComponentLength, out uint fileSystemFlags, nint fileSystemName,
+        uint fileSystemNameLength);
 
     private static void StampPdf(PdfDocument document, string? watermarkText, float watermarkOpacity)
     {
