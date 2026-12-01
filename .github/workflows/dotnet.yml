@@ -424,3 +424,46 @@ jobs:
             -f "client_payload[tag]=${RELEASE_VERSION}" \
             -f "client_payload[sha]=${RELEASE_SHA}"
           echo "Notified ${OWNER}/pdfpass-web of release ${RELEASE_VERSION}." >> "${GITHUB_STEP_SUMMARY}"
+
+  # Submits an updated manifest PR to microsoft/winget-pkgs when publish-release
+  # publishes a new release. Skips cleanly when secret WINGET_TOKEN is not configured.
+  # Requires secret WINGET_TOKEN (GitHub PAT with public_repo scope for the account
+  # owning the winget-pkgs fork) and optional variable WINGET_FORK_USER (defaults to
+  # the repository owner).
+  publish-winget:
+    needs: [build, publish-release]
+    if: needs.publish-release.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Check WinGet automation configuration
+        id: config
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "${WINGET_TOKEN}" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "Skipped WinGet submission because secret WINGET_TOKEN is not configured." >> "${GITHUB_STEP_SUMMARY}"
+          fi
+      - name: Submit release to WinGet
+        if: steps.config.outputs.enabled == 'true'
+        id: winget
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: PDFPass.PDFPass
+          version: ${{ needs.build.outputs.version }}
+          release-tag: ${{ needs.build.outputs.version }}
+          release-notes-url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.build.outputs.version }}
+          installers-regex: '^PDFPass-installer\.exe$'
+          fork-user: ${{ vars.WINGET_FORK_USER || github.repository_owner }}
+          token: ${{ secrets.WINGET_TOKEN }}
+      - name: Summarize WinGet submission
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          PR_URL: ${{ steps.winget.outputs.pr-url }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          echo "Submitted WinGet update for PDFPass.PDFPass ${RELEASE_VERSION}: ${PR_URL}" >> "${GITHUB_STEP_SUMMARY}"
