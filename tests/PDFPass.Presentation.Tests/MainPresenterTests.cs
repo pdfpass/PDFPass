@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas.Parser;
@@ -17,6 +19,7 @@ namespace PDFPass.Presentation.Tests;
 
 public sealed class MainPresenterTests : IDisposable
 {
+    private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
     private const int OptionalPermissions = EncryptionConstants.ALLOW_PRINTING |
         EncryptionConstants.ALLOW_MODIFY_CONTENTS | EncryptionConstants.ALLOW_MODIFY_ANNOTATIONS |
         EncryptionConstants.ALLOW_COPY | EncryptionConstants.ALLOW_FILL_IN |
@@ -64,23 +67,36 @@ public sealed class MainPresenterTests : IDisposable
 
         var calls = new List<string>();
         var pendingDialog = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var overwriteRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var view = new MainView(calls)
         {
             InputFile = input,
             OutputFile = output,
             UserPassword = "reader",
-            OverwriteDialog = pendingDialog.Task
+            OverwriteDialog = pendingDialog.Task,
+            OverwriteRequested = overwriteRequested
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls));
 
         var operation = presenter.EncryptAsync();
 
-        Assert.Equal(["overwrite"], calls);
-        Assert.Equal("existing content", File.ReadAllText(output));
-        view.OutputFile = otherOutput;
-        pendingDialog.SetResult(confirm);
+        try
+        {
+            await overwriteRequested.Task.WaitAsync(TestTimeout);
+            Assert.Equal(["overwrite"], calls);
+            Assert.Equal([true], view.BusyChanges);
+            await presenter.ShowSettingsAsync().WaitAsync(TestTimeout);
+            Assert.Equal(["overwrite"], calls);
+            Assert.Equal("existing content", File.ReadAllText(output));
+            view.OutputFile = otherOutput;
+        }
+        finally
+        {
+            pendingDialog.SetResult(confirm);
+        }
         await operation;
 
+        Assert.Equal([true, false], view.BusyChanges);
         if (confirm)
         {
             Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
@@ -90,6 +106,70 @@ public sealed class MainPresenterTests : IDisposable
             Assert.Equal("existing content", File.ReadAllText(output));
         }
         Assert.Equal("other content", File.ReadAllText(otherOutput));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EncryptAsync_PinsRelativePathsAcrossWorkingDirectoryChanges(bool encryptOnStart)
+    {
+        var otherDirectory = Directory.CreateDirectory(Path.Combine(_directory, "other")).FullName;
+        const string inputName = "input.pdf";
+        const string outputName = "existing.pdf";
+        var output = Path.Combine(_directory, outputName);
+        var otherOutput = Path.Combine(otherDirectory, outputName);
+        WritePdf(Path.Combine(_directory, inputName));
+        WritePdf(Path.Combine(otherDirectory, inputName));
+        File.WriteAllText(output, "existing output");
+        File.WriteAllText(otherOutput, "unrelated output");
+
+        var pendingOverwrite = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var overwriteRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<string>();
+        var view = new MainView(calls)
+        {
+            InputFile = inputName,
+            OutputFile = outputName,
+            UserPassword = "reader",
+            EncryptOnStart = encryptOnStart,
+            OverwriteDialog = pendingOverwrite.Task,
+            OverwriteRequested = overwriteRequested,
+            ObserveCall = call =>
+            {
+                if (encryptOnStart && call == "refresh:False")
+                    Directory.SetCurrentDirectory(otherDirectory);
+            }
+        };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            new SettingsState { open_after = true });
+
+        var previousDirectory = Directory.GetCurrentDirectory();
+        try
+        {
+            Directory.SetCurrentDirectory(_directory);
+            var operation = encryptOnStart ? presenter.InitializeAsync() : presenter.EncryptAsync();
+            try
+            {
+                await overwriteRequested.Task.WaitAsync(TestTimeout);
+                Directory.SetCurrentDirectory(otherDirectory);
+                pendingOverwrite.SetResult(true);
+            }
+            finally
+            {
+                pendingOverwrite.TrySetResult(false);
+                await operation.WaitAsync(TestTimeout);
+            }
+
+            Assert.Equal("unrelated output", File.ReadAllText(otherOutput));
+            Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
+            Assert.Contains($"open:{output}", calls);
+            Assert.Equal(inputName, view.InputFile);
+            Assert.Equal(outputName, view.OutputFile);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(previousDirectory);
+        }
     }
 
     [Theory]
@@ -131,7 +211,7 @@ public sealed class MainPresenterTests : IDisposable
             Assert.Equal([
                 Strings.StatusEncrypting,
                 Strings.StatusCompleted,
-                $"run:fixture-command.exe:--fixture {output}",
+                $"run:fixture-command.exe:--fixture:{output}",
                 $"open:{output}",
                 $"reveal:{output}",
                 "close"
@@ -425,6 +505,245 @@ public sealed class MainPresenterTests : IDisposable
         Assert.Equal(text, PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
     }
 
+    [Fact]
+    public Task EncryptAsync_KeepsHostCallsOnUiThreadAndReleasesBusyAfterWorkerFailure() =>
+        RunOnUiThreadAsync(async () =>
+        {
+            var uiThread = Environment.CurrentManagedThreadId;
+            var calls = new List<string>();
+            var input = Path.Combine(_directory, "input.pdf");
+            var output = Path.Combine(_directory, "output.pdf");
+            WritePdf(input);
+            var enteredWorker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseWorker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var workerThreads = new ConcurrentQueue<int>();
+            var writes = 0;
+            var appliedSettings = new List<bool>();
+            var pdf = new TestPdfOperations(workerThreads, options =>
+            {
+                var firstWrite = ++writes == 1;
+                if (firstWrite)
+                {
+                    enteredWorker.SetResult();
+                    releaseWorker.Task.WaitAsync(TestTimeout).GetAwaiter().GetResult();
+                }
+                appliedSettings.Add((options.Permissions & EncryptionConstants.ALLOW_PRINTING) != 0);
+                if (firstWrite)
+                    throw new IOException("fixture write failure");
+            });
+            var settings = new SettingsState { allow_printing = true, open_after = true };
+            var view = new MainView(calls)
+            {
+                InputFile = input,
+                OutputFile = output,
+                UserPassword = "reader",
+                ObserveCall = _ => Assert.Equal(uiThread, Environment.CurrentManagedThreadId)
+            };
+            var shell = new OutputShell(calls, () => Assert.Equal(uiThread, Environment.CurrentManagedThreadId));
+            var presenter = new MainPresenter(view, new MainModel(), view, shell, settings, pdf);
+
+            var firstWrite = presenter.EncryptAsync();
+            try
+            {
+                await enteredWorker.Task.WaitAsync(TestTimeout);
+                Assert.False(firstWrite.IsCompleted);
+                Assert.Equal([true], view.BusyChanges);
+                await Task.WhenAll(presenter.EncryptAsync(), presenter.DecryptAsync(), presenter.ShowSettingsAsync())
+                    .WaitAsync(TestTimeout);
+                Assert.Equal([Strings.StatusEncrypting], calls);
+                settings.allow_printing = false;
+            }
+            finally
+            {
+                releaseWorker.TrySetResult();
+                await firstWrite.WaitAsync(TestTimeout);
+            }
+
+            Assert.Equal([true, false], view.BusyChanges);
+            Assert.Equal([Strings.StatusEncrypting, $"error:{Strings.UnknownError} fixture write failure"], calls);
+            Assert.Single(appliedSettings);
+
+            calls.Clear();
+            await presenter.EncryptAsync().WaitAsync(TestTimeout);
+
+            Assert.Equal([true, false, true, false], view.BusyChanges);
+            Assert.Equal([true, false], appliedSettings);
+            Assert.Equal([Strings.StatusEncrypting, Strings.StatusCompleted, $"open:{output}"], calls);
+            Assert.NotEmpty(workerThreads);
+            Assert.All(workerThreads, thread => Assert.NotEqual(uiThread, thread));
+        });
+
+    [Fact]
+    public async Task EncryptAsync_PreservesDestinationCreatedAfterPreflight()
+    {
+        var input = Path.Combine(_directory, "input.pdf");
+        var output = Path.Combine(_directory, "racing-output.pdf");
+        WritePdf(input);
+        var sourceBytes = File.ReadAllBytes(input);
+        var calls = new List<string>();
+        var view = new MainView(calls)
+        {
+            InputFile = input,
+            OutputFile = output,
+            UserPassword = "reader",
+            ObserveCall = call =>
+            {
+                if (call == Strings.StatusEncrypting)
+                    File.WriteAllText(output, "external write");
+            }
+        };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            new SettingsState { open_after = true });
+
+        await presenter.EncryptAsync();
+
+        Assert.Equal([true, false], view.BusyChanges);
+        Assert.Collection(calls,
+            call => Assert.Equal(Strings.StatusEncrypting, call),
+            call => Assert.StartsWith($"error:{Strings.UnknownError}", call));
+        Assert.Equal("external write", File.ReadAllText(output));
+        Assert.Equal(sourceBytes, File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public async Task EncryptAsync_ReportsShellFailureAndContinuesAfterPublishingOutput()
+    {
+        var input = Path.Combine(_directory, "input.pdf");
+        var output = Path.Combine(_directory, "output.pdf");
+        WritePdf(input);
+        var calls = new List<string>();
+        var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "reader" };
+        var settings = new SettingsState { open_after = true, show_folder_after = true, close_after = true };
+        var shell = new OutputShell(calls, () => throw new IOException("fixture shell failure"));
+        var presenter = new MainPresenter(view, new MainModel(), view, shell, settings);
+        view.ObserveCall = call =>
+        {
+            if (call == "close")
+            {
+                Assert.False(presenter.IsBusy);
+                Assert.Equal([true, false], view.BusyChanges);
+            }
+        };
+
+        await presenter.EncryptAsync();
+
+        Assert.Equal([true, false], view.BusyChanges);
+        Assert.Collection(calls,
+            call => Assert.Equal(Strings.StatusEncrypting, call),
+            call => Assert.Equal(Strings.StatusCompleted, call),
+            call => Assert.Equal($"open:{output}", call),
+            call =>
+            {
+                Assert.StartsWith("error:", call);
+                Assert.Contains("fixture shell failure", call);
+            },
+            call => Assert.Equal($"reveal:{output}", call),
+            call => Assert.Equal("close", call));
+        Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
+    }
+
+    [Fact]
+    public async Task EncryptAsync_WaitsForRevealAndReportsItsFailureBeforeClose()
+    {
+        var input = Path.Combine(_directory, "input.pdf");
+        var output = Path.Combine(_directory, "output.pdf");
+        WritePdf(input);
+        var calls = new List<string>();
+        var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "reader" };
+        var revealStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendingReveal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var shell = new OutputShell(calls, onReveal: () =>
+        {
+            revealStarted.SetResult();
+            return pendingReveal.Task;
+        });
+        var presenter = new MainPresenter(view, new MainModel(), view, shell,
+            new SettingsState { show_folder_after = true, close_after = true });
+
+        var operation = presenter.EncryptAsync();
+        try
+        {
+            await revealStarted.Task.WaitAsync(TestTimeout);
+            Assert.True(presenter.IsBusy);
+            Assert.Equal([Strings.StatusEncrypting, Strings.StatusCompleted, $"reveal:{output}"], calls);
+            Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
+        }
+        finally
+        {
+            pendingReveal.SetException(new IOException("fixture reveal failure"));
+            await operation.WaitAsync(TestTimeout);
+        }
+
+        Assert.False(presenter.IsBusy);
+        Assert.Equal($"error:{Strings.UnknownErrorShort} fixture reveal failure", calls[^2]);
+        Assert.Equal("close", calls[^1]);
+    }
+
+    [Fact]
+    public void SettingsState_KeepsPresenterDefaultsAndStoreWritesIndependent()
+    {
+        var firstStore = new MemorySettingsStore();
+        firstStore.WriteOwnerPassword("first-default");
+        firstStore.Write("open_after", 1);
+        firstStore.Write("encryption_type", (int)Settings.EncryptionType.AES_128);
+        var first = new SettingsState();
+        first.Load(firstStore);
+
+        var secondStore = new MemorySettingsStore();
+        secondStore.WriteOwnerPassword("second-default");
+        var second = new SettingsState();
+        second.Load(secondStore);
+
+        var calls = new List<string>();
+        var firstView = new MainView(calls);
+        var secondView = new MainView(calls);
+        var firstPresenter = new MainPresenter(firstView, new MainModel(), firstView, new OutputShell(calls), first);
+        var secondPresenter = new MainPresenter(secondView, new MainModel(), secondView, new OutputShell(calls), second);
+        firstPresenter.UseDefaultOwnerPassword();
+        secondPresenter.UseDefaultOwnerPassword();
+
+        Assert.Equal("first-default", firstView.OwnerPassword);
+        Assert.Equal("second-default", secondView.OwnerPassword);
+        Assert.True(first.open_after);
+        Assert.False(second.open_after);
+        Assert.Equal(Settings.EncryptionType.AES_128, first.encryption_type);
+        Assert.Equal(Settings.EncryptionType.AES_256, second.encryption_type);
+
+        first.owner_password = "updated-default";
+        first.Save(firstStore);
+        first.SaveLanguage(firstStore, "fi-FI");
+
+        Assert.Equal("updated-default", firstStore.ReadOwnerPassword());
+        Assert.Equal("second-default", secondStore.ReadOwnerPassword());
+        Assert.Equal("missing", firstStore.Read("owner_password", "missing"));
+        Assert.Equal("fi-FI", firstStore.Read("language", "sk-SK"));
+        Assert.Equal("sk-SK", second.language);
+    }
+
+    private static async Task RunOnUiThreadAsync(Func<Task> test)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            using var context = new TestUiContext();
+            SynchronizationContext.SetSynchronizationContext(context);
+            try
+            {
+                var testTask = test();
+                _ = testTask.ContinueWith(_ => context.Complete(), TaskScheduler.Default);
+                context.Run();
+                testTask.GetAwaiter().GetResult();
+                completion.SetResult();
+            }
+            catch (Exception ex)
+            {
+                completion.SetException(ex);
+            }
+        }) { IsBackground = true };
+        thread.Start();
+        await completion.Task.WaitAsync(TestTimeout + TestTimeout);
+    }
+
     private static string PasswordPrompt(string title, string prompt, bool allowPasswordReveal = false) =>
         $"password:{title}:{prompt}:{allowPasswordReveal}";
 
@@ -453,50 +772,124 @@ public sealed class MainPresenterTests : IDisposable
 
         public Task SettingsDialog { get; set; } = Task.CompletedTask;
         public Task<bool>? OverwriteDialog { get; set; }
+        public TaskCompletionSource? OverwriteRequested { get; set; }
         public bool? WarningReply { get; set; }
         public Queue<string?> PasswordReplies { get; } = new();
+        public List<bool> BusyChanges { get; } = new();
+        public Action<string>? ObserveCall { get; set; }
+
+        private void Record(string call)
+        {
+            ObserveCall?.Invoke(call);
+            calls.Add(call);
+        }
 
         public Task ShowErrorAsync(string message)
         {
-            calls.Add($"error:{message}");
+            Record($"error:{message}");
             return Task.CompletedTask;
         }
         public Task<bool> ShowWarningAsync(string message)
         {
-            calls.Add($"warning:{message}");
+            Record($"warning:{message}");
             return Task.FromResult(WarningReply ?? throw new InvalidOperationException("Unexpected warning."));
         }
         public Task ShowInfoAsync(string message)
         {
-            calls.Add($"info:{message}");
+            Record($"info:{message}");
             return Task.CompletedTask;
         }
         public Task ShowSettingsAsync()
         {
-            calls.Add("settings");
+            Record("settings");
             return SettingsDialog;
         }
 
-        public void SetStatus(string message) => calls.Add(message);
-        public void UpdateView(bool isInputEncrypted) => calls.Add($"refresh:{isInputEncrypted}");
-        public void Close() => calls.Add("close");
+        public void SetStatus(string message) => Record(message);
+        public void UpdateView(bool isInputEncrypted) => Record($"refresh:{isInputEncrypted}");
+        public void Close() => Record("close");
+        public void SetBusy(bool isBusy)
+        {
+            ObserveCall?.Invoke($"busy:{isBusy}");
+            BusyChanges.Add(isBusy);
+        }
         public Task<bool> ConfirmOverwriteAsync()
         {
-            calls.Add("overwrite");
+            Record("overwrite");
+            OverwriteRequested?.SetResult();
             return OverwriteDialog ?? throw new InvalidOperationException("Unexpected overwrite prompt.");
         }
         public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false)
         {
-            calls.Add(PasswordPrompt(title, prompt, allowPasswordReveal));
+            Record(PasswordPrompt(title, prompt, allowPasswordReveal));
             return Task.FromResult(PasswordReplies.Dequeue());
         }
     }
 
-    private sealed class OutputShell(List<string> calls) : IOutputShell
+    private sealed class OutputShell(List<string> calls, Action? onOpen = null, Func<Task>? onReveal = null) : IOutputShell
     {
-        public void RunCommand(string fileName, string arguments) => calls.Add($"run:{fileName}:{arguments}");
-        public void OpenFile(string path) => calls.Add($"open:{path}");
+        public void RunCommand(string fileName, string arguments) => throw new InvalidOperationException("Expected a separate output path.");
+
+        public void RunCommand(string fileName, string arguments, string outputFile) =>
+            calls.Add($"run:{fileName}:{arguments}:{outputFile}");
+        public void OpenFile(string path)
+        {
+            calls.Add($"open:{path}");
+            onOpen?.Invoke();
+        }
         public void RevealFile(string path) => calls.Add($"reveal:{path}");
+
+        public Task RevealFileAsync(string path)
+        {
+            RevealFile(path);
+            return onReveal?.Invoke() ?? Task.CompletedTask;
+        }
+    }
+
+    private sealed class TestPdfOperations(ConcurrentQueue<int> workerThreads, Action<PdfEncryptionOptions> write) : IPdfOperations
+    {
+        public bool FileExists(string path)
+        {
+            workerThreads.Enqueue(Environment.CurrentManagedThreadId);
+            return File.Exists(path);
+        }
+
+        public bool AreEquivalentPaths(string inputFile, string outputFile)
+        {
+            workerThreads.Enqueue(Environment.CurrentManagedThreadId);
+            return PdfUtils.AreEquivalentPaths(inputFile, outputFile);
+        }
+
+        public void Encrypt(string inputFile, string outputFile, string userPassword, string? ownerPassword,
+            PdfEncryptionOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
+        {
+            workerThreads.Enqueue(Environment.CurrentManagedThreadId);
+            write(options);
+        }
+
+        public bool IsEncrypted(string inputFile) => throw new InvalidOperationException("Unexpected inspection.");
+        public bool IsPasswordCorrect(string inputFile, string password) =>
+            throw new InvalidOperationException("Unexpected password check.");
+        public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
+            throw new InvalidOperationException("Unexpected permission check.");
+        public void Decrypt(string inputFile, string outputFile, string password, bool recovery, bool overwrite) =>
+            throw new InvalidOperationException("Unexpected decryption.");
+    }
+
+    private sealed class TestUiContext : SynchronizationContext, IDisposable
+    {
+        private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = new();
+
+        public override void Post(SendOrPostCallback callback, object? state) => _queue.Add((callback, state));
+        public void Complete() => _queue.CompleteAdding();
+
+        public void Run()
+        {
+            foreach (var (callback, state) in _queue.GetConsumingEnumerable())
+                callback(state);
+        }
+
+        public void Dispose() => _queue.Dispose();
     }
 
     private sealed class MemorySettingsStore : ISettingsStore
