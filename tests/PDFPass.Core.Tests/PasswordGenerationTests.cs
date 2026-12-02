@@ -3,7 +3,7 @@ using System.Linq;
 using PDFPass.Pdf;
 using Xunit;
 
-namespace PDFPass.Tests;
+namespace PDFPass.Core.Tests;
 
 public sealed class PasswordGenerationTests
 {
