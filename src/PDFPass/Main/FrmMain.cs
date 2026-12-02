@@ -21,12 +21,18 @@ namespace PDFPass.Main
     public partial class FrmMain : Form, IMainView, IMainDialogs
     {
         private MainPresenter? _presenter;
+        private readonly SettingsState _settings;
         private bool _isInputEncrypted;
         private readonly Image _passwordLockImage;
         private readonly Image _passwordUnlockImage;
 
-        public FrmMain()
+        public FrmMain() : this(Settings.DefaultState)
         {
+        }
+
+        internal FrmMain(SettingsState settings)
+        {
+            _settings = settings;
             InitializeComponent();
             _passwordLockImage = pbPasswordLock.Image!;
             var resources = new ComponentResourceManager(typeof(FrmMain));
@@ -51,8 +57,11 @@ namespace PDFPass.Main
             UpdateUiText();
 
             // Subscribe to language change events
-            LocalizationManager.LanguageChanged += (sender, e) => UpdateUiText();
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
+            Disposed += (_, _) => LocalizationManager.LanguageChanged -= OnLanguageChanged;
         }
+
+        private void OnLanguageChanged(object? sender, EventArgs e) => UpdateUiText();
 
         private void ApplyColors()
         {
@@ -237,6 +246,24 @@ namespace PDFPass.Main
             statusStrip.Update();
         }
 
+        void IMainView.SetBusy(bool isBusy)
+        {
+            var enabled = !isBusy;
+            groupBox1.Enabled = groupBox2.Enabled = groupBox3.Enabled = enabled;
+            gbWatermark.Enabled = gbDecryptionMode.Enabled = languagePanel.Enabled = enabled;
+            btnClose.Enabled = btnSettings.Enabled = btnDecrypt.Enabled = enabled;
+            UpdatePasswordButtons();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+            if (_presenter?.IsBusy == true)
+            {
+                e.Cancel = true;
+            }
+        }
+
         public void UpdateView(bool isInputEncrypted)
         {
             if (isInputEncrypted && !_isInputEncrypted)
@@ -276,7 +303,8 @@ namespace PDFPass.Main
         private void UpdatePasswordButtons()
         {
             btnClearOwnerPassword.Enabled = !IsNullOrEmpty(OwnerPassword);
-            btnEncrypt.Enabled = !IsNullOrWhiteSpace(InputFile) && !IsNullOrWhiteSpace(OutputFile)
+            btnEncrypt.Enabled = _presenter?.IsBusy != true
+                && !IsNullOrWhiteSpace(InputFile) && !IsNullOrWhiteSpace(OutputFile)
                 && (!IsNullOrWhiteSpace(UserPassword) || !IsNullOrWhiteSpace(OwnerPassword));
         }
 
@@ -339,7 +367,7 @@ namespace PDFPass.Main
 
         public Task ShowSettingsAsync()
         {
-            using var dialog = new FrmSettings();
+            using var dialog = new FrmSettings(_settings);
             dialog.ShowDialog(this);
             return Task.CompletedTask;
         }
@@ -440,7 +468,6 @@ namespace PDFPass.Main
                 throw new InvalidOperationException("Presenter is not set.");
             }
 
-            Settings.Load(RegistrySettingsStore.Instance);
             await _presenter.InitializeAsync();
         }
 
@@ -547,6 +574,8 @@ namespace PDFPass.Main
 
         private async void FrmMain_DragDrop(object? sender, DragEventArgs e)
         {
+            if (_presenter?.IsBusy == true) return;
+
             if (e.Data is ITypedDataObject data &&
                 data.TryGetData(DataFormats.FileDrop, out string[]? files) &&
                 files is { Length: > 0 })
@@ -558,6 +587,12 @@ namespace PDFPass.Main
 
         private void FrmMain_DragEnter(object? sender, DragEventArgs e)
         {
+            if (_presenter?.IsBusy == true)
+            {
+                e.Effect = DragDropEffects.None;
+                return;
+            }
+
             if (e.Data is ITypedDataObject data &&
                 data.TryGetData(DataFormats.FileDrop, out string[]? files) &&
                 files is not null)
@@ -636,9 +671,9 @@ namespace PDFPass.Main
                 button.Disposed += (_, _) => image.Dispose();
                 button.Click += (_, _) =>
                 {
-                    if (code == Settings.language) return;
+                    if (code == _settings.language) return;
 
-                    Settings.SaveLanguage(RegistrySettingsStore.Instance, code);
+                    _settings.SaveLanguage(RegistrySettingsStore.Instance, code);
                     LocalizationManager.SetLanguage(code);
                 };
                 languageToolTip.SetToolTip(button, name);

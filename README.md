@@ -35,3 +35,7 @@ Password flags can expose their values in shell history and process listings. Yo
 | `decrypt` | `--password` | `PDFPASSC_PASSWORD` |
 
 The output directory must already exist. Use distinct input and output paths. Add `--force` to replace an existing output file. On success the command prints the output path to stdout. Errors go to stderr. Exit codes are `0` for success, help, or version, `2` for invalid arguments, and `1` for PDF, password, or filesystem failures.
+
+## Desktop development
+
+See the [desktop host integration guide](docs/desktop-host-integration.md) for presenter wiring, threading, settings persistence, and output safety.

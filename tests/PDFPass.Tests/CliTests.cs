@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
+using PDFPass.Infrastructure;
 using Xunit;
 using static PDFPass.TestSupport.PdfFixture;
 
@@ -32,6 +33,35 @@ public sealed class CliTests : IDisposable
         EncryptionConstants.ALLOW_DEGRADED_PRINTING;
 
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("pdfpassc skúška ");
+
+    [Fact]
+    public async Task RunAfterCommandPassesOutputPdfAsOneArgument()
+    {
+        var source = CreatePdf("desktop output.pdf");
+        var encrypted = FilePath("command output.pdf");
+        var arguments =
+            $"encrypt -o \"{encrypted}\" --user-password \"{USER_PASSWORD}\" --owner-password \"{OWNER_PASSWORD}\" -i";
+        using var process = WindowsOutputShell.StartRunAfterCommand(GetExecutablePath(), arguments, source);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+            }
+
+            throw;
+        }
+
+        Assert.Equal(0, process.ExitCode);
+        Assert.True(File.Exists(encrypted));
+        AssertProtectedPdf(encrypted, OWNER_PASSWORD, fullPermissions: true);
+    }
 
     [Fact]
     public async Task EncryptAndDecryptPreserveContentAndSetRequestedProtection()

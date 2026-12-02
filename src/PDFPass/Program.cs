@@ -39,8 +39,9 @@ namespace PDFPass
         private static void Main(string[] args)
         {
             // Initialize localization (i18n)
-            Settings.Load(RegistrySettingsStore.Instance);
-            var language = Settings.language;
+            var settings = new SettingsState();
+            settings.Load(RegistrySettingsStore.Instance);
+            var language = settings.language;
             language ??= LanguageHelper.DefaultLanguage;
             LocalizationManager.SetLanguage(language);
 
@@ -50,17 +51,14 @@ namespace PDFPass
 
             // Parse command line:
             Parser.Default.ParseArguments<Options>(args)
-                .WithParsed(HandleParsed)
+                .WithParsed(opts => HandleParsed(opts, settings))
                 .WithNotParsed(HandleParseError);
         }
 
-        private static void HandleParsed(Options opts)
+        private static void HandleParsed(Options opts, SettingsState settings)
         {
             // 1. Create an instance of the View (your form).
-            var view = new FrmMain();
-
-            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell()));
-
+            using var view = new FrmMain(settings);
 
             if (opts.InputFile != null)
             {
@@ -84,6 +82,7 @@ namespace PDFPass
 
             view.EncryptOnStart = opts.Immediate;
 
+            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings));
             Application.Run(view);
         }
 

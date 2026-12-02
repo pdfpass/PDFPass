@@ -13,6 +13,7 @@ namespace PDFPass.Main
         bool EncryptOnStart { get; set; }
 
         void SetStatus(string message);
+        void SetBusy(bool isBusy) { }
         void UpdateView(bool isInputEncrypted);
         void Close();
     }

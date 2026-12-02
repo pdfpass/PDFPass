@@ -14,37 +14,87 @@ namespace PDFPass.Main
         private readonly MainModel _model;
         private readonly IMainDialogs _dialogs;
         private readonly IOutputShell _outputShell;
+        private readonly SettingsState _settings;
+        private readonly IPdfOperations _pdfOperations;
         private string? _lastGeneratedOutputFile;
+        private bool _closeRequested;
         private const int PwLengthMin = 12;
         private const int PwLengthMax = 24;
 
         public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell)
+            : this(view, model, dialogs, outputShell, Settings.DefaultState)
+        {
+        }
+
+        public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell,
+            SettingsState settings, IPdfOperations? pdfOperations = null)
         {
             _view = view;
             _model = model;
             _dialogs = dialogs;
             _outputShell = outputShell;
+            _settings = settings;
+            _pdfOperations = pdfOperations ?? new DesktopPdfOperations();
         }
 
-        public async Task InitializeAsync()
+        public bool IsBusy { get; private set; }
+
+        public Task InitializeAsync() => RunExclusiveAsync(InitializeCoreAsync);
+
+        public Task InputFileChangedAsync() => RunExclusiveAsync(InputFileChangedCoreAsync);
+
+        public Task ShowSettingsAsync() => RunExclusiveAsync(ShowSettingsCoreAsync);
+
+        public Task DecryptAsync(bool recovery = false) => RunExclusiveAsync(basePath => DecryptCoreAsync(basePath, recovery));
+
+        public Task EncryptAsync() => RunExclusiveAsync(EncryptCoreAsync);
+
+        private async Task RunExclusiveAsync(Func<string, Task> operation)
         {
-            if (Settings.always_default_owner_password)
+            if (IsBusy)
             {
-                _view.OwnerPassword = Settings.owner_password;
+                return;
             }
 
-            await RefreshViewAsync(suggestOutputFile: true);
+            var basePath = Environment.CurrentDirectory;
+            IsBusy = true;
+            try
+            {
+                _view.SetBusy(true);
+                await operation(basePath);
+            }
+            finally
+            {
+                var closeRequested = _closeRequested;
+                _closeRequested = false;
+                IsBusy = false;
+                _view.SetBusy(false);
+                if (closeRequested)
+                {
+                    _view.Close();
+                }
+            }
+        }
+
+        private async Task InitializeCoreAsync(string basePath)
+        {
+            if (_settings.always_default_owner_password)
+            {
+                _view.OwnerPassword = _settings.owner_password;
+            }
+
+            await RefreshViewAsync(basePath, suggestOutputFile: true);
 
             if (_view.EncryptOnStart)
             {
-                await EncryptAsync();
+                await EncryptCoreAsync(basePath);
             }
         }
 
-        public async Task InputFileChangedAsync()
+        private async Task InputFileChangedCoreAsync(string basePath)
         {
             var input = _model.InputFile = _view.InputFile;
-            if (await GetInputEncryptionAsync(input) is not bool isEncrypted)
+            if (await GetInputEncryptionAsync(input, basePath) is not bool isEncrypted)
             {
                 return;
             }
@@ -61,25 +111,32 @@ namespace PDFPass.Main
 
         public void GeneratePassword()
         {
-            _view.UserPassword = PdfUtils.GenerateRandomPassword(PwLengthMin, PwLengthMax);
+            if (!IsBusy)
+            {
+                _view.UserPassword = PdfUtils.GenerateRandomPassword(PwLengthMin, PwLengthMax);
+            }
         }
 
         public void UseDefaultOwnerPassword()
         {
-            _view.OwnerPassword = Settings.owner_password;
+            if (!IsBusy)
+            {
+                _view.OwnerPassword = _settings.owner_password;
+            }
         }
 
-        public async Task ShowSettingsAsync()
+        private async Task ShowSettingsCoreAsync(string basePath)
         {
             await _dialogs.ShowSettingsAsync();
-            await RefreshViewAsync();
+            await RefreshViewAsync(basePath);
         }
 
-        public async Task DecryptAsync(bool recovery = false)
+        private async Task DecryptCoreAsync(string basePath, bool recovery)
         {
-            if (await ValidateInputAsync() is not { } paths) return;
-
+            var settings = _settings.Snapshot();
             var userPassword = _view.UserPassword;
+            if (await ValidateInputAsync(basePath) is not { } paths) return;
+
             if (!recovery && IsNullOrEmpty(userPassword))
             {
                 await _dialogs.ShowErrorAsync(Strings.NoPasswordEntered);
@@ -88,27 +145,28 @@ namespace PDFPass.Main
 
             try
             {
-                if (!PdfUtils.IsPasswordCorrect(paths.InputFile, userPassword))
+                var (correct, fullPermissions) = await Task.Run(() =>
+                {
+                    var passwordCorrect = _pdfOperations.IsPasswordCorrect(paths.InputFile, userPassword);
+                    return (passwordCorrect, passwordCorrect && (recovery ||
+                        _pdfOperations.IsPasswordWithFullPermissions(paths.InputFile, userPassword)));
+                });
+
+                if (!correct)
                 {
                     await _dialogs.ShowErrorAsync(Strings.IncorrectPassword);
                     return;
                 }
 
-                if (!recovery && !PdfUtils.IsPasswordWithFullPermissions(paths.InputFile, userPassword))
+                if (!fullPermissions)
                 {
                     await _dialogs.ShowInfoAsync(Strings.OwnerPasswordRequired);
                     return;
                 }
 
                 _view.SetStatus(recovery ? Strings.StatusRecovering : Strings.StatusDecrypting);
-                if (recovery)
-                {
-                    PdfUtils.WriteRecoveredPdf(paths.InputFile, paths.OutputFile, userPassword, paths.Overwrite);
-                }
-                else
-                {
-                    PdfUtils.WriteDecryptedPdf(paths.InputFile, paths.OutputFile, userPassword, paths.Overwrite);
-                }
+                await Task.Run(() =>
+                    _pdfOperations.Decrypt(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
             }
             catch (Exception ex)
             {
@@ -117,15 +175,18 @@ namespace PDFPass.Main
             }
 
             _view.SetStatus(Strings.StatusCompleted);
-            await ExecuteAfterStepsAsync(paths.OutputFile);
+            await ExecuteAfterStepsAsync(paths.OutputFile, settings);
         }
 
-        public async Task EncryptAsync()
+        private async Task EncryptCoreAsync(string basePath)
         {
-            if (await ValidateInputAsync() is not { } paths) return;
-
+            var settings = _settings.Snapshot();
             var userPassword = _view.UserPassword;
             var ownerPassword = _view.OwnerPassword;
+            var watermarkText = _view.WatermarkEnabled ? _view.WatermarkText : "";
+            var watermarkOpacity = _view.WatermarkOpacityPercent / 100f;
+            if (await ValidateInputAsync(basePath) is not { } paths) return;
+
             if (IsNullOrWhiteSpace(userPassword) && IsNullOrWhiteSpace(ownerPassword))
             {
                 await _dialogs.ShowErrorAsync(Strings.NoPasswordEntered);
@@ -145,7 +206,7 @@ namespace PDFPass.Main
                 return;
             }
 
-            if (Settings.password_confirm)
+            if (settings.password_confirm)
             {
                 var confirmedPassword =
                     await _dialogs.PromptForPasswordAsync(Strings.ConfirmReadingPasswordTitle, Strings.ConfirmReadingPassword);
@@ -180,10 +241,9 @@ namespace PDFPass.Main
             try
             {
                 _view.SetStatus(Strings.StatusEncrypting);
-                var writerProperties = DesktopEncryption.CreateWriterProperties(userPassword, ownerPassword);
-                var waterMarkText = _view.WatermarkEnabled ? _view.WatermarkText : "";
-                PdfUtils.WriteEncryptedPdf(paths.InputFile, paths.OutputFile, writerProperties, waterMarkText,
-                    _view.WatermarkOpacityPercent / 100f, paths.Overwrite);
+                var options = DesktopEncryption.GetOptions(settings);
+                await Task.Run(() => _pdfOperations.Encrypt(paths.InputFile, paths.OutputFile, userPassword,
+                    ownerPassword, options, watermarkText, watermarkOpacity, paths.Overwrite));
             }
             catch (Exception ex)
             {
@@ -192,15 +252,15 @@ namespace PDFPass.Main
             }
 
             _view.SetStatus(Strings.StatusCompleted);
-            if (Settings.confirmation_dialog_after)
+            if (settings.confirmation_dialog_after)
             {
                 await _dialogs.ShowInfoAsync(Strings.EncryptionSuccessful);
             }
 
-            await ExecuteAfterStepsAsync(paths.OutputFile);
+            await ExecuteAfterStepsAsync(paths.OutputFile, settings);
         }
 
-        private async Task<(string InputFile, string OutputFile, bool Overwrite)?> ValidateInputAsync()
+        private async Task<(string InputFile, string OutputFile, bool Overwrite)?> ValidateInputAsync(string basePath)
         {
             _view.InputFile = _view.InputFile.Trim();
             _view.OutputFile = _view.OutputFile.Trim();
@@ -208,62 +268,109 @@ namespace PDFPass.Main
             var inputFile = _view.InputFile;
             var outputFile = _view.OutputFile;
 
-            if (!File.Exists(inputFile))
-            {
-                await _dialogs.ShowErrorAsync(Strings.SourceFileDoesNotExist);
-                return null;
-            }
-
+            (string? InputPath, string? OutputPath, bool Overwrite) paths;
             try
             {
-                if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
+                paths = await Task.Run(() =>
                 {
-                    await _dialogs.ShowErrorAsync(Strings.SourceAndDestinationSame);
-                    return null;
-                }
+                    var inputPath = ResolveInputPath(inputFile, basePath);
+                    if (inputPath is null || !_pdfOperations.FileExists(inputPath))
+                    {
+                        return ((string?)null, (string?)null, false);
+                    }
+
+                    ArgumentException.ThrowIfNullOrEmpty(outputFile);
+                    var outputPath = Path.GetFullPath(outputFile, basePath);
+                    if (_pdfOperations.AreEquivalentPaths(inputPath, outputPath))
+                    {
+                        return (inputPath, (string?)null, false);
+                    }
+
+                    return (inputPath, outputPath, _pdfOperations.FileExists(outputPath));
+                });
             }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            catch (Exception ex)
             {
                 await _dialogs.ShowErrorAsync($"{Strings.UnknownErrorShort} {ex.Message}");
                 return null;
             }
 
-            var overwrite = File.Exists(outputFile);
-            if (overwrite && !await _dialogs.ConfirmOverwriteAsync())
+            if (paths.InputPath is null)
+            {
+                await _dialogs.ShowErrorAsync(Strings.SourceFileDoesNotExist);
+                return null;
+            }
+
+            if (paths.OutputPath is null)
+            {
+                await _dialogs.ShowErrorAsync(Strings.SourceAndDestinationSame);
+                return null;
+            }
+
+            if (paths.Overwrite && !await _dialogs.ConfirmOverwriteAsync())
             {
                 return null;
             }
 
-            return (inputFile, outputFile, overwrite);
+            return (paths.InputPath, paths.OutputPath, paths.Overwrite);
         }
 
-        private async Task ExecuteAfterStepsAsync(string outputFile)
+        private static string? ResolveInputPath(string inputFile, string basePath)
         {
-            if (Settings.run_after)
+            if (IsNullOrEmpty(inputFile))
             {
-                try
-                {
-                    _outputShell.RunCommand(Settings.run_after_file, Settings.run_after_arguments + " " + outputFile);
-                }
-                catch (Exception ex)
-                {
-                    await _dialogs.ShowErrorAsync($"{Strings.CannotRunCommand} {ex.Message}");
-                }
+                return null;
             }
 
-            if (Settings.open_after)
+            try
             {
-                _outputShell.OpenFile(outputFile);
+                return Path.GetFullPath(inputFile, basePath);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                // Preserve the missing-source result that File.Exists produces for invalid paths.
+                return null;
+            }
+        }
+
+        private async Task ExecuteAfterStepsAsync(string outputFile, SettingsState settings)
+        {
+            if (settings.run_after)
+            {
+                await RunShellActionAsync(
+                    () => _outputShell.RunCommand(settings.run_after_file, settings.run_after_arguments, outputFile),
+                    Strings.CannotRunCommand);
             }
 
-            if (Settings.show_folder_after)
+            if (settings.open_after)
             {
-                _outputShell.RevealFile(outputFile);
+                await RunShellActionAsync(() => _outputShell.OpenFile(outputFile), Strings.UnknownErrorShort);
             }
 
-            if (Settings.close_after)
+            if (settings.show_folder_after)
             {
-                _view.Close();
+                await RunShellActionAsync(() => _outputShell.RevealFileAsync(outputFile), Strings.UnknownErrorShort);
+            }
+
+            _closeRequested = settings.close_after;
+        }
+
+        private Task RunShellActionAsync(Action action, string errorPrefix) =>
+            RunShellActionAsync(() =>
+            {
+                action();
+                return Task.CompletedTask;
+            }, errorPrefix);
+
+        private async Task RunShellActionAsync(Func<Task> action, string errorPrefix)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                await _dialogs.ShowErrorAsync($"{errorPrefix} {ex.Message}");
             }
         }
 
@@ -279,10 +386,10 @@ namespace PDFPass.Main
             _view.OutputFile = _lastGeneratedOutputFile;
         }
 
-        private async Task RefreshViewAsync(bool suggestOutputFile = false)
+        private async Task RefreshViewAsync(string basePath, bool suggestOutputFile = false)
         {
             var input = _view.InputFile;
-            if (await GetInputEncryptionAsync(input) is not bool isEncrypted)
+            if (await GetInputEncryptionAsync(input, basePath) is not bool isEncrypted)
             {
                 return;
             }
@@ -295,17 +402,18 @@ namespace PDFPass.Main
             _view.UpdateView(isEncrypted);
         }
 
-        private async Task<bool?> GetInputEncryptionAsync(string input)
+        private async Task<bool?> GetInputEncryptionAsync(string input, string basePath)
         {
-            if (!File.Exists(input))
-            {
-                _view.UpdateView(false);
-                return null;
-            }
-
+            bool? isEncrypted;
             try
             {
-                return PdfUtils.GetEncryption(input) != PdfEncryptionStatus.Unencrypted;
+                isEncrypted = await Task.Run<bool?>(() =>
+                {
+                    var inputPath = ResolveInputPath(input, basePath);
+                    return inputPath is not null && _pdfOperations.FileExists(inputPath)
+                        ? _pdfOperations.IsEncrypted(inputPath)
+                        : null;
+                });
             }
             catch (Exception)
             {
@@ -317,6 +425,18 @@ namespace PDFPass.Main
                 }
                 return null;
             }
+
+            if (_view.InputFile != input)
+            {
+                return null;
+            }
+
+            if (isEncrypted == null)
+            {
+                _view.UpdateView(false);
+            }
+
+            return isEncrypted;
         }
     }
 }
