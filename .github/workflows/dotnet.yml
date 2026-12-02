@@ -36,6 +36,8 @@ jobs:
             'src\PDFPass.Cli\packages.lock.json'
             'src\PDFPass.Core\PDFPass.Core.csproj'
             'src\PDFPass.Core\packages.lock.json'
+            'src\PDFPass.Presentation\PDFPass.Presentation.csproj'
+            'src\PDFPass.Presentation\packages.lock.json'
             'tests\PDFPass.Tests\PDFPass.Tests.csproj'
             'tests\PDFPass.Tests\packages.lock.json'
             'tests\PDFPass.Presentation.Tests\PDFPass.Presentation.Tests.csproj'
@@ -74,6 +76,7 @@ jobs:
             src/PDFPass/packages.lock.json
             src/PDFPass.Cli/packages.lock.json
             src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Presentation/packages.lock.json
             tests/PDFPass.Tests/packages.lock.json
             tests/PDFPass.Presentation.Tests/packages.lock.json
       - name: Restore dependencies
