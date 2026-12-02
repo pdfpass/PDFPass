@@ -10,6 +10,7 @@
 *.userosscache
 *.sln.docstates
 publish-it.cmd
+/release.cmd
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
