@@ -3,8 +3,6 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-        <PublishSingleFile>true</PublishSingleFile>
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Fonts/NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf"/>
