@@ -147,6 +147,8 @@ public sealed class MainPresenterTests : IDisposable
         try
         {
             Directory.SetCurrentDirectory(_directory);
+            // The working directory can have a different spelling than the temp path on macOS.
+            var expectedOpenPath = Path.Combine(Directory.GetCurrentDirectory(), outputName);
             var operation = encryptOnStart ? presenter.InitializeAsync() : presenter.EncryptAsync();
             try
             {
@@ -162,7 +164,7 @@ public sealed class MainPresenterTests : IDisposable
 
             Assert.Equal("unrelated output", File.ReadAllText(otherOutput));
             Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
-            Assert.Contains($"open:{output}", calls);
+            Assert.Contains($"open:{expectedOpenPath}", calls);
             Assert.Equal(inputName, view.InputFile);
             Assert.Equal(outputName, view.OutputFile);
         }
