@@ -28,15 +28,16 @@ Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before ref
 
 ## Git and GitHub
 
-The owner authorizes creating task branches, committing to them, and pushing them to `origin`.
+Work on local task branches or isolated git worktrees so parallel tasks do not collide. Obtain explicit owner approval before merging into `master` or pushing to `origin/master`.
 
-1. When starting a new task from a clean working tree on `master`, run `git fetch origin` before changing repository files. If the fetch fails, resolve or report the blocker before creating the branch, then create a new task branch from the refreshed `origin/master` and verify their commit IDs match. When already on an active task branch or when uncommitted changes exist, preserve them instead of branching over them.
+1. When starting a new task from a clean working tree on `master`, run `git fetch origin` before changing repository files. If the fetch fails, resolve or report the blocker before creating the branch, then create a new local task branch (or worktree) from the refreshed `origin/master` and verify their commit IDs match. When already on an active task branch or when uncommitted changes exist, preserve them instead of branching over them.
 2. Use the owner's branch name when supplied. Otherwise choose a lowercase kebab-case name such as `fix-cli-overwrite`. Allowed prefixes are `feat-`, `fix-`, `content-`, `docs-`, and `chore-`.
-3. Describe the change in commit messages and pull request descriptions. Omit attribution trailers and generated-by footers. Create pull requests only with explicit approval and mark them ready for review.
+3. Describe the change clearly in commit messages. Omit attribution trailers and generated-by footers.
+4. Run the required local checks before requesting integration. Fast-forward merge into `master` and push `origin/master` only after explicit owner approval (or push the task branch only if the owner asks for remote review). Do not open pull requests unless explicitly requested.
 
 Never expose tokens, credentials, or authenticated remote URLs in command output, logs, or commits.
 
-Obtain explicit owner approval before rewriting history, changing tags or remote settings, creating or modifying releases or pull requests, merging branches, or deleting branches. Avoid destructive operations such as `git reset --hard`, `git clean -fd`, and force pushes.
+Obtain explicit owner approval before pushing to `master`, rewriting history, changing tags or remote settings, triggering or modifying releases, opening pull requests, merging branches, or deleting branches. Avoid destructive operations such as `git reset --hard`, `git clean -fd`, and force pushes.
 
 ## Build and test
 
@@ -73,8 +74,8 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- Reproduce releases using the restore, publish, and packaging steps in `.github/workflows/dotnet.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all six `packages.lock.json` files. After dependency changes, verify locked restore for the solution and both publish targets.
-- Every push to `master` triggers the release workflow. PR auto-merge is handled separately in `.github/workflows/author-automerge.yml`.
-- For a merge-only task, preserve `AssemblyVersion`. To prepare a new version, bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` (linked by `PDFPass.Cli`, so one bump updates both executables; format `^\d+\.\d+\.\d+(\.\d+)?$` with components `<= 65534`). Publication depends on whether that version already has a published release. Let its workflow finish before the next bump and confirm publication on GitHub before reporting that it shipped.
+- Reproduce builds and packaging using the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all six `packages.lock.json` files. After dependency changes, verify locked restore for the solution and both publish targets.
+- Pushes to `master` and pull requests to `master` run `.github/workflows/ci.yml` (build, both test suites, and packaging validation) without publishing a release.
+- Releases are published only by manually dispatching `.github/workflows/release.yml` on `master` (GitHub Actions UI or `gh workflow run release.yml --ref master [-f expected_version=<version>]`). Preserve `AssemblyVersion` for non-release commits; bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` (linked by `PDFPass.Cli`, so one bump updates both executables; format `^\d+\.\d+\.\d+(\.\d+)?$` with components `<= 65534`) before dispatching a new release. Let an active release run finish before dispatching another and confirm publication on GitHub before reporting that it shipped.
 - Leave published releases and tags intact. The workflow stages assets in a temporary draft and verifies the tag, assets, and checksums before publishing. Preserve those checks. Refer a pre-existing draft or conflicting tag to the maintainer before retrying. Do not create drafts manually.
-- Preserve the checksum format and the three release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Preserve the `notify-website` job in `.github/workflows/dotnet.yml` so the `app-release-published` dispatch (`tag` and `sha`) is sent to `pdfpass-web` only when `publish-release` publishes a new release.
+- Preserve the checksum format and the three release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Preserve the `notify-website` job in `.github/workflows/release.yml` so the `app-release-published` dispatch (`tag` and `sha`) is sent to `pdfpass-web` only when `publish-release` publishes a new release.

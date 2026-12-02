@@ -1,14 +1,21 @@
-name: .NET
+name: CI
 
 on:
   push:
     branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_call:
+    outputs:
+      version:
+        description: "AssemblyVersion extracted from src/PDFPass/Properties/AssemblyInfo.cs"
+        value: ${{ jobs.build.outputs.version }}
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -242,199 +249,5 @@ jobs:
           - Managed assembly, AMD64 apphost, installer, ZIP entries and hashes validated.
           - CLI integration tests passed against the published ``pdfpassc.exe``.
           - Artifact: ``release-assets`` (this run, retained 14 days).
-          - Push concurrency is not a durable queue; bump versions in discrete completed master runs.
+          - Release publication is decoupled and triggered manually via the Release workflow on ``master``.
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-
-  publish-release:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: windows-2025
-    permissions:
-      contents: write
-    outputs:
-      # 'true' only when this run published a new release; drives notify-website.
-      published: ${{ steps.publish.outputs.published }}
-    steps:
-      - name: Download this run's release assets
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-assets
-          path: release-assets
-      - name: Publish verified release
-        id: publish
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.build.outputs.version }}
-          RELEASE_SHA: ${{ github.sha }}
-        run: |
-          Set-StrictMode -Version Latest
-          $ErrorActionPreference = 'Stop'
-          function Get-Items([string] $endpoint) {
-            $response = gh api $endpoint --paginate --slurp
-            if ($LASTEXITCODE -ne 0) { throw "GitHub API query failed: $endpoint (exit $LASTEXITCODE)." }
-            $pages = $response -join "`n" | ConvertFrom-Json -NoEnumerate
-            if ($pages -isnot [array]) { throw "Expected paginated array: $endpoint" }
-            foreach ($page in $pages) {
-              if ($page -isnot [array]) { throw "Expected array page: $endpoint" }
-              foreach ($item in $page) { $item }
-            }
-          }
-          function Get-Api([string] $endpoint) {
-            $response = gh api $endpoint
-            if ($LASTEXITCODE -ne 0) { throw "GitHub API query failed: $endpoint (exit $LASTEXITCODE)." }
-            return ($response -join "`n" | ConvertFrom-Json)
-          }
-          function Get-TagTarget([string] $repo, [string] $version) {
-            $refs = @(Get-Items "repos/$repo/git/matching-refs/tags/$version")
-            $matches = @($refs | Where-Object { $_.ref -ceq "refs/tags/$version" })
-            if ($matches.Count -gt 1) { throw "Multiple refs for tag $version." }
-            if ($matches.Count -eq 0) { return $null }
-            $target = $matches[0].object
-            $visited = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-            while ($target.type -ceq 'tag') {
-              if ($target.sha -cnotmatch '^[0-9a-f]{40}$' -or !$visited.Add($target.sha) -or $visited.Count -gt 32) { throw 'Invalid or cyclic annotated tag.' }
-              $target = (Get-Api "repos/$repo/git/tags/$($target.sha)").object
-            }
-            if ($target.type -cne 'commit' -or $target.sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Tag does not resolve to a commit.' }
-            return $target.sha
-          }
-          $repo = $env:GITHUB_REPOSITORY
-          $version = $env:RELEASE_VERSION
-          $sha = $env:RELEASE_SHA
-          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$' -or $sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid release version or commit SHA.' }
-          foreach ($component in $version.Split('.')) {
-            $number = 0
-            if (![int]::TryParse($component, [ref]$number) -or $number -gt 65534) { throw 'Invalid release version component.' }
-          }
-          $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe', 'SHA256SUMS.txt')
-          $actualFiles = @(Get-ChildItem -LiteralPath 'release-assets' -Force)
-          if ($actualFiles.Count -ne $names.Count) { throw 'Artifact has unexpected files.' }
-          foreach ($name in $names) {
-            $file = @($actualFiles | Where-Object { $_.Name -ceq $name -and !$_.PSIsContainer })
-            if ($file.Count -ne 1 -or $file[0].Length -eq 0) { throw "Missing or empty artifact file: $name" }
-          }
-          $manifestPath = 'release-assets\SHA256SUMS.txt'
-          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $manifestPath))
-          if (@($bytes | Where-Object { $_ -gt 127 }).Count -ne 0) { throw 'Checksum manifest is not ASCII.' }
-          $lines = @(Get-Content -LiteralPath $manifestPath)
-          if ($lines.Count -ne 2) { throw 'Checksum manifest must contain exactly two lines.' }
-          $checksums = @{}
-          foreach ($line in $lines) {
-            if ($line -cnotmatch '^([0-9a-f]{64})  (PDFPass-portable\.zip|PDFPass-installer\.exe)$') { throw 'Malformed checksum manifest.' }
-            $hash, $name = $Matches[1], $Matches[2]
-            if ($checksums.ContainsKey($name)) { throw "Duplicate checksum: $name" }
-            $checksums[$name] = $hash
-            if ((Get-FileHash -LiteralPath (Join-Path 'release-assets' $name) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $hash) { throw "Checksum mismatch: $name" }
-          }
-          $draftUrl = $null
-          $tagCreated = $false
-          $draftAttempted = $false
-          try {
-            $releases = @(Get-Items "repos/$repo/releases?per_page=100")
-            $existing = @($releases | Where-Object { $_.tag_name -ceq $version })
-            if ($existing.Count -gt 1) { throw "Multiple releases found for $version." }
-            if ($existing.Count -eq 1) {
-              $release = $existing[0]
-              if ($release.draft -isnot [bool] -or [string]::IsNullOrWhiteSpace($release.html_url)) { throw 'Invalid release response.' }
-              if ($release.draft) { throw "Existing draft requires maintainer review: $($release.html_url). No changes made." }
-              $message = "Release $version already exists: $($release.html_url). This run's artifacts were not published; the release and tag were left untouched."
-              Write-Host $message
-              $message | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-              'published=false' | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-              exit 0
-            }
-            $target = Get-TagTarget $repo $version
-            if ($null -ne $target -and $target -cne $sha) { throw "Tag $version does not resolve to $sha; refusing to move it." }
-            if ($null -eq $target) {
-              gh api --method POST "repos/$repo/git/refs" -f "ref=refs/tags/$version" -f "sha=$sha" | Out-Null
-              if ($LASTEXITCODE -ne 0) { throw "Could not create tag $version; inspect the tag before retrying." }
-              $tagCreated = $true
-            }
-            if ((Get-TagTarget $repo $version) -cne $sha) { throw 'Tag verification failed before draft creation.' }
-            $notes = 'New releases use .NET 10 and a self-contained x64 build. Windows 7 and 8 are unsupported; older x86 releases remain historical.'
-            $draftAttempted = $true
-            $response = gh api --method POST "repos/$repo/releases" -f "tag_name=$version" -f "target_commitish=$sha" -f "name=Release $version" -f "body=$notes" -F draft=true
-            if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; inspect releases and the tag before retrying.' }
-            $draft = $response -join "`n" | ConvertFrom-Json
-            $draftUrl = $draft.html_url
-            if ($draft.draft -ne $true -or $draft.tag_name -cne $version -or [string]::IsNullOrWhiteSpace($draftUrl) -or $draft.id -le 0) { throw 'Invalid draft creation response.' }
-            $releaseId = $draft.id
-            $paths = @($names | ForEach-Object { Join-Path 'release-assets' $_ })
-            gh release upload $version $paths --repo $repo
-            if ($LASTEXITCODE -ne 0) { throw "Draft asset upload failed: $LASTEXITCODE" }
-            $draft = Get-Api "repos/$repo/releases/$releaseId"
-            if ($draft.draft -ne $true -or $draft.tag_name -cne $version) { throw 'Draft state or tag changed.' }
-            if ((Get-TagTarget $repo $version) -cne $sha) { throw 'Draft tag does not resolve to the run commit.' }
-            $assets = @(Get-Items "repos/$repo/releases/$releaseId/assets?per_page=100")
-            if ($assets.Count -ne $names.Count) { throw 'Draft has unexpected asset count.' }
-            foreach ($name in $names) {
-              $matches = @($assets | Where-Object { $_.name -ceq $name })
-              if ($matches.Count -ne 1) { throw "Missing or duplicate draft asset: $name" }
-              $asset = $matches[0]
-              $path = Join-Path 'release-assets' $name
-              if ($asset.state -cne 'uploaded' -or $asset.size -ne (Get-Item -LiteralPath $path).Length) { throw "Draft asset state or size mismatch: $name" }
-              $digestProperty = $asset.PSObject.Properties['digest']
-              if ($null -ne $digestProperty -and $null -ne $digestProperty.Value) {
-                $expectedDigest = 'sha256:' + (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
-                if ($digestProperty.Value -cne $expectedDigest) { throw "Draft asset digest mismatch: $name" }
-              }
-            }
-            $response = gh api --method PATCH "repos/$repo/releases/$releaseId" -F draft=false -f make_latest=true
-            if ($LASTEXITCODE -ne 0) { throw "Publishing draft failed: $LASTEXITCODE" }
-            $published = $response -join "`n" | ConvertFrom-Json
-            if ($published.draft -ne $false -or $published.tag_name -cne $version) { throw 'Invalid published release response; inspect the release.' }
-            $message = "Published release $version for commit $sha as latest: $($published.html_url)."
-            Write-Host $message
-            $message | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-            'published=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          } catch {
-            $message = "Release $version for commit $sha failed: $($_.Exception.Message)"
-            if (!$draftUrl -and $draftAttempted) {
-              try {
-                $recovery = @(Get-Items "repos/$repo/releases?per_page=100" | Where-Object { $_.tag_name -ceq $version -and $_.draft -eq $true })
-                if ($recovery.Count -eq 1) { $draftUrl = $recovery[0].html_url }
-              } catch { Write-Host 'Could not query a possible draft for recovery.' }
-            }
-            if ($draftUrl) { $message += " Draft: $draftUrl. Review and explicitly clean up before retrying; drafts are never resumed automatically." }
-            elseif ($tagCreated) { $message += " Tag $version was created. Inspect the tag and any draft before retrying; neither is automatically removed." }
-            Write-Host $message
-            $message | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-            throw
-          }
-
-  # Tells pdfpass-web to sync its release metadata (src/data/release.json) and deploy.
-  # Runs only when publish-release published a new release. If it fails, the release
-  # is still published; pdfpass-web's daily release-sync run catches up.
-  # Needs an org GitHub App installed on pdfpass-web only (Contents: read and write):
-  # variable WEBSITE_SYNC_APP_CLIENT_ID and secret WEBSITE_SYNC_APP_PRIVATE_KEY.
-  notify-website:
-    needs: [build, publish-release]
-    if: needs.publish-release.outputs.published == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Create pdfpass-web token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.WEBSITE_SYNC_APP_CLIENT_ID }}
-          private-key: ${{ secrets.WEBSITE_SYNC_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: pdfpass-web
-          permission-contents: write
-      - name: Send repository_dispatch to pdfpass-web
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          OWNER: ${{ github.repository_owner }}
-          RELEASE_VERSION: ${{ needs.build.outputs.version }}
-          RELEASE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          [[ "${RELEASE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::Invalid version ${RELEASE_VERSION}"; exit 1; }
-          gh api --method POST "repos/${OWNER}/pdfpass-web/dispatches" \
-            -f event_type=app-release-published \
-            -f "client_payload[tag]=${RELEASE_VERSION}" \
-            -f "client_payload[sha]=${RELEASE_SHA}"
-          echo "Notified ${OWNER}/pdfpass-web of release ${RELEASE_VERSION}." >> "${GITHUB_STEP_SUMMARY}"
