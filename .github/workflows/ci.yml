@@ -252,3 +252,25 @@ jobs:
           - Artifact: ``release-assets`` (this run, retained 14 days).
           - Release publication is decoupled and triggered manually via the Release workflow on ``master``.
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+  presentation-linux:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Presentation/packages.lock.json
+            tests/PDFPass.Presentation.Tests/packages.lock.json
+      - name: Restore dependencies
+        run: dotnet restore tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj --locked-mode
+      - name: Test portable presentation workflows
+        run: dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-restore
