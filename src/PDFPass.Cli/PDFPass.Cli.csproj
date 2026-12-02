@@ -9,6 +9,11 @@
         <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
         <PublishSingleFile>true</PublishSingleFile>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(PublishWindowsX64)' == 'true'">
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    </PropertyGroup>
     <ItemGroup>
         <Compile Include="../PDFPass/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs"/>
         <ProjectReference Include="../PDFPass.Core/PDFPass.Core.csproj"/>

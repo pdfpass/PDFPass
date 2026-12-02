@@ -4,8 +4,6 @@
         <RootNamespace>PDFPass</RootNamespace>
         <Nullable>enable</Nullable>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-        <PublishSingleFile>true</PublishSingleFile>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../PDFPass.Core/PDFPass.Core.csproj"/>
