@@ -14,5 +14,6 @@
         <ProjectReference Include="../../src/PDFPass.Cli/PDFPass.Cli.csproj" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="../../src/PDFPass.Core/PDFPass.Core.csproj"/>
         <ProjectReference Include="../../src/PDFPass/PDFPass.csproj"/>
+        <Compile Include="../PDFPass.TestSupport/PdfFixture.cs" Link="PdfFixture.cs"/>
     </ItemGroup>
 </Project>

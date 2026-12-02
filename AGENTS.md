@@ -45,21 +45,24 @@ Use the exact SDK pinned in `global.json` and run commands from the repository r
 
 ### Portable checks
 
-Run the Presentation suite directly on Windows or another .NET-supported OS. `MainPresenterTests.cs` uses fake host adapters and generated PDFs to exercise workflows, including pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
+Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core covers PDF operations, password generation, and safe output writes, including Unix file modes on Linux and macOS. Presentation uses fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
 
 ```text
+dotnet restore tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj --locked-mode
+dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-restore
 dotnet restore tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj --locked-mode
 dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-restore
 ```
 
 ### Windows checks
 
-Run the full solution build and both suites on Windows. `PDFPass.Tests` covers the CLI child process, Core password generation, and Windows-specific persistence and output protection.
+Run the full solution build and all three suites on Windows. `PDFPass.Tests` covers the CLI child process and Windows-specific persistence and output protection.
 
 ```powershell
 dotnet restore PDFPass.sln --locked-mode
 dotnet build PDFPass.sln -c Release --no-restore
 dotnet test tests/PDFPass.Tests/PDFPass.Tests.csproj -c Release --no-build
+dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-build
 dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-build
 ```
 
@@ -74,8 +77,8 @@ For local changes, leave `PDFPASSC_EXE` unset so integration tests launch the CL
 
 ## Package and release
 
-- Reproduce builds and packaging using the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all six `packages.lock.json` files. After dependency changes, verify locked restore for the solution and both publish targets.
-- Pushes to `master` and pull requests to `master` run `.github/workflows/ci.yml` (build, both test suites, and packaging validation) without publishing a release.
+- Reproduce builds and packaging using the restore, publish, and packaging steps in `.github/workflows/ci.yml`. Both the portable ZIP and the per-user Inno Setup 7.1.1 installer (`pdfpass-inno.iss`, built with `/DMyAppVersion=<version>` from staged `release-zip\pdfpass-portable\*`) contain the self-contained Windows x64 `PDFPass.exe`, `pdfpassc.exe`, and `NotoSans-OFL.txt` (from `src/PDFPass.Core/Fonts/`); the portable ZIP also includes the three shipped `cmds/*.cmd` scripts. Track all `packages.lock.json` files. After dependency changes, verify locked restore for the solution and both publish targets.
+- Pushes to `master` and pull requests to `master` run `.github/workflows/ci.yml` without publishing a release. CI runs the Core and Presentation suites on Windows, Linux, and macOS, with a separate Windows job for CLI integration, persistence, and packaging validation.
 - Releases are published only by manually dispatching `.github/workflows/release.yml` on `master` (GitHub Actions UI or `gh workflow run release.yml --ref master [-f expected_version=<version>]`). Preserve `AssemblyVersion` for non-release commits; bump `AssemblyVersion` in `src/PDFPass/Properties/AssemblyInfo.cs` (linked by `PDFPass.Cli`, so one bump updates both executables; format `^\d+\.\d+\.\d+(\.\d+)?$` with components `<= 65534`) before dispatching a new release. Let an active release run finish before dispatching another and confirm publication on GitHub before reporting that it shipped.
 - Leave published releases and tags intact. The workflow stages assets in a temporary draft and verifies the tag, assets, and checksums before publishing. Preserve those checks. Refer a pre-existing draft or conflicting tag to the maintainer before retrying. Do not create drafts manually.
 - Preserve the checksum format and the three release assets used by the website, `PDFPass-portable.zip`, `PDFPass-installer.exe`, and `SHA256SUMS.txt`. Preserve the `notify-website` job in `.github/workflows/release.yml` so the `app-release-published` dispatch (`tag` and `sha`) is sent to `pdfpass-web` only when `publish-release` publishes a new release.
