@@ -17,6 +17,7 @@
     <ItemGroup>
         <Compile Include="../PDFPass/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs"/>
         <ProjectReference Include="../PDFPass.Core/PDFPass.Core.csproj"/>
+        <ProjectReference Include="../PDFPass.Infrastructure/PDFPass.Infrastructure.csproj"/>
         <PackageReference Include="CommandLineParser" Version="2.9.1"/>
     </ItemGroup>
 </Project>

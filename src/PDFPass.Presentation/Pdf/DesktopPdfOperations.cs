@@ -2,12 +2,12 @@
 
 namespace PDFPass.Pdf;
 
-internal sealed class DesktopPdfOperations : IPdfOperations
+public sealed class DesktopPdfOperations(PdfUtils pdf) : IPdfOperations
 {
     public bool FileExists(string path) => File.Exists(path);
 
     public bool AreEquivalentPaths(string inputFile, string outputFile) =>
-        PdfUtils.AreEquivalentPaths(inputFile, outputFile);
+        pdf.AreEquivalentPaths(inputFile, outputFile);
 
     public bool IsLocked(string inputFile) => PdfUtils.GetLockStatus(inputFile) != PdfLockStatus.Unlocked;
 
@@ -22,18 +22,18 @@ internal sealed class DesktopPdfOperations : IPdfOperations
     {
         var writerProperties = PdfUtils.CreateLockWriterProperties(userPassword, ownerPassword,
             options.Permissions, options.LockFlags);
-        PdfUtils.WriteLockedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite);
+        pdf.WriteLockedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite);
     }
 
     public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite)
     {
         if (recovery)
         {
-            PdfUtils.WriteRecoveredPdf(inputFile, outputFile, password, overwrite);
+            pdf.WriteRecoveredPdf(inputFile, outputFile, password, overwrite);
         }
         else
         {
-            PdfUtils.WriteUnlockedPdf(inputFile, outputFile, password, overwrite);
+            pdf.WriteUnlockedPdf(inputFile, outputFile, password, overwrite);
         }
     }
 }

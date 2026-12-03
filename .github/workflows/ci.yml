@@ -50,6 +50,8 @@ jobs:
             'src\PDFPass.Cli\packages.lock.json'
             'src\PDFPass.Core\PDFPass.Core.csproj'
             'src\PDFPass.Core\packages.lock.json'
+            'src\PDFPass.Infrastructure\PDFPass.Infrastructure.csproj'
+            'src\PDFPass.Infrastructure\packages.lock.json'
             'src\PDFPass.Presentation\PDFPass.Presentation.csproj'
             'src\PDFPass.Presentation\packages.lock.json'
             'tests\PDFPass.Tests\PDFPass.Tests.csproj'
@@ -104,6 +106,7 @@ jobs:
             src/PDFPass/packages.lock.json
             src/PDFPass.Cli/packages.lock.json
             src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Infrastructure/packages.lock.json
             src/PDFPass.Presentation/packages.lock.json
             tests/PDFPass.Tests/packages.lock.json
             tests/PDFPass.Core.Tests/packages.lock.json
@@ -294,6 +297,7 @@ jobs:
           cache: true
           cache-dependency-path: |
             src/PDFPass.Core/packages.lock.json
+            src/PDFPass.Infrastructure/packages.lock.json
             src/PDFPass.Presentation/packages.lock.json
             tests/PDFPass.Core.Tests/packages.lock.json
             tests/PDFPass.Presentation.Tests/packages.lock.json

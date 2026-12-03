@@ -2,12 +2,13 @@
 
 ## Architecture and portability
 
-- **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and safe output writes in `PdfUtils.cs`. Core has no project references.
+- **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and input validation in `PdfUtils.cs`. It uses `IPdfFileSystem` for path comparison and staged output. Core has no project references.
+- **Infrastructure** (`src/PDFPass.Infrastructure/`, `net10.0`) implements Core's filesystem contract for the CLI and WinForms. It owns filesystem OS detection, Windows path normalization, Windows ACL and EFS handling, Unix file modes, and staged output publication and cleanup.
 - **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopLock.cs` for shared workflow and desktop lock settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, `ISettingsStore`, and `ISecretStore`.
-- **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation and Core. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies Windows adapters. Keep GUI framework dependencies and desktop OS integration here, including controls, native dialogs, clipboard, the Windows shell, Registry, and DPAPI.
-- **CLI** (`src/PDFPass.Cli/`, `net10.0`) references only Core and links the shared `Properties/AssemblyInfo.cs` source for version metadata. Keep command parsing, password input, output, and exit codes in the CLI. Keep CLI operations noninteractive and independent of the desktop runtime.
+- **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation, Core, and Infrastructure. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies its PDF operations and Windows adapters. Keep GUI framework dependencies and desktop OS integration here, including controls, native dialogs, clipboard, the Windows shell, Registry, and DPAPI.
+- **CLI** (`src/PDFPass.Cli/`, `net10.0`) references Core and Infrastructure and links the shared `Properties/AssemblyInfo.cs` source for version metadata. Keep command parsing, password input, output, and exit codes in the CLI. Keep CLI operations noninteractive and independent of the desktop runtime.
 
-Keep Core, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Put GUI framework references and OS-specific integrations in the desktop host. Preserve the existing guarded filesystem code in Core for shared path comparison and safe PDF replacement, including Windows ACLs and EFS and Unix file modes. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
+Keep Core, Infrastructure, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Keep OS detection, native calls, and platform-specific filesystem APIs out of Core. Compose `new PdfUtils(new PdfFileSystem())` at each host boundary. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
 
 Create and load a `SettingsState` for each desktop host. Pass it explicitly to `MainPresenter`, the preferences UI, and `PdfFileProcessor` when using the synchronous processor. Keep the preference names, defaults, and persisted numeric values of `LockAlgorithm` compatible with existing JSON settings and Registry migration.
 
@@ -47,7 +48,7 @@ Use the exact SDK pinned in `global.json` and run commands from the repository r
 
 ### Portable checks
 
-Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core covers PDF operations, password generation, and safe output writes, including Unix file modes on Linux and macOS. Presentation uses fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
+Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core tests cover PDF operations, password generation, and Infrastructure's production staging adapter, including Unix file modes on Linux and macOS. Presentation tests use fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
 
 ```text
 dotnet restore tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj --locked-mode
