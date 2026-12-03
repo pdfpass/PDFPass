@@ -36,7 +36,7 @@ namespace PDFPass.Preferences
             ForeColor = foreground;
 
             var legendFont = FrmMain.CreateLegendFont();
-            foreach (var group in new[] { groupBox1, groupBox2 })
+            foreach (var group in new[] { groupBox1, groupBox2, grpPermissions })
             {
                 group.BackColor = ColorTranslator.FromHtml("#e8e6e1");
                 group.ForeColor = brassText;
@@ -105,7 +105,6 @@ namespace PDFPass.Preferences
 
             // Update labels
             label1.Text = Strings.Copyright;
-            label2.Text = Strings.PermissionsForOutputFile;
             label3.Text = Strings.Algorithm;
             var permissionsWarning = Strings.PermissionsIgnoredWarning;
             var learnMore = Strings.LearnMore;
@@ -126,6 +125,7 @@ namespace PDFPass.Preferences
             // Update group boxes
             groupBox1.Text = Strings.AfterSuccessfulEncryption.ToUpper();
             groupBox2.Text = Strings.EncryptionOptions.ToUpper();
+            grpPermissions.Text = Strings.Permissions.ToUpper();
 
             // Update checkboxes
             chkOpen.Text = Strings.OpenOutputFile;

@@ -358,8 +358,8 @@
     <data name="AllowContentCopy" xml:space="preserve">
         <value>Salli sisällön kopiointi</value>
     </data>
-    <data name="PermissionsForOutputFile" xml:space="preserve">
-        <value>Kohdetiedoston käyttöoikeudet</value>
+    <data name="Permissions" xml:space="preserve">
+        <value>Käyttöoikeudet</value>
     </data>
     <data name="AllowPrintingHighRes" xml:space="preserve">
         <value>Salli tulostus (suuri tarkkuus)</value>

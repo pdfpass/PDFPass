@@ -46,6 +46,7 @@ namespace PDFPass.Preferences
 	        chkRun = new System.Windows.Forms.CheckBox();
 	        label5 = new System.Windows.Forms.Label();
 	        groupBox2 = new System.Windows.Forms.GroupBox();
+	        grpPermissions = new System.Windows.Forms.GroupBox();
 	        chkAlwaysDefaultOwnerPassword = new System.Windows.Forms.CheckBox();
 	        txtOwnerPassword = new PasswordTextBox();
 	        label4 = new System.Windows.Forms.LinkLabel();
@@ -56,7 +57,6 @@ namespace PDFPass.Preferences
 	        chkNotations = new System.Windows.Forms.CheckBox();
 	        chkModifying = new System.Windows.Forms.CheckBox();
 	        chkCopying = new System.Windows.Forms.CheckBox();
-	        label2 = new System.Windows.Forms.Label();
 	        chkPrinting = new System.Windows.Forms.CheckBox();
 	        chkEncryptMetadata = new System.Windows.Forms.CheckBox();
 	        cboEncryptionType = new System.Windows.Forms.ComboBox();
@@ -66,6 +66,7 @@ namespace PDFPass.Preferences
 	        linkDonate = new System.Windows.Forms.LinkLabel();
 	        groupBox1.SuspendLayout();
 	        groupBox2.SuspendLayout();
+	        grpPermissions.SuspendLayout();
 	        SuspendLayout();
 	        // 
 	        // label1
@@ -127,7 +128,7 @@ namespace PDFPass.Preferences
 	        groupBox1.Name = "groupBox1";
 	        groupBox1.Padding = new System.Windows.Forms.Padding(2);
 	        groupBox1.Size = new System.Drawing.Size(457, 170);
-	        groupBox1.TabIndex = 15;
+	        groupBox1.TabIndex = 17;
 	        groupBox1.TabStop = false;
 	        groupBox1.Text = " Po úspešnom zašifrovaní ";
 	        // 
@@ -141,7 +142,7 @@ namespace PDFPass.Preferences
 	        label6.Name = "label6";
 	        label6.Size = new System.Drawing.Size(408, 24);
 	        label6.TabIndex = 27;
-	        label6.Text = "(Cesta výstupneho súboru je pridaná ako posledný parameter)";
+	        label6.Text = "(Cesta výstupného súboru je pridaná ako posledný parameter)";
 	        label6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 	        // 
 	        // txtArguments
@@ -253,16 +254,6 @@ namespace PDFPass.Preferences
 	        // 
 	        groupBox2.Controls.Add(chkAlwaysDefaultOwnerPassword);
 	        groupBox2.Controls.Add(txtOwnerPassword);
-	        groupBox2.Controls.Add(label4);
-	        groupBox2.Controls.Add(chkDegradedPrinting);
-	        groupBox2.Controls.Add(chkAssembly);
-	        groupBox2.Controls.Add(chkScreenreaders);
-	        groupBox2.Controls.Add(chkForms);
-	        groupBox2.Controls.Add(chkNotations);
-	        groupBox2.Controls.Add(chkModifying);
-	        groupBox2.Controls.Add(chkCopying);
-	        groupBox2.Controls.Add(label2);
-	        groupBox2.Controls.Add(chkPrinting);
 	        groupBox2.Controls.Add(chkEncryptMetadata);
 	        groupBox2.Controls.Add(cboEncryptionType);
 	        groupBox2.Controls.Add(chkPasswordConfirmation);
@@ -273,43 +264,64 @@ namespace PDFPass.Preferences
 	        groupBox2.Margin = new System.Windows.Forms.Padding(2);
 	        groupBox2.Name = "groupBox2";
 	        groupBox2.Padding = new System.Windows.Forms.Padding(2);
-	        groupBox2.Size = new System.Drawing.Size(457, 301);
-	        groupBox2.TabIndex = 16;
+	        groupBox2.Size = new System.Drawing.Size(457, 140);
+	        groupBox2.TabIndex = 15;
 	        groupBox2.TabStop = false;
 	        groupBox2.Text = " Možnosti šifrovania ";
+	        //
+	        // grpPermissions
+	        //
+	        grpPermissions.Controls.Add(label4);
+	        grpPermissions.Controls.Add(chkDegradedPrinting);
+	        grpPermissions.Controls.Add(chkAssembly);
+	        grpPermissions.Controls.Add(chkScreenreaders);
+	        grpPermissions.Controls.Add(chkForms);
+	        grpPermissions.Controls.Add(chkNotations);
+	        grpPermissions.Controls.Add(chkModifying);
+	        grpPermissions.Controls.Add(chkCopying);
+	        grpPermissions.Controls.Add(chkPrinting);
+	        grpPermissions.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        grpPermissions.Location = new System.Drawing.Point(13, 161);
+	        grpPermissions.Margin = new System.Windows.Forms.Padding(2);
+	        grpPermissions.Name = "grpPermissions";
+	        grpPermissions.Padding = new System.Windows.Forms.Padding(2);
+	        grpPermissions.Size = new System.Drawing.Size(457, 151);
+	        grpPermissions.TabIndex = 16;
+	        grpPermissions.TabStop = false;
+	        grpPermissions.Text = "Oprávnenia";
 	        // 
 	        // chkAlwaysDefaultOwnerPassword
 	        // 
 	        chkAlwaysDefaultOwnerPassword.AutoSize = true;
 	        chkAlwaysDefaultOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        chkAlwaysDefaultOwnerPassword.Location = new System.Drawing.Point(117, 270);
+	        chkAlwaysDefaultOwnerPassword.Location = new System.Drawing.Point(117, 115);
 	        chkAlwaysDefaultOwnerPassword.Name = "chkAlwaysDefaultOwnerPassword";
 	        chkAlwaysDefaultOwnerPassword.Size = new System.Drawing.Size(139, 19);
-	        chkAlwaysDefaultOwnerPassword.TabIndex = 29;
+	        chkAlwaysDefaultOwnerPassword.TabIndex = 4;
 	        chkAlwaysDefaultOwnerPassword.Text = "Nastaviť automaticky";
 	        chkAlwaysDefaultOwnerPassword.UseVisualStyleBackColor = true;
 	        // 
 	        // txtOwnerPassword
 	        // 
 	        txtOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        txtOwnerPassword.Location = new System.Drawing.Point(128, 242);
+	        txtOwnerPassword.Location = new System.Drawing.Point(128, 87);
 	        txtOwnerPassword.Margin = new System.Windows.Forms.Padding(2);
 	        txtOwnerPassword.MaxLength = 32;
 	        txtOwnerPassword.Name = "txtOwnerPassword";
 	        txtOwnerPassword.PlaceholderText = "(trvalé heslo vlastníka)";
 	        txtOwnerPassword.Size = new System.Drawing.Size(319, 23);
-	        txtOwnerPassword.TabIndex = 28;
+	        txtOwnerPassword.TabIndex = 3;
 	        // 
 	        // label4
 	        // 
 	        label4.Anchor = System.Windows.Forms.AnchorStyles.None;
 	        label4.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        label4.ForeColor = System.Drawing.Color.FromArgb(((int)((byte)255)), ((int)((byte)128)), ((int)((byte)0)));
-	        label4.Location = new System.Drawing.Point(15, 170);
+	        label4.Location = new System.Drawing.Point(15, 125);
 	        label4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
 	        label4.Name = "label4";
 	        label4.Size = new System.Drawing.Size(430, 15);
-	        label4.TabIndex = 26;
+	        label4.TabIndex = 8;
 	        label4.TabStop = true;
 	        label4.Text = "Dodržiavanie oprávnení PDF nie je zaručené.";
 	        label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -319,11 +331,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkDegradedPrinting.AutoSize = true;
 	        chkDegradedPrinting.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkDegradedPrinting.Location = new System.Drawing.Point(235, 73);
+	        chkDegradedPrinting.Location = new System.Drawing.Point(235, 28);
 	        chkDegradedPrinting.Margin = new System.Windows.Forms.Padding(2);
 	        chkDegradedPrinting.Name = "chkDegradedPrinting";
 	        chkDegradedPrinting.Size = new System.Drawing.Size(176, 19);
-	        chkDegradedPrinting.TabIndex = 25;
+	        chkDegradedPrinting.TabIndex = 1;
 	        chkDegradedPrinting.Text = "Povoliť tlač (nízke rozlíšenie)";
 	        chkDegradedPrinting.UseVisualStyleBackColor = true;
 	        // 
@@ -331,11 +343,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkAssembly.AutoSize = true;
 	        chkAssembly.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkAssembly.Location = new System.Drawing.Point(12, 149);
+	        chkAssembly.Location = new System.Drawing.Point(12, 104);
 	        chkAssembly.Margin = new System.Windows.Forms.Padding(2);
 	        chkAssembly.Name = "chkAssembly";
 	        chkAssembly.Size = new System.Drawing.Size(177, 19);
-	        chkAssembly.TabIndex = 24;
+	        chkAssembly.TabIndex = 6;
 	        chkAssembly.Text = "Povoliť usporiadanie stránok";
 	        chkAssembly.UseVisualStyleBackColor = true;
 	        // 
@@ -343,11 +355,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkScreenreaders.AutoSize = true;
 	        chkScreenreaders.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkScreenreaders.Location = new System.Drawing.Point(235, 149);
+	        chkScreenreaders.Location = new System.Drawing.Point(235, 104);
 	        chkScreenreaders.Margin = new System.Windows.Forms.Padding(2);
 	        chkScreenreaders.Name = "chkScreenreaders";
 	        chkScreenreaders.Size = new System.Drawing.Size(188, 19);
-	        chkScreenreaders.TabIndex = 23;
+	        chkScreenreaders.TabIndex = 7;
 	        chkScreenreaders.Text = "Povoliť asistenčné technológie";
 	        chkScreenreaders.UseVisualStyleBackColor = true;
 	        // 
@@ -355,11 +367,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkForms.AutoSize = true;
 	        chkForms.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkForms.Location = new System.Drawing.Point(235, 123);
+	        chkForms.Location = new System.Drawing.Point(235, 78);
 	        chkForms.Margin = new System.Windows.Forms.Padding(2);
 	        chkForms.Name = "chkForms";
 	        chkForms.Size = new System.Drawing.Size(153, 19);
-	        chkForms.TabIndex = 22;
+	        chkForms.TabIndex = 5;
 	        chkForms.Text = "Povoliť vyplniť formulár";
 	        chkForms.UseVisualStyleBackColor = true;
 	        // 
@@ -367,11 +379,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkNotations.AutoSize = true;
 	        chkNotations.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkNotations.Location = new System.Drawing.Point(235, 98);
+	        chkNotations.Location = new System.Drawing.Point(235, 53);
 	        chkNotations.Margin = new System.Windows.Forms.Padding(2);
 	        chkNotations.Name = "chkNotations";
 	        chkNotations.Size = new System.Drawing.Size(155, 19);
-	        chkNotations.TabIndex = 21;
+	        chkNotations.TabIndex = 3;
 	        chkNotations.Text = "Povoliť pridanie anotácií";
 	        chkNotations.UseVisualStyleBackColor = true;
 	        // 
@@ -379,11 +391,11 @@ namespace PDFPass.Preferences
 	        // 
 	        chkModifying.AutoSize = true;
 	        chkModifying.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkModifying.Location = new System.Drawing.Point(12, 98);
+	        chkModifying.Location = new System.Drawing.Point(12, 53);
 	        chkModifying.Margin = new System.Windows.Forms.Padding(2);
 	        chkModifying.Name = "chkModifying";
 	        chkModifying.Size = new System.Drawing.Size(168, 19);
-	        chkModifying.TabIndex = 20;
+	        chkModifying.TabIndex = 2;
 	        chkModifying.Text = "Povoliť úpravy dokumentu";
 	        chkModifying.UseVisualStyleBackColor = true;
 	        // 
@@ -391,34 +403,23 @@ namespace PDFPass.Preferences
 	        // 
 	        chkCopying.AutoSize = true;
 	        chkCopying.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkCopying.Location = new System.Drawing.Point(12, 123);
+	        chkCopying.Location = new System.Drawing.Point(12, 78);
 	        chkCopying.Margin = new System.Windows.Forms.Padding(2);
 	        chkCopying.Name = "chkCopying";
 	        chkCopying.Size = new System.Drawing.Size(171, 19);
-	        chkCopying.TabIndex = 19;
+	        chkCopying.TabIndex = 4;
 	        chkCopying.Text = "Povoliť kopírovanie obsahu";
 	        chkCopying.UseVisualStyleBackColor = true;
-	        // 
-	        // label2
-	        // 
-	        label2.AutoSize = true;
-	        label2.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        label2.Location = new System.Drawing.Point(6, 53);
-	        label2.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
-	        label2.Name = "label2";
-	        label2.Size = new System.Drawing.Size(180, 15);
-	        label2.TabIndex = 18;
-	        label2.Text = "Oprávnenia pre výstupný súbor";
 	        // 
 	        // chkPrinting
 	        // 
 	        chkPrinting.AutoSize = true;
 	        chkPrinting.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkPrinting.Location = new System.Drawing.Point(12, 73);
+	        chkPrinting.Location = new System.Drawing.Point(12, 28);
 	        chkPrinting.Margin = new System.Windows.Forms.Padding(2);
 	        chkPrinting.Name = "chkPrinting";
 	        chkPrinting.Size = new System.Drawing.Size(185, 19);
-	        chkPrinting.TabIndex = 17;
+	        chkPrinting.TabIndex = 0;
 	        chkPrinting.Text = "Povoliť tlač (vysoké rozlíšenie)";
 	        chkPrinting.UseVisualStyleBackColor = true;
 	        // 
@@ -430,8 +431,8 @@ namespace PDFPass.Preferences
 	        chkEncryptMetadata.Margin = new System.Windows.Forms.Padding(2);
 	        chkEncryptMetadata.Name = "chkEncryptMetadata";
 	        chkEncryptMetadata.Size = new System.Drawing.Size(132, 19);
-	        chkEncryptMetadata.TabIndex = 16;
-	        chkEncryptMetadata.Text = "Zašifrovať metadata";
+	        chkEncryptMetadata.TabIndex = 1;
+	        chkEncryptMetadata.Text = "Zašifrovať metadáta";
 	        chkEncryptMetadata.UseVisualStyleBackColor = true;
 	        // 
 	        // cboEncryptionType
@@ -440,11 +441,11 @@ namespace PDFPass.Preferences
 	        cboEncryptionType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
 	        cboEncryptionType.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
 	        cboEncryptionType.FormattingEnabled = true;
-	        cboEncryptionType.Location = new System.Drawing.Point(127, 206);
+	        cboEncryptionType.Location = new System.Drawing.Point(127, 55);
 	        cboEncryptionType.Margin = new System.Windows.Forms.Padding(2);
 	        cboEncryptionType.Name = "cboEncryptionType";
 	        cboEncryptionType.Size = new System.Drawing.Size(320, 23);
-	        cboEncryptionType.TabIndex = 14;
+	        cboEncryptionType.TabIndex = 2;
 	        // 
 	        // chkPasswordConfirmation
 	        // 
@@ -454,7 +455,7 @@ namespace PDFPass.Preferences
 	        chkPasswordConfirmation.Margin = new System.Windows.Forms.Padding(2);
 	        chkPasswordConfirmation.Name = "chkPasswordConfirmation";
 	        chkPasswordConfirmation.Size = new System.Drawing.Size(100, 19);
-	        chkPasswordConfirmation.TabIndex = 13;
+	        chkPasswordConfirmation.TabIndex = 0;
 	        chkPasswordConfirmation.Text = "Potvrdiť heslo";
 	        chkPasswordConfirmation.UseVisualStyleBackColor = true;
 	        // 
@@ -463,7 +464,7 @@ namespace PDFPass.Preferences
 	        lblOwnerPassword.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
 	        lblOwnerPassword.Font = new System.Drawing.Font("Segoe UI", 9F);
 	        lblOwnerPassword.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-	        lblOwnerPassword.Location = new System.Drawing.Point(12, 243);
+	        lblOwnerPassword.Location = new System.Drawing.Point(12, 88);
 	        lblOwnerPassword.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        lblOwnerPassword.Name = "lblOwnerPassword";
 	        lblOwnerPassword.Size = new System.Drawing.Size(115, 20);
@@ -476,7 +477,7 @@ namespace PDFPass.Preferences
 	        label3.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
 	        label3.Font = new System.Drawing.Font("Segoe UI", 9F);
 	        label3.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-	        label3.Location = new System.Drawing.Point(15, 209);
+	        label3.Location = new System.Drawing.Point(15, 58);
 	        label3.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        label3.Name = "label3";
 	        label3.Size = new System.Drawing.Size(113, 15);
@@ -493,7 +494,7 @@ namespace PDFPass.Preferences
 	        linkDonate.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
 	        linkDonate.Name = "linkDonate";
 	        linkDonate.Size = new System.Drawing.Size(457, 19);
-	        linkDonate.TabIndex = 17;
+	        linkDonate.TabIndex = 18;
 	        linkDonate.TabStop = true;
 	        linkDonate.Text = "Autora môžete dobrovoľne podporiť malou sumou! 💳";
 	        linkDonate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -509,6 +510,7 @@ namespace PDFPass.Preferences
 	        ClientSize = new System.Drawing.Size(576, 568);
 	        Controls.Add(linkDonate);
 	        Controls.Add(groupBox2);
+	        Controls.Add(grpPermissions);
 	        Controls.Add(groupBox1);
 	        Controls.Add(btnCancel);
 	        Controls.Add(btnOK);
@@ -524,6 +526,8 @@ namespace PDFPass.Preferences
 	        groupBox1.PerformLayout();
 	        groupBox2.ResumeLayout(false);
 	        groupBox2.PerformLayout();
+	        grpPermissions.ResumeLayout(false);
+	        grpPermissions.PerformLayout();
 	        ResumeLayout(false);
         }
 
@@ -540,6 +544,7 @@ namespace PDFPass.Preferences
 		private System.Windows.Forms.TextBox txtRun;
 		private System.Windows.Forms.CheckBox chkRun;
 		private System.Windows.Forms.GroupBox groupBox2;
+		private System.Windows.Forms.GroupBox grpPermissions;
 		private System.Windows.Forms.CheckBox chkPrinting;
 		private System.Windows.Forms.CheckBox chkEncryptMetadata;
 		private System.Windows.Forms.Label label3;
@@ -553,7 +558,6 @@ namespace PDFPass.Preferences
 		private System.Windows.Forms.CheckBox chkNotations;
 		private System.Windows.Forms.CheckBox chkModifying;
 		private System.Windows.Forms.CheckBox chkCopying;
-		private System.Windows.Forms.Label label2;
         private System.Windows.Forms.LinkLabel label4;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.TextBox txtArguments;

@@ -319,7 +319,7 @@ namespace PDFPass.Main
 	        btnPasswordGenerate.Name = "btnPasswordGenerate";
 	        btnPasswordGenerate.Size = new System.Drawing.Size(117, 32);
 	        btnPasswordGenerate.TabIndex = 10;
-	        btnPasswordGenerate.Text = "Generuj";
+	        btnPasswordGenerate.Text = "Generovať";
 	        btnPasswordGenerate.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
 	        btnPasswordGenerate.UseVisualStyleBackColor = true;
 	        btnPasswordGenerate.Click += btnPasswordGenerate_Click;
@@ -346,7 +346,7 @@ namespace PDFPass.Main
 	        lblPasswordLength.Name = "lblPasswordLength";
 	        lblPasswordLength.Size = new System.Drawing.Size(350, 15);
 	        lblPasswordLength.TabIndex = 14;
-	        lblPasswordLength.Text = "Heslá dlhšie ako 32 znakov budú skratené podľa špecifikácie PDF.";
+	        lblPasswordLength.Text = "Heslá dlhšie ako 32 znakov budú skrátené podľa špecifikácie PDF.";
 	        lblPasswordLength.Visible = false;
 	        // 
 	        // btnPaste
@@ -439,7 +439,7 @@ namespace PDFPass.Main
 	        btnDecrypt.Name = "btnDecrypt";
 	        btnDecrypt.Size = new System.Drawing.Size(130, 37);
 	        btnDecrypt.TabIndex = 17;
-	        btnDecrypt.Text = "Odomkni";
+	        btnDecrypt.Text = "Odomknúť";
 	        btnDecrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
 	        btnDecrypt.UseVisualStyleBackColor = true;
 	        btnDecrypt.Click += BtnDecryptClick;
@@ -453,7 +453,7 @@ namespace PDFPass.Main
 	        btnEncrypt.Name = "btnEncrypt";
 	        btnEncrypt.Size = new System.Drawing.Size(130, 37);
 	        btnEncrypt.TabIndex = 14;
-	        btnEncrypt.Text = "Uzamkni";
+	        btnEncrypt.Text = "Uzamknúť";
 	        btnEncrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
 	        btnEncrypt.UseVisualStyleBackColor = true;
 	        btnEncrypt.Click += BtnEncryptClick;

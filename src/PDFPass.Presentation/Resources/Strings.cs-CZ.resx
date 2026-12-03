@@ -358,8 +358,8 @@
     <data name="AllowContentCopy" xml:space="preserve">
     <value>Povolit kopírování obsahu</value>
   </data>
-    <data name="PermissionsForOutputFile" xml:space="preserve">
-    <value>Oprávnění pro výstupní soubor</value>
+    <data name="Permissions" xml:space="preserve">
+    <value>Oprávnění</value>
   </data>
     <data name="AllowPrintingHighRes" xml:space="preserve">
     <value>Povolit tisk (vysoké rozlišení)</value>

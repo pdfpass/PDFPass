@@ -96,7 +96,7 @@
     <value>Skopírované do schránky.</value>
   </data>
     <data name="UserPassword" xml:space="preserve">
-    <value>Používateľské heslo</value>
+    <value>Heslo používateľa</value>
   </data>
     <data name="DefaultPassword" xml:space="preserve">
     <value>Predvolené</value>
@@ -105,19 +105,19 @@
     <value>Vymazať</value>
   </data>
     <data name="Generate" xml:space="preserve">
-    <value>Generuj</value>
+    <value>Generovať</value>
   </data>
     <data name="EnterPassword" xml:space="preserve">
     <value>(zadať heslo)</value>
   </data>
     <data name="EnterUserPassword" xml:space="preserve">
-    <value>(zadať používateľské heslo)</value>
+    <value>(zadať heslo používateľa)</value>
   </data>
     <data name="EnterOwnerPassword" xml:space="preserve">
     <value>(zadať heslo vlastníka)</value>
   </data>
     <data name="PasswordLengthWarning" xml:space="preserve">
-    <value>Heslá dlhšie ako 32 znakov budú skratené podľa špecifikácie PDF.</value>
+    <value>Heslá dlhšie ako 32 znakov budú skrátené podľa špecifikácie PDF.</value>
   </data>
     <data name="Paste" xml:space="preserve">
     <value>Prilepiť</value>
@@ -126,10 +126,10 @@
     <value>Kopírovať</value>
   </data>
     <data name="Decrypt" xml:space="preserve">
-    <value>Odomkni</value>
+    <value>Odomknúť</value>
   </data>
     <data name="Encrypt" xml:space="preserve">
-    <value>Uzamkni</value>
+    <value>Uzamknúť</value>
   </data>
     <data name="Close" xml:space="preserve">
     <value>Zatvoriť</value>
@@ -195,7 +195,7 @@
     <value>Chyba</value>
   </data>
     <data name="SourceAndDestinationSame" xml:space="preserve">
-    <value>Zdrojový a výstupný súbor nemožu byt rovnaké alebo prázdne.</value>
+    <value>Zdrojový a výstupný súbor nemôžu byť rovnaké alebo prázdne.</value>
   </data>
     <data name="SourceDestinationError" xml:space="preserve">
     <value>Chybný zdroj/výstup</value>
@@ -204,7 +204,7 @@
     <value>Zdrojový súbor neexistuje.</value>
   </data>
     <data name="ConfirmOverwriteFile" xml:space="preserve">
-    <value>Výstupny súbor už existuje. Želate si prepísať súbor?</value>
+    <value>Výstupný súbor už existuje. Želáte si prepísať súbor?</value>
   </data>
     <data name="OverwriteFile" xml:space="preserve">
     <value>Prepísať súbor?</value>
@@ -213,22 +213,22 @@
     <value>Nebolo zadané žiadne heslo! (potrebné minimálne 1)</value>
   </data>
     <data name="NoReadingPasswordWarning" xml:space="preserve">
-    <value>Nebolo zadané heslo pre uzamknutie čitania! Pokračovať?</value>
+    <value>Heslo používateľa nebolo zadané. Pokračovať?</value>
   </data>
     <data name="MatchingPasswordsWarning" xml:space="preserve">
-    <value>Používateľské heslo a heslo vlastníka sú rovnaké. Každý, kto pozná toto heslo, môže otvoriť PDF s plnými oprávneniami. Napriek tomu zašifrovať?</value>
+    <value>Heslo používateľa a heslo vlastníka sú rovnaké. Každý, kto pozná toto heslo, môže otvoriť PDF s plnými oprávneniami. Napriek tomu zašifrovať?</value>
   </data>
     <data name="Warning" xml:space="preserve">
     <value>Upozornenie</value>
   </data>
     <data name="ConfirmReadingPassword" xml:space="preserve">
-    <value>Znova zadajte používateľské heslo.</value>
+    <value>Znova zadajte heslo používateľa.</value>
   </data>
     <data name="ConfirmReadingPasswordTitle" xml:space="preserve">
-    <value>Potvrdenie používateľského hesla</value>
+    <value>Potvrdenie hesla používateľa</value>
   </data>
     <data name="PasswordsMismatch" xml:space="preserve">
-    <value>Hesla sa nezhodujú. Zopakujte.</value>
+    <value>Heslá sa nezhodujú. Zopakujte.</value>
   </data>
     <data name="OwnerPasswordSetConfirm" xml:space="preserve">
     <value>Znova zadajte heslo vlastníka.</value>
@@ -243,7 +243,7 @@
     <value>Neznáma chyba počas spracovania súboru: </value>
   </data>
     <data name="IncorrectPassword" xml:space="preserve">
-    <value>Nesprávné heslo. Skúste opäť.</value>
+    <value>Nesprávne heslo. Skúste opäť.</value>
   </data>
     <data name="OwnerPasswordRequired" xml:space="preserve">
     <value>PDF je chránené aj heslom vlastníka. Potrebné zadať toto heslo.</value>
@@ -290,7 +290,7 @@
       <value>Po úspešnom zašifrovaní </value>
     </data>
     <data name="OutputFilePathAdded" xml:space="preserve">
-    <value>(Cesta výstupneho súboru je pridaná ako posledný parameter)</value>
+    <value>(Cesta výstupného súboru je pridaná ako posledný parameter)</value>
   </data>
     <data name="Parameters" xml:space="preserve">
     <value>Parametre:</value>
@@ -358,14 +358,14 @@
     <data name="AllowContentCopy" xml:space="preserve">
     <value>Povoliť kopírovanie obsahu</value>
   </data>
-    <data name="PermissionsForOutputFile" xml:space="preserve">
-    <value>Oprávnenia pre výstupný súbor</value>
+    <data name="Permissions" xml:space="preserve">
+    <value>Oprávnenia</value>
   </data>
     <data name="AllowPrintingHighRes" xml:space="preserve">
     <value>Povoliť tlač (vysoké rozlíšenie)</value>
   </data>
     <data name="EncryptMetadata" xml:space="preserve">
-    <value>Zašifrovať metadata</value>
+    <value>Zašifrovať metadáta</value>
   </data>
     <data name="Algorithm" xml:space="preserve">
     <value>Algoritmus:</value>
@@ -408,7 +408,7 @@
     <value>Uveďte výstupný zašifrovaný súbor</value>
   </data>
     <data name="RunImmediatelyOption" xml:space="preserve">
-    <value>Spustiť šifrovanie okamžite po štarte (nevyžaduje stlačenie tlačidla Uzamkni)</value>
+    <value>Spustiť šifrovanie okamžite po štarte (nevyžaduje stlačenie tlačidla Uzamknúť)</value>
   </data>
     <data name="CommandLineError" xml:space="preserve">
     <value>Chybné parametre príkazového riadku: </value>
@@ -437,7 +437,7 @@
     <value>Štandardný</value>
   </data>
   <data name="RecoveryMode" xml:space="preserve">
-    <value>Obnova</value>
+    <value>Obnovenie</value>
   </data>
   <data name="StandardModeDescription" xml:space="preserve">
     <value>Vyžaduje oprávnenie vlastníka.</value>

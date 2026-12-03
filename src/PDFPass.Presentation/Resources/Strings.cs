@@ -149,8 +149,7 @@ namespace PDFPass.Resources
 
         public static string AllowContentCopy => LocalizationManager.GetString(nameof(AllowContentCopy));
 
-        public static string PermissionsForOutputFile =>
-            LocalizationManager.GetString(nameof(PermissionsForOutputFile));
+        public static string Permissions => LocalizationManager.GetString(nameof(Permissions));
 
         public static string AllowPrintingHighRes => LocalizationManager.GetString(nameof(AllowPrintingHighRes));
         public static string EncryptMetadata => LocalizationManager.GetString(nameof(EncryptMetadata));

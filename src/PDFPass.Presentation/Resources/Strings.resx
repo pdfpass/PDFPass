@@ -358,8 +358,8 @@
     <data name="AllowContentCopy" xml:space="preserve">
     <value>Allow content copying</value>
   </data>
-    <data name="PermissionsForOutputFile" xml:space="preserve">
-    <value>Permissions for Output File</value>
+    <data name="Permissions" xml:space="preserve">
+    <value>Permissions</value>
   </data>
     <data name="AllowPrintingHighRes" xml:space="preserve">
     <value>Allow printing (high resolution)</value>
