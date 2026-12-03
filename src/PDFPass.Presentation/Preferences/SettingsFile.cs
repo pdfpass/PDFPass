@@ -38,7 +38,7 @@ internal static class SettingsFile
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, path, overwrite: true);
+            MoveIntoPlace(temporaryPath, path);
             ownsTemporaryFile = false;
         }
         finally
@@ -53,6 +53,29 @@ internal static class SettingsFile
                 {
                     // Preserve the original write or replacement failure.
                 }
+            }
+        }
+    }
+
+    private static void MoveIntoPlace(string temporaryPath, string path)
+    {
+        const int accessDenied = unchecked((int)0x80070005);
+        const int sharingViolation = unchecked((int)0x80070020);
+
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                File.Move(temporaryPath, path, overwrite: true);
+                return;
+            }
+            catch (Exception exception) when (OperatingSystem.IsWindows() &&
+                exception.HResult is accessDenied or sharingViolation &&
+                elapsed.Elapsed < TimeSpan.FromSeconds(2))
+            {
+                // Windows can deny replacement while a reader still has the destination open.
+                Thread.Sleep(20);
             }
         }
     }
