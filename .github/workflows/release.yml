@@ -3,11 +3,14 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      expected_version:
-        description: "Optional AssemblyVersion guard (leave blank to use AssemblyInfo.cs)"
-        required: false
-        default: ""
-        type: string
+      minor:
+        description: "Middle number (0–99). The UTC year is added automatically."
+        required: true
+        type: number
+      patch:
+        description: "Last number (0–99). Enter 0 if needed."
+        required: true
+        type: number
 
 permissions: {}
 
@@ -19,38 +22,51 @@ jobs:
   verify-ref:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Verify release branch and optional version input
-        env:
-          EXPECTED_VERSION: ${{ inputs.expected_version }}
+      - name: Verify release branch
+        if: github.ref != 'refs/heads/master'
         run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF}" != "refs/heads/master" ]]; then
-            echo "::error::Releases may only be dispatched from refs/heads/master (got ${GITHUB_REF})."
-            exit 1
-          fi
-          trimmed="${EXPECTED_VERSION#"${EXPECTED_VERSION%%[![:space:]]*}"}"
-          trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
-          if [[ -n "${trimmed}" ]]; then
-            [[ "${trimmed}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || {
-              echo "::error::Malformed expected_version: ${trimmed}"
-              exit 1
+          echo "::error::Releases may only be dispatched from refs/heads/master."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Resolve release version and check GitHub Latest
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MINOR: ${{ github.event.inputs.minor }}
+          RELEASE_PATCH: ${{ github.event.inputs.patch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($field in @('minor', 'patch')) {
+            $value = [Environment]::GetEnvironmentVariable("RELEASE_$($field.ToUpperInvariant())")
+            if ($value -cnotmatch '\A[0-9]{1,2}\z') {
+              throw "Enter one or two digits (0–99) in the $field field."
             }
-            IFS='.' read -r -a parts <<< "${trimmed}"
-            for part in "${parts[@]}"; do
-              if (( 10#${part} > 65534 )); then
-                echo "::error::expected_version component out of range: ${part}"
-                exit 1
-              fi
-            done
-          fi
+          }
+          # Use the original run creation date so a retry across New Year keeps the same version.
+          $runUrl = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $run = Invoke-RestMethod -Uri $runUrl -Authentication Bearer -Token (ConvertTo-SecureString $env:GH_TOKEN -AsPlainText)
+          if (!$run.created_at) { throw 'GitHub did not return the workflow run creation date.' }
+          $year = ([datetimeoffset]$run.created_at).UtcDateTime.Year
+          $version = "$year.$([int]$env:RELEASE_MINOR).$([int]$env:RELEASE_PATCH)"
+          ./.github/scripts/Assert-ReleaseVersion.ps1 $version
+          "version=$version" >> $env:GITHUB_OUTPUT
 
   build:
     needs: verify-ref
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      release_version: ${{ needs.verify-ref.outputs.version }}
 
   publish-release:
     needs: [verify-ref, build]
@@ -62,6 +78,9 @@ jobs:
       # 'true' only when this run published a new release; drives notify-website.
       published: ${{ steps.publish.outputs.published }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Download this run's release assets
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -73,7 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.build.outputs.version }}
-          EXPECTED_VERSION: ${{ inputs.expected_version }}
+          REQUESTED_VERSION: ${{ needs.verify-ref.outputs.version }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
           Set-StrictMode -Version Latest
@@ -115,8 +134,8 @@ jobs:
             $number = 0
             if (![int]::TryParse($component, [ref]$number) -or $number -gt 65534) { throw 'Invalid release version component.' }
           }
-          if (![string]::IsNullOrWhiteSpace($env:EXPECTED_VERSION) -and $version -cne $env:EXPECTED_VERSION.Trim()) {
-            throw "AssemblyVersion $version does not match expected_version $($env:EXPECTED_VERSION.Trim())."
+          if ($version -cne $env:REQUESTED_VERSION) {
+            throw "Built version $version does not match requested version $env:REQUESTED_VERSION."
           }
           $names = @('PDFPass-portable.zip', 'PDFPass-installer.exe', 'SHA256SUMS.txt')
           $actualFiles = @(Get-ChildItem -LiteralPath 'release-assets' -Force)
@@ -142,6 +161,7 @@ jobs:
           $tagCreated = $false
           $draftAttempted = $false
           try {
+            ./.github/scripts/Assert-ReleaseVersion.ps1 $version
             $releases = @(Get-Items "repos/$repo/releases?per_page=100")
             $existing = @($releases | Where-Object { $_.tag_name -ceq $version })
             if ($existing.Count -gt 1) { throw "Multiple releases found for $version." }
@@ -149,11 +169,7 @@ jobs:
               $release = $existing[0]
               if ($release.draft -isnot [bool] -or [string]::IsNullOrWhiteSpace($release.html_url)) { throw 'Invalid release response.' }
               if ($release.draft) { throw "Existing draft requires maintainer review: $($release.html_url). No changes made." }
-              $message = "Release $version already exists: $($release.html_url). This run's artifacts were not published; the release and tag were left untouched."
-              Write-Host $message
-              $message | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-              'published=false' | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-              exit 0
+              throw "Release $version already exists: $($release.html_url)."
             }
             $target = Get-TagTarget $repo $version
             if ($null -ne $target -and $target -cne $sha) { throw "Tag $version does not resolve to $sha; refusing to move it." }

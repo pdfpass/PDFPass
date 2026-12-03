@@ -6,9 +6,14 @@ on:
   pull_request:
     branches: [ "master" ]
   workflow_call:
+    inputs:
+      release_version:
+        description: "Version selected in the manual Release workflow"
+        required: true
+        type: string
     outputs:
       version:
-        description: "AssemblyVersion extracted from src/PDFPass/Properties/AssemblyInfo.cs"
+        description: "AssemblyVersion used for the packaged build"
         value: ${{ jobs.build.outputs.version }}
 
 permissions: {}
@@ -31,6 +36,8 @@ jobs:
       - name: Validate release inputs
         id: inputs
         shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.release_version }}
         run: |
           $ErrorActionPreference = 'Stop'
           $requiredFiles = @(
@@ -62,17 +69,29 @@ jobs:
               throw "Missing or empty release input: $file"
             }
           }
+          $assemblyInfoPath = 'src\PDFPass\Properties\AssemblyInfo.cs'
+          $assemblyInfo = Get-Content -LiteralPath $assemblyInfoPath -Raw
           $versions = [regex]::Matches(
-            (Get-Content -LiteralPath 'src\PDFPass\Properties\AssemblyInfo.cs' -Raw),
+            $assemblyInfo,
             '(?m)^\s*\[assembly:\s*AssemblyVersion\("([^"]+)"\)\s*\]\s*$')
           if ($versions.Count -ne 1) { throw 'Expected exactly one AssemblyVersion in AssemblyInfo.cs.' }
-          $version = $versions[0].Groups[1].Value
+          $declaredVersion = $versions[0].Groups[1]
+          $version = $declaredVersion.Value
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Malformed AssemblyVersion: $version" }
           foreach ($component in $version.Split('.')) {
             $number = 0
             if (![int]::TryParse($component, [ref]$number) -or $number -gt 65534) {
               throw "AssemblyVersion component out of range: $component"
             }
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $version = $env:REQUESTED_VERSION
+            if ($version -cnotmatch '\A[0-9]{4}\.(?:0|[1-9][0-9]?)\.(?:0|[1-9][0-9]?)\z') {
+              throw 'Manual release requires a validated version from the Release workflow.'
+            }
+            # The desktop app and CLI both compile this file from the runner checkout.
+            $assemblyInfo = $assemblyInfo.Remove($declaredVersion.Index, $declaredVersion.Length).Insert($declaredVersion.Index, $version)
+            Set-Content -LiteralPath $assemblyInfoPath -Value $assemblyInfo -NoNewline -Encoding utf8
           }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append

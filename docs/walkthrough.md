@@ -21,8 +21,8 @@ flowchart LR
   - Runs the full read-only `windows-2025` pipeline: release input validation (all 6 projects/lockfiles), locked `win-x64` single-file restores and Release publishes, managed/apphost version & AMD64 PE checks, `PDFPass.Tests` against the published `pdfpassc.exe`, `PDFPass.Presentation.Tests`, SHA-256-verified Inno Setup 7.1.1 setup, ZIP/installer/checksum packaging & verification, and `release-assets` artifact upload (14-day retention).
   - Never publishes releases or touches tags.
 - **Added [`.github/workflows/release.yml`](../.github/workflows/release.yml) (`Release`):**
-  - Triggers **only** via `workflow_dispatch` with an optional `expected_version` guard input.
-  - Job chain: `verify-ref` (fails fast if not `refs/heads/master` or malformed `expected_version`) -> `build` (calls `./.github/workflows/ci.yml` with `contents: read`) -> `publish-release` (`contents: write`, checks `expected_version` match when supplied, preserves all draft/tag/asset/checksum safety checks) -> `notify-website` (dispatches `app-release-published` to `pdfpass-web` only when `published == 'true'`).
+  - Runs only on manual dispatch from `master` with required `minor` and `patch` inputs.
+  - `verify-ref` assembles the version and checks it against GitHub's Latest release. `build` passes that version to the reusable CI workflow. `publish-release` checks the built version, rechecks GitHub's Latest release, and verifies the draft, tag, assets, and checksums. `notify-website` dispatches `app-release-published` to `pdfpass-web` after a new release is published.
 - **Removed `.github/workflows/dotnet.yml`** and **`.github/workflows/author-automerge.yml`** (and removed the unused `AUTHOR_AUTOMERGE_TOKEN` repository secret).
 - **Updated [`AGENTS.md`](../AGENTS.md):**
   - Replaced PR-driven rules in `## Git and GitHub` with local task branches/worktrees and explicit owner approval before merging/pushing to `master`.
@@ -32,19 +32,19 @@ flowchart LR
 
 ### From GitHub Web UI
 
-1. Bump `AssemblyVersion` in [`src/PDFPass/Properties/AssemblyInfo.cs`](../src/PDFPass/Properties/AssemblyInfo.cs) (format `^\d+\.\d+\.\d+(\.\d+)?$`, each component `<= 65534`) and push to `master`.
-2. Open the **Release** workflow: <https://github.com/pdfpass/PDFPass/actions/workflows/release.yml>.
-3. Click **Run workflow**, keep **Use workflow from** on **`master`**, optionally enter `expected_version`, and click **Run workflow**.
+1. Open the [**Release** workflow](https://github.com/pdfpass/PDFPass/actions/workflows/release.yml).
+2. Select **Run workflow** and keep **Use workflow from** on **`master`**.
+3. Enter the middle and last numbers, each from 0 to 99, and select **Run workflow**. For example, `41` and `0` give `2026.41.0` in 2026.
+
+The workflow uses the UTC year when the run was started. Before building, it rejects versions equal to or below GitHub's Latest release and reports the version to beat. The selected version goes into both apps, the installer, and the release tag. No version commit is needed.
 
 ### From the Command Line
 
 ```powershell
-gh workflow run release.yml --ref master -f expected_version=2026.20.22
+gh workflow run release.yml --ref master -f minor=41 -f patch=0
 ```
 
-(Or omit `-f expected_version=...` to publish the `AssemblyVersion` currently on `master`.)
-
-## Verification Results
+## Verification of the Original Migration
 
 | Check | Result | Details |
 | --- | --- | --- |
