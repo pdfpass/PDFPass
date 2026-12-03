@@ -26,6 +26,7 @@ public sealed class MainPresenterTests : IDisposable
         EncryptionConstants.ALLOW_ASSEMBLY | EncryptionConstants.ALLOW_SCREENREADERS;
 
     private readonly MemorySettingsStore _previousSettings = new();
+    private readonly string _previousOwnerPassword = Settings.owner_password;
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"PDFPass.Tests-{Guid.NewGuid():N}");
 
     public MainPresenterTests()
@@ -33,6 +34,7 @@ public sealed class MainPresenterTests : IDisposable
         Settings.Save(_previousSettings);
         _previousSettings.Write("language", Settings.language);
         Settings.Load(new MemorySettingsStore());
+        Settings.owner_password = string.Empty;
         Directory.CreateDirectory(_directory);
     }
 
@@ -410,8 +412,8 @@ public sealed class MainPresenterTests : IDisposable
         preferences.Write("password_confirm", true);
         preferences.Write("confirmation_dialog_after", true);
         preferences.Write("open_after", true);
-        preferences.WriteOwnerPassword(ownerPassword);
         Settings.Load(preferences);
+        Assert.True(Settings.DefaultState.TryLoadOwnerPassword(new MemorySecretStore(ownerPassword)));
 
         var calls = new List<string>();
         var input = Path.Combine(_directory, "input.pdf");
@@ -685,16 +687,18 @@ public sealed class MainPresenterTests : IDisposable
     public void SettingsState_KeepsPresenterDefaultsAndStoreWritesIndependent()
     {
         var firstStore = new MemorySettingsStore();
-        firstStore.WriteOwnerPassword("first-default");
+        var firstSecrets = new MemorySecretStore("first-default");
         firstStore.Write("open_after", 1);
         firstStore.Write("encryption_type", (int)Settings.EncryptionType.AES_128);
         var first = new SettingsState();
         first.Load(firstStore);
+        Assert.True(first.TryLoadOwnerPassword(firstSecrets));
 
         var secondStore = new MemorySettingsStore();
-        secondStore.WriteOwnerPassword("second-default");
+        var secondSecrets = new MemorySecretStore("second-default");
         var second = new SettingsState();
         second.Load(secondStore);
+        Assert.True(second.TryLoadOwnerPassword(secondSecrets));
 
         var calls = new List<string>();
         var firstView = new MainView(calls);
@@ -711,12 +715,12 @@ public sealed class MainPresenterTests : IDisposable
         Assert.Equal(Settings.EncryptionType.AES_128, first.encryption_type);
         Assert.Equal(Settings.EncryptionType.AES_256, second.encryption_type);
 
-        first.owner_password = "updated-default";
+        Assert.True(first.TrySaveOwnerPassword(firstSecrets, "updated-default"));
         first.Save(firstStore);
         first.SaveLanguage(firstStore, "fi-FI");
 
-        Assert.Equal("updated-default", firstStore.ReadOwnerPassword());
-        Assert.Equal("second-default", secondStore.ReadOwnerPassword());
+        Assert.Equal("updated-default", firstSecrets.ReadOwnerPassword());
+        Assert.Equal("second-default", secondSecrets.ReadOwnerPassword());
         Assert.Equal("missing", firstStore.Read("owner_password", "missing"));
         Assert.Equal("fi-FI", firstStore.Read("language", "sk-SK"));
         Assert.Equal("sk-SK", second.language);
@@ -758,6 +762,7 @@ public sealed class MainPresenterTests : IDisposable
     public void Dispose()
     {
         Settings.Load(_previousSettings);
+        Settings.owner_password = _previousOwnerPassword;
         Directory.Delete(_directory, recursive: true);
     }
 
@@ -897,13 +902,10 @@ public sealed class MainPresenterTests : IDisposable
     private sealed class MemorySettingsStore : ISettingsStore
     {
         private readonly Dictionary<string, object> _values = new();
-        private string _ownerPassword = "";
 
         public object Read(string name, object defaultValue) => _values.GetValueOrDefault(name, defaultValue);
         public void Write(string name, bool value) => _values[name] = value;
         public void Write(string name, int value) => _values[name] = value;
         public void Write(string name, string value) => _values[name] = value;
-        public string ReadOwnerPassword() => _ownerPassword;
-        public void WriteOwnerPassword(string password) => _ownerPassword = password;
     }
 }

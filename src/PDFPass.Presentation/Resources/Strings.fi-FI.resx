@@ -251,6 +251,15 @@
     <data name="Information" xml:space="preserve">
         <value>Ilmoitus</value>
     </data>
+    <data name="PreferencesSaveFailed" xml:space="preserve">
+        <value>PDFPass ei voinut tallentaa asetuksia. Tarkista asetustiedoston käyttöoikeudet ja yritä uudelleen.</value>
+    </data>
+    <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
+        <value>PDFPass ei voinut käyttää omistajan salasanan suojattua tallennustilaa.</value>
+    </data>
+    <data name="SettingsMigrationPending" xml:space="preserve">
+        <value>PDFPass ei voinut viimeistellä asetusten siirtoa. Se yrittää uudelleen seuraavalla käynnistyskerralla.</value>
+    </data>
     <data name="UnknownErrorShort" xml:space="preserve">
         <value>Tapahtui odottamaton virhe.</value>
     </data>

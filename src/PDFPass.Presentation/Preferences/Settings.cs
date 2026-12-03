@@ -162,7 +162,7 @@ public static class Settings
         DefaultState.SaveLanguage(store, languageCode);
     }
 
-    private static void CallNotify()
+    internal static void CallNotify()
     {
         foreach (var changedNotification in Notify)
         {

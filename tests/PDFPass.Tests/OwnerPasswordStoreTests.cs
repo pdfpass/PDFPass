@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 using PDFPass.Preferences;
 using Xunit;
@@ -9,92 +12,127 @@ namespace PDFPass.Tests;
 public sealed class OwnerPasswordStoreTests : IDisposable
 {
     private const string ValueName = "owner_password";
-    private readonly string _keyName = $"Software\\PDFPass.Tests.{Guid.NewGuid():N}";
-    private string RegistryPath => $"HKEY_CURRENT_USER\\{_keyName}";
-
-    [Fact]
-    public void Load_MigratesLegacyPasswordInPlace()
-    {
-        const string password = "  fixture-ž🔑  ";
-        Registry.SetValue(RegistryPath, ValueName, password, RegistryValueKind.String);
-
-        Assert.Equal(password, OwnerPasswordStore.Load(RegistryPath));
-        using var key = Registry.CurrentUser.OpenSubKey(_keyName);
-        Assert.NotNull(key);
-        Assert.Equal(RegistryValueKind.Binary, key.GetValueKind(ValueName));
-        Assert.Equal(password, OwnerPasswordStore.Load(RegistryPath));
-    }
-
-    [Fact]
-    public void Save_ReplacesExistingPasswordWithProtectedValue()
-    {
-        const string password = "fixture-new-密碼";
-        OwnerPasswordStore.Save(RegistryPath, "fixture-previous");
-        OwnerPasswordStore.Save(RegistryPath, password);
-
-        using var key = Registry.CurrentUser.OpenSubKey(_keyName);
-        Assert.NotNull(key);
-        Assert.Equal(RegistryValueKind.Binary, key.GetValueKind(ValueName));
-        Assert.Equal(password, OwnerPasswordStore.Load(RegistryPath));
-    }
+    private readonly string _keyName = $"PDFPass.Tests.{Guid.NewGuid():N}";
+    private readonly string _directory = Directory.CreateTempSubdirectory("pdfpass-windows-settings-").FullName;
+    private string SubKey => $"Software\\{_keyName}";
+    private string RegistryPath => $"HKEY_CURRENT_USER\\{SubKey}";
+    private string SettingsPath => Path.Combine(_directory, "settings.json");
+    private string PasswordPath => Path.Combine(_directory, "owner-password.bin");
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void Load_GeneratesAndProtectsDefaultWhenPasswordIsMissingOrEmpty(bool exists, bool protectedValue)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MigrationPreservesRegistryValuesAndProtectsPasswordInSeparateFile(bool protectedLegacyValue)
     {
-        if (protectedValue)
-            OwnerPasswordStore.Save(RegistryPath, string.Empty);
-        else if (exists)
-            Registry.SetValue(RegistryPath, ValueName, string.Empty, RegistryValueKind.String);
+        const string password = "  fixture-ž🔑  ";
+        var legacyBytes = protectedLegacyValue
+            ? ProtectedData.Protect(Encoding.UTF8.GetBytes(password), null, DataProtectionScope.CurrentUser)
+            : null;
+        Registry.SetValue(RegistryPath, ValueName, (object?)legacyBytes ?? password,
+            protectedLegacyValue ? RegistryValueKind.Binary : RegistryValueKind.String);
+        Registry.SetValue(RegistryPath, "encryption_type", (int)Settings.EncryptionType.AES_128, RegistryValueKind.DWord);
+        Registry.SetValue(RegistryPath, "SHOW_FOLDER_AFTER", 1, RegistryValueKind.DWord);
+        Registry.SetValue(RegistryPath, "language", "cs-CZ", RegistryValueKind.String);
 
-        var password = OwnerPasswordStore.Load(RegistryPath);
+        var legacy = new LegacyRegistrySettings(keyName: _keyName);
+        var settings = new JsonSettingsStore(SettingsPath);
+        var secrets = new DpapiSecretStore(PasswordPath);
+        Assert.True(SettingsMigration.TryRun(settings, secrets, legacy.ReadPreferences, legacy.ReadOwnerPassword));
 
-        Assert.InRange(password.Length, 20, 25);
-        using var key = Registry.CurrentUser.OpenSubKey(_keyName);
+        var preferences = settings.ReadPreferences();
+        Assert.Equal(Settings.EncryptionType.AES_128, preferences.encryption_type);
+        Assert.True(preferences.show_folder_after);
+        Assert.Equal("cs-CZ", preferences.language);
+        Assert.Equal(password, secrets.ReadOwnerPassword());
+        var protectedPassword = File.ReadAllBytes(PasswordPath);
+        Assert.Equal(password, Encoding.UTF8.GetString(
+            ProtectedData.Unprotect(protectedPassword, null, DataProtectionScope.CurrentUser)));
+        Assert.DoesNotContain("\"owner_password\"", File.ReadAllText(SettingsPath));
+        Assert.DoesNotContain(password, File.ReadAllText(SettingsPath));
+
+        using var key = Registry.CurrentUser.OpenSubKey(SubKey);
         Assert.NotNull(key);
-        Assert.Equal(RegistryValueKind.Binary, key.GetValueKind(ValueName));
-        Assert.Equal(password, OwnerPasswordStore.Load(RegistryPath));
+        if (protectedLegacyValue)
+            Assert.Equal(legacyBytes, Assert.IsType<byte[]>(key.GetValue(ValueName)));
+        else
+            Assert.Equal(password, key.GetValue(ValueName));
+        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("encryption_type"));
+        Assert.Equal(RegistryValueKind.String, key.GetValueKind("language"));
+        Assert.Equal((int)Settings.EncryptionType.AES_128, key.GetValue("encryption_type"));
+        Assert.Equal("cs-CZ", key.GetValue("language"));
+
+        Assert.True(SettingsMigration.TryRun(settings, secrets,
+            () => throw new InvalidOperationException(), () => throw new InvalidOperationException()));
     }
 
     [Fact]
-    public void Load_PreservesUnreadableProtectedValue()
+    public void FreshProfileCreatesProtectedDefaultWithoutCreatingLegacyKey()
+    {
+        var legacy = new LegacyRegistrySettings(keyName: _keyName);
+        var settings = new JsonSettingsStore(SettingsPath);
+        var secrets = new DpapiSecretStore(PasswordPath);
+        Assert.True(SettingsMigration.TryRun(settings, secrets, legacy.ReadPreferences, legacy.ReadOwnerPassword));
+
+        var state = new SettingsState();
+        Assert.True(state.TryLoadOwnerPassword(secrets));
+        Assert.InRange(state.owner_password.Length, 20, 25);
+        Assert.Equal(state.owner_password, new DpapiSecretStore(PasswordPath).ReadOwnerPassword());
+        using var key = Registry.CurrentUser.OpenSubKey(SubKey);
+        Assert.Null(key);
+    }
+
+    [Fact]
+    public void InvalidLegacyDpapiValueLeavesMigrationPendingAndPreservesLegacyValue()
     {
         byte[] unreadable = [1, 2, 3];
         Registry.SetValue(RegistryPath, ValueName, unreadable, RegistryValueKind.Binary);
+        Registry.SetValue(RegistryPath, "language", "fi-FI", RegistryValueKind.String);
 
-        Assert.Throws<CryptographicException>(() => OwnerPasswordStore.Load(RegistryPath));
+        var legacy = new LegacyRegistrySettings(keyName: _keyName);
+        var settings = new JsonSettingsStore(SettingsPath);
+        var secrets = new DpapiSecretStore(PasswordPath);
+        Assert.False(SettingsMigration.TryRun(settings, secrets, legacy.ReadPreferences, legacy.ReadOwnerPassword));
+
+        Assert.Equal("fi-FI", settings.ReadPreferences().language);
+        Assert.Null(secrets.ReadOwnerPassword());
+        Assert.False(File.Exists(SettingsPath + ".migrated"));
         Assert.Equal(unreadable, Assert.IsType<byte[]>(Registry.GetValue(RegistryPath, ValueName, null)));
     }
 
     [Fact]
-    public void RegistrySettingsStore_RetainsExistingValueNamesAndTypes()
+    public async Task DefaultPasswordInitializationIsAtomicAndCanBeUpdated()
     {
-        const string password = "fixture-legacy";
-        Registry.SetValue(RegistryPath, ValueName, password, RegistryValueKind.String);
-        Registry.SetValue(RegistryPath, "encryption_type", (int)Settings.EncryptionType.AES_128, RegistryValueKind.DWord);
-        ISettingsStore store = new RegistrySettingsStore(RegistryPath);
+        var firstStore = new DpapiSecretStore(PasswordPath);
+        var secondStore = new DpapiSecretStore(PasswordPath);
+        var first = new SettingsState();
+        var second = new SettingsState();
+        await Task.WhenAll(
+            Task.Run(() => Assert.True(first.TryLoadOwnerPassword(firstStore))),
+            Task.Run(() => Assert.True(second.TryLoadOwnerPassword(secondStore))));
 
-        Assert.Equal((int)Settings.EncryptionType.AES_128, store.Read("encryption_type", -1));
-        Assert.Equal(password, store.ReadOwnerPassword());
-        store.Write("show_folder_after", true);
-        store.Write("encryption_type", (int)Settings.EncryptionType.AES_256);
-        store.Write("language", "cs-CZ");
+        Assert.Equal(first.owner_password, second.owner_password);
+        Assert.InRange(first.owner_password.Length, 20, 25);
+        Assert.True(second.TrySaveOwnerPassword(secondStore, "fixture-new-密碼"));
+        Assert.Equal("fixture-new-密碼", firstStore.ReadOwnerPassword());
+    }
 
-        using var key = Registry.CurrentUser.OpenSubKey(_keyName);
-        Assert.NotNull(key);
-        Assert.Equal(RegistryValueKind.Binary, key.GetValueKind(ValueName));
-        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("show_folder_after"));
-        Assert.Equal(1, key.GetValue("show_folder_after"));
-        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("encryption_type"));
-        Assert.Equal((int)Settings.EncryptionType.AES_256, key.GetValue("encryption_type"));
-        Assert.Equal(RegistryValueKind.String, key.GetValueKind("language"));
-        Assert.Equal("cs-CZ", key.GetValue("language"));
+    [Fact]
+    public void InvalidDpapiFileIsPreservedWhenStorageIsUnavailable()
+    {
+        byte[] invalid = [1, 2, 3];
+        File.WriteAllBytes(PasswordPath, invalid);
+        var secrets = new DpapiSecretStore(PasswordPath);
+        var state = new SettingsState();
+
+        Assert.False(state.TryLoadOwnerPassword(secrets));
+        Assert.False(state.TrySaveOwnerPassword(secrets, "fixture-new"));
+        Assert.Empty(state.owner_password);
+        Assert.Equal(invalid, File.ReadAllBytes(PasswordPath));
     }
 
     public void Dispose()
     {
-        Registry.CurrentUser.DeleteSubKey(_keyName, throwOnMissingSubKey: false);
+        Registry.CurrentUser.DeleteSubKey(SubKey, throwOnMissingSubKey: false);
+        Directory.Delete(_directory, recursive: true);
     }
 }

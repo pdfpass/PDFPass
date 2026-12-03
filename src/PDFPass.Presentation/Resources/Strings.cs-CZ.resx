@@ -251,6 +251,15 @@
     <data name="Information" xml:space="preserve">
     <value>Informace</value>
   </data>
+    <data name="PreferencesSaveFailed" xml:space="preserve">
+        <value>PDFPass nemohl uložit nastavení. Zkontrolujte přístup k souboru nastavení a zkuste to znovu.</value>
+    </data>
+    <data name="OwnerPasswordStorageUnavailable" xml:space="preserve">
+        <value>PDFPass nemohl získat přístup k zabezpečenému úložišti hesla vlastníka.</value>
+    </data>
+    <data name="SettingsMigrationPending" xml:space="preserve">
+        <value>PDFPass nemohl dokončit přenos nastavení. Zkusí to znovu při příštím spuštění.</value>
+    </data>
     <data name="UnknownErrorShort" xml:space="preserve">
     <value>Došlo k neočekávané chybě!</value>
   </data>

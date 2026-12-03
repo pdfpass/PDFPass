@@ -40,10 +40,10 @@ namespace PDFPass
         {
             // Initialize localization (i18n)
             var settings = new SettingsState();
-            settings.Load(RegistrySettingsStore.Instance);
-            var language = settings.language;
-            language ??= LanguageHelper.DefaultLanguage;
-            LocalizationManager.SetLanguage(language);
+            var persistence = WindowsSettings.Create();
+            var migrated = persistence.TryMigrate();
+            var passwordLoaded = persistence.Load(settings);
+            LocalizationManager.SetLanguage(settings.language);
 
             // Application settings
             Application.EnableVisualStyles();
@@ -51,14 +51,23 @@ namespace PDFPass
 
             // Parse command line:
             Parser.Default.ParseArguments<Options>(args)
-                .WithParsed(opts => HandleParsed(opts, settings))
+                .WithParsed(opts =>
+                {
+                    if (!opts.Immediate && (!migrated || !passwordLoaded))
+                    {
+                        MessageBox.Show(!migrated ? Strings.SettingsMigrationPending : Strings.OwnerPasswordStorageUnavailable,
+                            Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+
+                    HandleParsed(opts, settings, persistence);
+                })
                 .WithNotParsed(HandleParseError);
         }
 
-        private static void HandleParsed(Options opts, SettingsState settings)
+        private static void HandleParsed(Options opts, SettingsState settings, WindowsSettings persistence)
         {
             // 1. Create an instance of the View (your form).
-            using var view = new FrmMain(settings);
+            using var view = new FrmMain(settings, persistence);
 
             if (opts.InputFile != null)
             {
