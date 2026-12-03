@@ -24,7 +24,7 @@ namespace PDFPass.Main
         private const int PwLengthMax = 24;
 
         public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell,
-            SettingsState settings, LocalizationService localization, IPdfOperations? pdfOperations = null)
+            SettingsState settings, LocalizationService localization, IPdfOperations pdfOperations)
         {
             ArgumentNullException.ThrowIfNull(localization);
             _view = view;
@@ -33,7 +33,7 @@ namespace PDFPass.Main
             _outputShell = outputShell;
             _settings = settings;
             _strings = localization.Strings;
-            _pdfOperations = pdfOperations ?? new DesktopPdfOperations();
+            _pdfOperations = pdfOperations ?? throw new ArgumentNullException(nameof(pdfOperations));
         }
 
         public bool IsBusy { get; private set; }

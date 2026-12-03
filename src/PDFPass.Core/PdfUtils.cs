@@ -1,7 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
 using iText.IO.Font;
@@ -10,12 +8,12 @@ using iText.Kernel.Font;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas;
 using iText.Kernel.Pdf.Extgstate;
-using Microsoft.Win32.SafeHandles;
 
 namespace PDFPass.Pdf;
 
-public abstract class PdfUtils
+public sealed class PdfUtils(IPdfFileSystem fileSystem)
 {
+    private readonly IPdfFileSystem _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
     private const float DefaultWatermarkOpacity = 0.2f;
 
     // List of characters to be used in random passwords
@@ -45,30 +43,7 @@ public abstract class PdfUtils
         }
     }
 
-    public static bool AreEquivalentPaths(string input, string output)
-    {
-        var fullInput = Path.GetFullPath(input);
-        var fullOutput = Path.GetFullPath(output);
-        return OperatingSystem.IsWindows()
-            ? string.Equals(ComparablePath(fullInput), ComparablePath(fullOutput), StringComparison.OrdinalIgnoreCase)
-            : string.Equals(fullInput, fullOutput, StringComparison.Ordinal);
-    }
-
-    private static string ComparablePath(string path)
-    {
-        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
-        {
-            return @"\\" + path[8..];
-        }
-
-        if (path.Length >= 7 && path[5] == ':' && path[6] == '\\' &&
-            (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal)))
-        {
-            return path[4..];
-        }
-
-        return path;
-    }
+    public bool AreEquivalentPaths(string input, string output) => _fileSystem.AreEquivalentPaths(input, output);
 
     public static bool IsPasswordCorrect(string pdfFilePath, string password)
     {
@@ -97,34 +72,34 @@ public abstract class PdfUtils
         return pdfReader.IsOpenedWithFullPermission();
     }
 
-    public static void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
+    public void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
         string? watermarkText, float? watermarkOpacity = null, bool overwrite = true)
     {
         WritePdf(inputFileName, outputFileName, overwrite, writerProperties, null, watermarkText, watermarkOpacity);
     }
 
-    public static void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
+    public void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
         bool overwrite = true)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), readPassword, null,
             null);
     }
 
-    public static void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
+    public void WriteRecoveredPdf(string inputFileName, string outputFileName, string openPassword,
         bool overwrite = true)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), openPassword, null,
             null, allowRestrictedAccess: true);
     }
 
-    public static void WriteWatermarkedPdf(string inputFileName, string outputFileName, string watermarkText,
+    public void WriteWatermarkedPdf(string inputFileName, string outputFileName, string watermarkText,
         float? watermarkOpacity, bool overwrite)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), null, watermarkText,
             watermarkOpacity);
     }
 
-    private static void WritePdf(string inputFileName, string outputFileName, bool overwrite,
+    private void WritePdf(string inputFileName, string outputFileName, bool overwrite,
         WriterProperties writerProperties, string? password, string? watermarkText, float? watermarkOpacity,
         bool allowRestrictedAccess = false)
     {
@@ -163,79 +138,13 @@ public abstract class PdfUtils
         {
             reader.SetUnethicalReading(true);
         }
-        var directory = Path.GetDirectoryName(output) ?? throw new IOException("The output must name a file.");
-        var tempPath = Path.Combine(directory, $".pdfpass-{Guid.NewGuid():N}.tmp");
-        var replaceExisting = overwrite && File.Exists(output);
-        var temp = OpenStagingFile(tempPath, replaceExisting ? output : null);
-        try
+        _fileSystem.WriteStaged(output, overwrite, stream =>
         {
-            using (temp)
-            using (var writer = new PdfWriter(temp, writerProperties))
-            using (var document = new PdfDocument(reader, writer))
-            {
-                StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
-            }
-
-            File.Move(tempPath, output, replaceExisting);
-            tempPath = null;
-        }
-        finally
-        {
-            if (tempPath is not null)
-            {
-                File.Delete(tempPath);
-            }
-        }
+            using var writer = new PdfWriter(stream, writerProperties);
+            using var document = new PdfDocument(reader, writer);
+            StampPdf(document, watermarkText, watermarkOpacity ?? DefaultWatermarkOpacity);
+        });
     }
-
-    private static FileStream OpenStagingFile(string path, string? existingDestination)
-    {
-        if (existingDestination is null)
-            return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-
-        if (!OperatingSystem.IsWindows())
-        {
-            return new FileStream(path, new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew,
-                Access = FileAccess.Write,
-                Share = FileShare.None,
-                UnixCreateMode = File.GetUnixFileMode(existingDestination) &
-                                 ~(UnixFileMode.SetUser | UnixFileMode.SetGroup | UnixFileMode.StickyBit)
-            });
-        }
-
-        var destination = new FileInfo(existingDestination);
-        FileSecurity security;
-        try
-        {
-            security = destination.GetAccessControl(AccessControlSections.Access);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-                                   or NotSupportedException)
-        {
-            // Some filesystems reject security queries because they cannot store ACLs.
-            const uint persistentAcls = 0x00000008;
-            using var handle = File.OpenHandle(existingDestination, share: FileShare.ReadWrite | FileShare.Delete);
-            if (GetVolumeInformationByHandleW(handle, 0, 0, 0, 0, out var flags, 0, 0) && (flags & persistentAcls) == 0)
-                return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            throw;
-        }
-
-        // A same-directory move retains the staging file's security. Apply the
-        // destination's protections at creation, before writing any PDF data.
-        var options = (destination.Attributes & FileAttributes.Encrypted) != 0
-            ? FileOptions.Encrypted
-            : FileOptions.None;
-        return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write, FileShare.None, 4096, options,
-            security);
-    }
-
-    [DllImport("kernel32.dll", ExactSpelling = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetVolumeInformationByHandleW(SafeFileHandle file, nint volumeName, uint volumeNameLength,
-        nint serialNumber, nint maximumComponentLength, out uint fileSystemFlags, nint fileSystemName,
-        uint fileSystemNameLength);
 
     private static void StampPdf(PdfDocument document, string? watermarkText, float watermarkOpacity)
     {

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
 using iText.Kernel.Pdf;
+using PDFPass.Infrastructure;
 using PDFPass.Pdf;
 using PDFPass.TestSupport;
 using Xunit;
@@ -33,7 +34,8 @@ public sealed class UnixOutputTests
             var sourceBytes = File.ReadAllBytes(input);
             var entries = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-            PdfUtils.WriteUnlockedPdf(input, output, ownerPassword, overwrite: true);
+            var pdf = new PdfUtils(new PdfFileSystem());
+            pdf.WriteUnlockedPdf(input, output, ownerPassword, overwrite: true);
 
             Assert.Equal(privateMode, File.GetUnixFileMode(output));
             PdfFixture.AssertPlainPdf(output);

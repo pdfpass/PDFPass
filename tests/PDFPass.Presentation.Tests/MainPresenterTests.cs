@@ -9,6 +9,7 @@ using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas.Parser;
 using iText.Layout;
 using iText.Layout.Element;
+using PDFPass.Infrastructure;
 using PDFPass.Localization;
 using PDFPass.Main;
 using PDFPass.Pdf;
@@ -20,6 +21,8 @@ namespace PDFPass.Presentation.Tests;
 
 public sealed class MainPresenterTests : IDisposable
 {
+    private static readonly PdfUtils Pdf = new(new PdfFileSystem());
+    private static readonly DesktopPdfOperations PdfOperations = new(Pdf);
     private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
     private const int OptionalPermissions = EncryptionConstants.ALLOW_PRINTING |
         EncryptionConstants.ALLOW_MODIFY_CONTENTS | EncryptionConstants.ALLOW_MODIFY_ANNOTATIONS |
@@ -44,7 +47,8 @@ public sealed class MainPresenterTests : IDisposable
         var view = new MainView(calls);
         var pendingDialog = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         view.SettingsDialog = pendingDialog.Task;
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         var operation = presenter.ShowSettingsAsync();
 
@@ -77,7 +81,8 @@ public sealed class MainPresenterTests : IDisposable
             OverwriteDialog = pendingDialog.Task,
             OverwriteRequested = overwriteRequested
         };
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         var operation = presenter.LockAsync();
 
@@ -142,7 +147,7 @@ public sealed class MainPresenterTests : IDisposable
             }
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
-            new SettingsState { open_after = true }, _localization);
+            new SettingsState { open_after = true }, _localization, PdfOperations);
 
         var previousDirectory = Directory.GetCurrentDirectory();
         try
@@ -208,7 +213,8 @@ public sealed class MainPresenterTests : IDisposable
                 UserPassword = userPassword,
                 OwnerPassword = ownerPassword
             };
-            var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+            var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+                _settings, _localization, PdfOperations);
             await presenter.LockAsync();
 
             Assert.Equal([
@@ -222,7 +228,8 @@ public sealed class MainPresenterTests : IDisposable
         }
         else
         {
-            var result = new PdfFileProcessor(_settings, _localization).Lock(input, output, userPassword, ownerPassword, false, "");
+            var result = new PdfFileProcessor(_settings, _localization, Pdf)
+                .Lock(input, output, userPassword, ownerPassword, false, "");
             Assert.True(result.Success);
         }
 
@@ -241,8 +248,8 @@ public sealed class MainPresenterTests : IDisposable
     {
         var firstState = new SettingsState { lock_algorithm = LockAlgorithm.AES_128, lock_metadata = true };
         var secondState = new SettingsState { lock_metadata = true };
-        var firstProcessor = new PdfFileProcessor(firstState, _localization);
-        var secondProcessor = new PdfFileProcessor(secondState, _localization);
+        var firstProcessor = new PdfFileProcessor(firstState, _localization, Pdf);
+        var secondProcessor = new PdfFileProcessor(secondState, _localization, Pdf);
         firstState.allow_copying = true;
 
         var input = Path.Combine(_directory, "input.pdf");
@@ -291,7 +298,8 @@ public sealed class MainPresenterTests : IDisposable
                 : $"  {output}  ",
             UserPassword = invalidInput == "password" ? (unlock ? "" : "  ") : "reader"
         };
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await (unlock ? presenter.UnlockAsync() : presenter.LockAsync());
 
@@ -332,7 +340,8 @@ public sealed class MainPresenterTests : IDisposable
         {
             view.PasswordReplies.Enqueue(ownerReply);
         }
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.LockAsync();
 
@@ -370,7 +379,8 @@ public sealed class MainPresenterTests : IDisposable
             WarningReply = yes
         };
         WritePdf(view.InputFile);
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.LockAsync();
 
@@ -395,7 +405,8 @@ public sealed class MainPresenterTests : IDisposable
         WritePdf(view.InputFile);
         var second = Path.Combine(_directory, "second.pdf");
         WritePdf(second);
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.InitializeAsync();
         Assert.Equal(Path.Combine(_directory, $"first-{Localized.Locked}.pdf"), view.OutputFile);
@@ -427,9 +438,9 @@ public sealed class MainPresenterTests : IDisposable
         var finnishView = new MainView(finnishCalls) { InputFile = input };
         var otherLocalization = new LocalizationService("fi-FI");
         var englishPresenter = new MainPresenter(englishView, new MainModel(), englishView,
-            new OutputShell(englishCalls), _settings, _localization);
+            new OutputShell(englishCalls), _settings, _localization, PdfOperations);
         var finnishPresenter = new MainPresenter(finnishView, new MainModel(), finnishView,
-            new OutputShell(finnishCalls), _settings, otherLocalization);
+            new OutputShell(finnishCalls), _settings, otherLocalization, PdfOperations);
 
         await Task.WhenAll(englishPresenter.InitializeAsync(), finnishPresenter.InitializeAsync());
 
@@ -456,11 +467,11 @@ public sealed class MainPresenterTests : IDisposable
         var input = Path.Combine(_directory, $"report-{lockedSuffix}.pdf");
         var properties = PdfUtils.CreateLockWriterProperties(null, "owner", 0,
             EncryptionConstants.ENCRYPTION_AES_256);
-        PdfUtils.WriteLockedPdf(source, input, properties, null);
+        Pdf.WriteLockedPdf(source, input, properties, null);
         var calls = new List<string>();
         var view = new MainView(calls) { InputFile = input };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings,
-            new LocalizationService(language));
+            new LocalizationService(language), PdfOperations);
 
         await presenter.InputFileChangedAsync();
 
@@ -476,10 +487,11 @@ public sealed class MainPresenterTests : IDisposable
         var input = Path.Combine(_directory, $"{name}.pdf");
         var properties = PdfUtils.CreateLockWriterProperties(null, "owner", 0,
             EncryptionConstants.ENCRYPTION_AES_256);
-        PdfUtils.WriteLockedPdf(source, input, properties, null);
+        Pdf.WriteLockedPdf(source, input, properties, null);
         var calls = new List<string>();
         var view = new MainView(calls) { InputFile = input };
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.InputFileChangedAsync();
 
@@ -491,8 +503,8 @@ public sealed class MainPresenterTests : IDisposable
     {
         var input = Path.Combine(_directory, "missing.pdf");
         var output = Path.Combine(_directory, "output.pdf");
-        var english = new PdfFileProcessor(_settings, _localization);
-        var finnish = new PdfFileProcessor(_settings, new LocalizationService("fi-FI"));
+        var english = new PdfFileProcessor(_settings, _localization, Pdf);
+        var finnish = new PdfFileProcessor(_settings, new LocalizationService("fi-FI"), Pdf);
 
         Assert.Equal("Source file does not exist.", english.Unlock(input, output, "owner").Message);
         Assert.Equal("Lähdetiedostoa ei löydy.", finnish.Unlock(input, output, "owner").Message);
@@ -504,7 +516,8 @@ public sealed class MainPresenterTests : IDisposable
         var calls = new List<string>();
         var view = new MainView(calls) { InputFile = Path.Combine(_directory, "damaged.pdf") };
         File.WriteAllText(view.InputFile, "Invalid PDF");
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.InputFileChangedAsync();
 
@@ -535,7 +548,8 @@ public sealed class MainPresenterTests : IDisposable
         var view = new MainView(calls) { InputFile = input, UserPassword = readerPassword, LockOnStart = true };
         view.PasswordReplies.Enqueue(readerPassword);
         view.PasswordReplies.Enqueue(ownerPassword);
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.InitializeAsync();
 
@@ -601,7 +615,8 @@ public sealed class MainPresenterTests : IDisposable
         Assert.False(PdfUtils.IsPasswordWithFullPermissions(input, openPassword));
         var calls = new List<string>();
         var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "wrong" };
-        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
+            _settings, _localization, PdfOperations);
 
         await presenter.UnlockAsync(recovery: true);
 
@@ -708,7 +723,7 @@ public sealed class MainPresenterTests : IDisposable
             }
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
-            new SettingsState { open_after = true }, _localization);
+            new SettingsState { open_after = true }, _localization, PdfOperations);
 
         await presenter.LockAsync();
 
@@ -730,7 +745,8 @@ public sealed class MainPresenterTests : IDisposable
         var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "reader" };
         var settings = new SettingsState { open_after = true, show_folder_after = true, close_after = true };
         var shell = new OutputShell(calls, () => throw new IOException("fixture shell failure"));
-        var presenter = new MainPresenter(view, new MainModel(), view, shell, settings, _localization);
+        var presenter = new MainPresenter(view, new MainModel(), view, shell,
+            settings, _localization, PdfOperations);
         view.ObserveCall = call =>
         {
             if (call == "close")
@@ -773,7 +789,7 @@ public sealed class MainPresenterTests : IDisposable
             return pendingReveal.Task;
         });
         var presenter = new MainPresenter(view, new MainModel(), view, shell,
-            new SettingsState { show_folder_after = true, close_after = true }, _localization);
+            new SettingsState { show_folder_after = true, close_after = true }, _localization, PdfOperations);
 
         var operation = presenter.LockAsync();
         try
@@ -814,8 +830,10 @@ public sealed class MainPresenterTests : IDisposable
         var calls = new List<string>();
         var firstView = new MainView(calls);
         var secondView = new MainView(calls);
-        var firstPresenter = new MainPresenter(firstView, new MainModel(), firstView, new OutputShell(calls), first, _localization);
-        var secondPresenter = new MainPresenter(secondView, new MainModel(), secondView, new OutputShell(calls), second, _localization);
+        var firstPresenter = new MainPresenter(firstView, new MainModel(), firstView, new OutputShell(calls),
+            first, _localization, PdfOperations);
+        var secondPresenter = new MainPresenter(secondView, new MainModel(), secondView, new OutputShell(calls),
+            second, _localization, PdfOperations);
         firstPresenter.UseDefaultOwnerPassword();
         secondPresenter.UseDefaultOwnerPassword();
 
@@ -973,7 +991,7 @@ public sealed class MainPresenterTests : IDisposable
         public bool AreEquivalentPaths(string inputFile, string outputFile)
         {
             workerThreads.Enqueue(Environment.CurrentManagedThreadId);
-            return PdfUtils.AreEquivalentPaths(inputFile, outputFile);
+            return Pdf.AreEquivalentPaths(inputFile, outputFile);
         }
 
         public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,

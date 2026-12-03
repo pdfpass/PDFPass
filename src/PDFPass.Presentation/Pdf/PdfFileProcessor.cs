@@ -10,11 +10,13 @@ namespace PDFPass.Pdf
     {
         private readonly SettingsState _settings;
         private readonly Strings _strings;
+        private readonly PdfUtils _pdf;
 
-        public PdfFileProcessor(SettingsState settings, LocalizationService localization)
+        public PdfFileProcessor(SettingsState settings, LocalizationService localization, PdfUtils pdf)
         {
             ArgumentNullException.ThrowIfNull(settings);
             ArgumentNullException.ThrowIfNull(localization);
+            _pdf = pdf ?? throw new ArgumentNullException(nameof(pdf));
             _settings = settings;
             _strings = localization.Strings;
         }
@@ -39,7 +41,7 @@ namespace PDFPass.Pdf
 
             try
             {
-                if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
+                if (_pdf.AreEquivalentPaths(inputFile, outputFile))
                 {
                     return new ProcessResult(false, _strings.SourceAndDestinationSame);
                 }
@@ -50,7 +52,7 @@ namespace PDFPass.Pdf
 
                 var waterMark = applyWatermark ? watermarkText : string.Empty;
 
-                PdfUtils.WriteLockedPdf(inputFile, outputFile, writerProperties, waterMark);
+                _pdf.WriteLockedPdf(inputFile, outputFile, writerProperties, waterMark);
             }
             catch (Exception ex)
             {
@@ -80,7 +82,7 @@ namespace PDFPass.Pdf
 
             try
             {
-                if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
+                if (_pdf.AreEquivalentPaths(inputFile, outputFile))
                 {
                     return new ProcessResult(false, _strings.SourceAndDestinationSame);
                 }
@@ -95,7 +97,7 @@ namespace PDFPass.Pdf
                     return new ProcessResult(false, _strings.OwnerPasswordRequired);
                 }
 
-                PdfUtils.WriteUnlockedPdf(inputFile, outputFile, password);
+                _pdf.WriteUnlockedPdf(inputFile, outputFile, password);
             }
             catch (Exception exception)
             {

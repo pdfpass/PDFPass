@@ -5,6 +5,7 @@ using CommandLine;
 using PDFPass.Infrastructure;
 using PDFPass.Localization;
 using PDFPass.Main;
+using PDFPass.Pdf;
 using PDFPass.Preferences;
 using PDFPass.Resources;
 
@@ -93,7 +94,9 @@ namespace PDFPass
 
             view.LockOnStart = opts.Immediate;
 
-            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings, localization));
+            var pdfOperations = new DesktopPdfOperations(new PdfUtils(new PdfFileSystem()));
+            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings,
+                localization, pdfOperations));
             Application.Run(view);
         }
 

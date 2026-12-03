@@ -510,6 +510,25 @@ public sealed class CliTests : IDisposable
                 .Order();
     }
 
+    [EfsFact]
+    public async Task ForcedUnlockingPreservesDestinationEfsProtection()
+    {
+        var input = CreateProtectedPdf(USER_PASSWORD);
+        var original = File.ReadAllBytes(input);
+        var output = FilePath("encrypted.pdf");
+        File.WriteAllBytes(output, [1, 2, 3]);
+        File.Encrypt(output);
+        Assert.True(File.GetAttributes(output).HasFlag(FileAttributes.Encrypted));
+
+        AssertSuccess(await RunAsync("unlock", "-i", input, "-o", output, "--password", OWNER_PASSWORD,
+            "--force"), output);
+
+        Assert.True(File.GetAttributes(output).HasFlag(FileAttributes.Encrypted));
+        AssertPlainPdf(output);
+        Assert.Equal(original, File.ReadAllBytes(input));
+        Assert.Empty(directory.GetFiles(".pdfpass-*.tmp"));
+    }
+
     [Fact]
     public async Task MalformedPdfLeavesExistingDestinationAndNoTemporaryOutput()
     {
@@ -571,6 +590,34 @@ public sealed class CliTests : IDisposable
     }
 
     public void Dispose() => directory.Delete(recursive: true);
+
+    private sealed class EfsFactAttribute : FactAttribute
+    {
+        public EfsFactAttribute()
+        {
+            var probeDirectory = Directory.CreateTempSubdirectory("pdfpass efs probe ");
+            try
+            {
+                var probe = Path.Combine(probeDirectory.FullName, "probe.txt");
+                File.WriteAllText(probe, "fixture");
+                File.Encrypt(probe);
+            }
+            catch (NotSupportedException)
+            {
+                Skip = "The temporary filesystem does not support EFS.";
+            }
+            // HRESULTs for a missing EFS user key, an unsupported volume, or disabled EFS.
+            catch (IOException ex) when (ex.HResult is unchecked((int)0x80071776) or
+                                           unchecked((int)0x8007177E) or unchecked((int)0x8007177F))
+            {
+                Skip = "EFS is unavailable for temporary files under this Windows account.";
+            }
+            finally
+            {
+                probeDirectory.Delete(recursive: true);
+            }
+        }
+    }
 
     private string FilePath(string name) => Path.Combine(directory.FullName, name);
 

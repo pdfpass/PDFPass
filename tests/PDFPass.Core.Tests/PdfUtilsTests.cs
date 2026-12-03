@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
+using PDFPass.Infrastructure;
 using PDFPass.Pdf;
 using Xunit;
 using static PDFPass.TestSupport.PdfFixture;
@@ -17,6 +18,7 @@ public sealed class PdfUtilsTests : IDisposable
     private const string WRONG_PASSWORD = "definitely wrong 654";
     private const string WATERMARK = "Príliš žltý kôň";
 
+    private readonly PdfUtils pdf = new(new PdfFileSystem());
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("pdfpass core skúška ");
 
     [Fact]
@@ -28,19 +30,19 @@ public sealed class PdfUtilsTests : IDisposable
         var unlocked = FilePath("unlocked.pdf");
         var recovered = FilePath("recovered.pdf");
 
-        PdfUtils.WriteLockedPdf(input, locked, LockFlags(USER_PASSWORD), null);
+        pdf.WriteLockedPdf(input, locked, LockFlags(USER_PASSWORD), null);
         var protectedBytes = File.ReadAllBytes(locked);
         Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(locked));
         Assert.False(PdfUtils.IsPasswordWithFullPermissions(locked, USER_PASSWORD));
         Assert.True(PdfUtils.IsPasswordWithFullPermissions(locked, OWNER_PASSWORD));
 
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteUnlockedPdf(locked, unlocked, USER_PASSWORD));
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteRecoveredPdf(locked, recovered, WRONG_PASSWORD));
+        Assert.Throws<BadPasswordException>(() => pdf.WriteUnlockedPdf(locked, unlocked, USER_PASSWORD));
+        Assert.Throws<BadPasswordException>(() => pdf.WriteRecoveredPdf(locked, recovered, WRONG_PASSWORD));
         Assert.False(File.Exists(unlocked));
         Assert.False(File.Exists(recovered));
 
-        PdfUtils.WriteUnlockedPdf(locked, unlocked, OWNER_PASSWORD);
-        PdfUtils.WriteRecoveredPdf(locked, recovered, USER_PASSWORD);
+        pdf.WriteUnlockedPdf(locked, unlocked, OWNER_PASSWORD);
+        pdf.WriteRecoveredPdf(locked, recovered, USER_PASSWORD);
         AssertPlainPdf(unlocked);
         AssertPlainPdf(recovered);
         Assert.Equal(original, File.ReadAllBytes(input));
@@ -58,11 +60,11 @@ public sealed class PdfUtilsTests : IDisposable
 
         if (lockOutput)
         {
-            PdfUtils.WriteLockedPdf(input, output, LockFlags(null), WATERMARK, opacity);
+            pdf.WriteLockedPdf(input, output, LockFlags(null), WATERMARK, opacity);
         }
         else
         {
-            PdfUtils.WriteWatermarkedPdf(input, output, WATERMARK, opacity, overwrite: false);
+            pdf.WriteWatermarkedPdf(input, output, WATERMARK, opacity, overwrite: false);
         }
 
         AssertWatermark(output, lockOutput ? OWNER_PASSWORD : null, WATERMARK, opacity ?? 0.2f);
@@ -77,7 +79,7 @@ public sealed class PdfUtilsTests : IDisposable
         var alias = FilePath(Path.Combine(".", Path.GetFileName(input)));
 
         Assert.Throws<PdfInputException>(() =>
-            PdfUtils.WriteWatermarkedPdf(input, alias, WATERMARK, null, overwrite: true));
+            pdf.WriteWatermarkedPdf(input, alias, WATERMARK, null, overwrite: true));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Single(directory.EnumerateFileSystemInfos());
     }
@@ -93,7 +95,7 @@ public sealed class PdfUtilsTests : IDisposable
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
         Assert.Throws<IOException>(() =>
-            PdfUtils.WriteWatermarkedPdf(input, output, WATERMARK, null, overwrite: false));
+            pdf.WriteWatermarkedPdf(input, output, WATERMARK, null, overwrite: false));
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
@@ -110,7 +112,7 @@ public sealed class PdfUtilsTests : IDisposable
         var original = File.ReadAllBytes(input);
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-        Assert.ThrowsAny<Exception>(() => PdfUtils.WriteLockedPdf(input, output, new WriterProperties(), ""));
+        Assert.ThrowsAny<Exception>(() => pdf.WriteLockedPdf(input, output, new WriterProperties(), ""));
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
@@ -123,9 +125,9 @@ public sealed class PdfUtilsTests : IDisposable
         var ownerOnly = CreateProtectedPdf(userPassword: null);
         var output = FilePath(Path.Combine("missing", "output.pdf"));
 
-        Assert.Throws<PdfInputException>(() => PdfUtils.WriteUnlockedPdf(plain, output, OWNER_PASSWORD));
-        Assert.Throws<PdfInputException>(() => PdfUtils.WriteLockedPdf(ownerOnly, output, new WriterProperties(), ""));
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteUnlockedPdf(ownerOnly, output, WRONG_PASSWORD));
+        Assert.Throws<PdfInputException>(() => pdf.WriteUnlockedPdf(plain, output, OWNER_PASSWORD));
+        Assert.Throws<PdfInputException>(() => pdf.WriteLockedPdf(ownerOnly, output, new WriterProperties(), ""));
+        Assert.Throws<BadPasswordException>(() => pdf.WriteUnlockedPdf(ownerOnly, output, WRONG_PASSWORD));
     }
 
     [Fact]
@@ -151,7 +153,7 @@ public sealed class PdfUtilsTests : IDisposable
         var properties = new WriterProperties().SetStandardEncryption(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD),
             0, 7);
 
-        Assert.Throws<PdfException>(() => PdfUtils.WriteLockedPdf(input, output, properties, ""));
+        Assert.Throws<PdfException>(() => pdf.WriteLockedPdf(input, output, properties, ""));
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());

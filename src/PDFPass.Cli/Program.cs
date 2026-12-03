@@ -6,6 +6,7 @@ using System.Text;
 using CommandLine;
 using iText.Kernel.Exceptions;
 using iText.Kernel.Pdf;
+using PDFPass.Infrastructure;
 using PDFPass.Pdf;
 
 namespace PDFPass.Cli;
@@ -37,6 +38,7 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        var pdf = new PdfUtils(new PdfFileSystem());
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length != 0 && (args[0] == "--help" ||
             (args[0] is "lock" or "unlock" or "watermark" &&
@@ -48,7 +50,9 @@ internal static class Program
         // The parser's default diagnostics can include unrecognized arguments verbatim.
         using var parser = new Parser(settings => settings.HelpWriter = null);
         return parser.ParseArguments<LockOptions, UnlockOptions, WatermarkOptions>(args)
-            .MapResult<LockOptions, UnlockOptions, WatermarkOptions, int>(Lock, Unlock, Watermark, HandleParseErrors);
+            .MapResult<LockOptions, UnlockOptions, WatermarkOptions, int>(
+                options => Lock(options, pdf), options => Unlock(options, pdf), options => Watermark(options, pdf),
+                HandleParseErrors);
     }
 
     private static int HandleParseErrors(IEnumerable<Error> errors)
@@ -73,7 +77,7 @@ internal static class Program
         return 0;
     }
 
-    private static int Lock(LockOptions options)
+    private static int Lock(LockOptions options, PdfUtils pdf)
     {
         if ((options.UserPasswordStdin && options.UserPassword is not null) ||
             (options.OwnerPasswordStdin && options.OwnerPassword is not null))
@@ -118,12 +122,12 @@ internal static class Program
         }
 
         var writer = PdfUtils.CreateLockWriterProperties(user, owner, 0, EncryptionConstants.ENCRYPTION_AES_256);
-        return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteLockedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
+        return WriteOutput(options, pdf, (input, output) =>
+            pdf.WriteLockedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
                 options.Force));
     }
 
-    private static int Unlock(UnlockOptions options)
+    private static int Unlock(UnlockOptions options, PdfUtils pdf)
     {
         var password = options.Password ?? Environment.GetEnvironmentVariable("PDFPASSC_PASSWORD");
         if (options.PasswordStdin)
@@ -146,8 +150,8 @@ internal static class Program
 
         if (options.Recovery)
         {
-            return WriteOutput(options, (input, output) =>
-                PdfUtils.WriteRecoveredPdf(input, output, password ?? string.Empty, options.Force));
+            return WriteOutput(options, pdf, (input, output) =>
+                pdf.WriteRecoveredPdf(input, output, password ?? string.Empty, options.Force));
         }
 
         if (string.IsNullOrWhiteSpace(password))
@@ -155,7 +159,7 @@ internal static class Program
             return Error("Supply a non-blank owner password via --password or PDFPASSC_PASSWORD.", INVALID_ARGUMENTS);
         }
 
-        return WriteOutput(options, (input, output) => PdfUtils.WriteUnlockedPdf(input, output, password, options.Force));
+        return WriteOutput(options, pdf, (input, output) => pdf.WriteUnlockedPdf(input, output, password, options.Force));
     }
 
     private static string[]? ReadStdinPasswords(int count, bool allowBlank = false)
@@ -195,7 +199,7 @@ internal static class Program
         }
     }
 
-    private static int Watermark(WatermarkOptions options)
+    private static int Watermark(WatermarkOptions options, PdfUtils pdf)
     {
         if (string.IsNullOrWhiteSpace(options.Text))
         {
@@ -207,11 +211,11 @@ internal static class Program
             return Error("--opacity must be a whole number from 0 to 100.", INVALID_ARGUMENTS);
         }
 
-        return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteWatermarkedPdf(input, output, options.Text, options.OpacityPercent / 100f, options.Force));
+        return WriteOutput(options, pdf, (input, output) =>
+            pdf.WriteWatermarkedPdf(input, output, options.Text, options.OpacityPercent / 100f, options.Force));
     }
 
-    private static int WriteOutput(FileOptions options, Action<string, string> writePdf)
+    private static int WriteOutput(FileOptions options, PdfUtils pdf, Action<string, string> writePdf)
     {
         string input;
         string output;
@@ -229,7 +233,7 @@ internal static class Program
             return Error("The input or output path is too long.");
         }
 
-        if (PdfUtils.AreEquivalentPaths(input, output))
+        if (pdf.AreEquivalentPaths(input, output))
         {
             return Error("Input and output must be different paths.", INVALID_ARGUMENTS);
         }
