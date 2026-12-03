@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using PDFPass.Localization;
 using PDFPass.Pdf;
 using PDFPass.Preferences;
 using PDFPass.Resources;
@@ -15,6 +16,7 @@ namespace PDFPass.Main
         private readonly IMainDialogs _dialogs;
         private readonly IOutputShell _outputShell;
         private readonly SettingsState _settings;
+        private readonly Strings _strings;
         private readonly IPdfOperations _pdfOperations;
         private string? _lastGeneratedOutputFile;
         private bool _closeRequested;
@@ -22,13 +24,15 @@ namespace PDFPass.Main
         private const int PwLengthMax = 24;
 
         public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell,
-            SettingsState settings, IPdfOperations? pdfOperations = null)
+            SettingsState settings, LocalizationService localization, IPdfOperations? pdfOperations = null)
         {
+            ArgumentNullException.ThrowIfNull(localization);
             _view = view;
             _model = model;
             _dialogs = dialogs;
             _outputShell = outputShell;
             _settings = settings;
+            _strings = localization.Strings;
             _pdfOperations = pdfOperations ?? new DesktopPdfOperations();
         }
 
@@ -134,7 +138,7 @@ namespace PDFPass.Main
 
             if (!recovery && IsNullOrEmpty(userPassword))
             {
-                await _dialogs.ShowErrorAsync(Strings.NoPasswordEntered);
+                await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
                 return;
             }
 
@@ -149,27 +153,27 @@ namespace PDFPass.Main
 
                 if (!correct)
                 {
-                    await _dialogs.ShowErrorAsync(Strings.IncorrectPassword);
+                    await _dialogs.ShowErrorAsync(_strings.IncorrectPassword);
                     return;
                 }
 
                 if (!fullPermissions)
                 {
-                    await _dialogs.ShowInfoAsync(Strings.OwnerPasswordRequired);
+                    await _dialogs.ShowInfoAsync(_strings.OwnerPasswordRequired);
                     return;
                 }
 
-                _view.SetStatus(recovery ? Strings.StatusRecovering : Strings.StatusUnlocking);
+                _view.SetStatus(recovery ? _strings.StatusRecovering : _strings.StatusUnlocking);
                 await Task.Run(() =>
                     _pdfOperations.Unlock(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{Strings.UnknownErrorShort} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}");
                 return;
             }
 
-            _view.SetStatus(Strings.StatusCompleted);
+            _view.SetStatus(_strings.StatusCompleted);
             await ExecuteAfterStepsAsync(paths.OutputFile, settings);
         }
 
@@ -184,19 +188,19 @@ namespace PDFPass.Main
 
             if (IsNullOrWhiteSpace(userPassword) && IsNullOrWhiteSpace(ownerPassword))
             {
-                await _dialogs.ShowErrorAsync(Strings.NoPasswordEntered);
+                await _dialogs.ShowErrorAsync(_strings.NoPasswordEntered);
                 return;
             }
 
             if (IsNullOrWhiteSpace(userPassword))
             {
-                if (await _dialogs.ShowWarningAsync(Strings.NoReadingPasswordWarning))
+                if (await _dialogs.ShowWarningAsync(_strings.NoReadingPasswordWarning))
                 {
                     return;
                 }
             }
             else if (string.Equals(userPassword, ownerPassword, StringComparison.Ordinal)
-                     && !await _dialogs.ShowWarningAsync(Strings.MatchingPasswordsWarning))
+                     && !await _dialogs.ShowWarningAsync(_strings.MatchingPasswordsWarning))
             {
                 return;
             }
@@ -204,7 +208,7 @@ namespace PDFPass.Main
             if (settings.password_confirm)
             {
                 var confirmedPassword =
-                    await _dialogs.PromptForPasswordAsync(Strings.ConfirmReadingPasswordTitle, Strings.ConfirmReadingPassword);
+                    await _dialogs.PromptForPasswordAsync(_strings.ConfirmReadingPasswordTitle, _strings.ConfirmReadingPassword);
                 if (confirmedPassword == null)
                 {
                     return; // User cancelled
@@ -212,14 +216,14 @@ namespace PDFPass.Main
 
                 if (confirmedPassword != userPassword)
                 {
-                    await _dialogs.ShowErrorAsync(Strings.PasswordsMismatch);
+                    await _dialogs.ShowErrorAsync(_strings.PasswordsMismatch);
                     return;
                 }
 
                 if (!IsNullOrEmpty(ownerPassword))
                 {
-                    var confirmedOwnerPassword = await _dialogs.PromptForPasswordAsync(Strings.ConfirmOwnerPasswordTitle,
-                        Strings.OwnerPasswordSetConfirm);
+                    var confirmedOwnerPassword = await _dialogs.PromptForPasswordAsync(_strings.ConfirmOwnerPasswordTitle,
+                        _strings.OwnerPasswordSetConfirm);
                     if (confirmedOwnerPassword == null)
                     {
                         return; // User cancelled
@@ -227,7 +231,7 @@ namespace PDFPass.Main
 
                     if (confirmedOwnerPassword != ownerPassword)
                     {
-                        await _dialogs.ShowErrorAsync(Strings.OwnerPasswordMismatch);
+                        await _dialogs.ShowErrorAsync(_strings.OwnerPasswordMismatch);
                         return;
                     }
                 }
@@ -235,21 +239,21 @@ namespace PDFPass.Main
 
             try
             {
-                _view.SetStatus(Strings.StatusLocking);
+                _view.SetStatus(_strings.StatusLocking);
                 var options = DesktopLock.GetOptions(settings);
                 await Task.Run(() => _pdfOperations.Lock(paths.InputFile, paths.OutputFile, userPassword,
                     ownerPassword, options, watermarkText, watermarkOpacity, paths.Overwrite));
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{Strings.UnknownError} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownError} {ex.Message}");
                 return;
             }
 
-            _view.SetStatus(Strings.StatusCompleted);
+            _view.SetStatus(_strings.StatusCompleted);
             if (settings.confirmation_dialog_after)
             {
-                await _dialogs.ShowInfoAsync(Strings.LockSuccessful);
+                await _dialogs.ShowInfoAsync(_strings.LockSuccessful);
             }
 
             await ExecuteAfterStepsAsync(paths.OutputFile, settings);
@@ -286,19 +290,19 @@ namespace PDFPass.Main
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{Strings.UnknownErrorShort} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}");
                 return null;
             }
 
             if (paths.InputPath is null)
             {
-                await _dialogs.ShowErrorAsync(Strings.SourceFileDoesNotExist);
+                await _dialogs.ShowErrorAsync(_strings.SourceFileDoesNotExist);
                 return null;
             }
 
             if (paths.OutputPath is null)
             {
-                await _dialogs.ShowErrorAsync(Strings.SourceAndDestinationSame);
+                await _dialogs.ShowErrorAsync(_strings.SourceAndDestinationSame);
                 return null;
             }
 
@@ -334,17 +338,17 @@ namespace PDFPass.Main
             {
                 await RunShellActionAsync(
                     () => _outputShell.RunCommand(settings.run_after_file, settings.run_after_arguments, outputFile),
-                    Strings.CannotRunCommand);
+                    _strings.CannotRunCommand);
             }
 
             if (settings.open_after)
             {
-                await RunShellActionAsync(() => _outputShell.OpenFile(outputFile), Strings.UnknownErrorShort);
+                await RunShellActionAsync(() => _outputShell.OpenFile(outputFile), _strings.UnknownErrorShort);
             }
 
             if (settings.show_folder_after)
             {
-                await RunShellActionAsync(() => _outputShell.RevealFileAsync(outputFile), Strings.UnknownErrorShort);
+                await RunShellActionAsync(() => _outputShell.RevealFileAsync(outputFile), _strings.UnknownErrorShort);
             }
 
             _closeRequested = settings.close_after;
@@ -372,11 +376,11 @@ namespace PDFPass.Main
         private void SetSuggestedOutputFile(string fileName, bool isInputLocked)
         {
             var name = Path.GetFileNameWithoutExtension(fileName);
-            var lockedSuffix = $"-{Strings.Locked}";
+            var lockedSuffix = $"-{_strings.Locked}";
             if (isInputLocked && name.EndsWith(lockedSuffix, StringComparison.OrdinalIgnoreCase))
                 name = name[..^lockedSuffix.Length];
 
-            var suffix = isInputLocked ? $"-{Strings.Unlocked}" : lockedSuffix;
+            var suffix = isInputLocked ? $"-{_strings.Unlocked}" : lockedSuffix;
             var newFileName = $"{name}{suffix}.pdf";
             _lastGeneratedOutputFile = Path.Combine(Path.GetDirectoryName(fileName)!, newFileName);
             _view.OutputFile = _lastGeneratedOutputFile;
@@ -413,7 +417,7 @@ namespace PDFPass.Main
             }
             catch (Exception)
             {
-                await _dialogs.ShowErrorAsync(Strings.FileNotPdfOrDamaged);
+                await _dialogs.ShowErrorAsync(_strings.FileNotPdfOrDamaged);
                 if (_view.InputFile == input)
                 {
                     _view.InputFile = "";

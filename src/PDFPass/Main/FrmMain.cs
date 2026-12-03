@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -10,7 +11,6 @@ using PDFPass.Controls;
 using PDFPass.Input;
 using PDFPass.Localization;
 using PDFPass.Preferences;
-using PDFPass.Resources;
 using static System.String;
 using Clipboard = System.Windows.Forms.Clipboard;
 using MessageBox = System.Windows.Forms.MessageBox;
@@ -23,18 +23,20 @@ namespace PDFPass.Main
         private MainPresenter? _presenter;
         private readonly SettingsState _settings;
         private readonly WindowsSettings _persistence;
+        private readonly LocalizationService _localization;
         private bool _isInputLocked;
         private readonly Image _passwordLockImage;
         private readonly Image _passwordUnlockImage;
 
-        internal FrmMain(SettingsState settings, WindowsSettings persistence)
+        internal FrmMain(SettingsState settings, WindowsSettings persistence, LocalizationService localization)
         {
             _settings = settings;
             _persistence = persistence;
+            _localization = localization;
             InitializeComponent();
             _passwordLockImage = pbPasswordLock.Image!;
             var resources = new ComponentResourceManager(typeof(FrmMain));
-            _passwordUnlockImage = (Image)resources.GetObject("PasswordUnlockImage")!;
+            _passwordUnlockImage = (Image)resources.GetObject("PasswordUnlockImage", CultureInfo.InvariantCulture)!;
             ApplyColors();
             InitializeLanguageButtons();
             txtInputFile.TextChanged += (_, _) => UpdatePasswordButtons();
@@ -51,15 +53,9 @@ namespace PDFPass.Main
             foreach (Control child in nudWatermarkOpacity.Controls)
                 RegisterOpacityTooltip(child);
 
-            // Update UI with localized text
             UpdateUiText();
-
-            // Subscribe to language change events
-            LocalizationManager.LanguageChanged += OnLanguageChanged;
-            Disposed += (_, _) => LocalizationManager.LanguageChanged -= OnLanguageChanged;
+            LanguageHelper.RefreshOnLanguageChanged(this, _localization, UpdateUiText);
         }
-
-        private void OnLanguageChanged(object? sender, EventArgs e) => UpdateUiText();
 
         private void ApplyColors()
         {
@@ -221,20 +217,20 @@ namespace PDFPass.Main
         public Task ShowErrorAsync(string message)
         {
             SetStatus(message);
-            MessageBox.Show(message, Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(message, _localization.Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return Task.CompletedTask;
         }
 
         public Task<bool> ShowWarningAsync(string message)
         {
-            return Task.FromResult(MessageBox.Show(message, Strings.Warning, MessageBoxButtons.YesNo,
+            return Task.FromResult(MessageBox.Show(message, _localization.Strings.Warning, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning) == DialogResult.Yes);
         }
 
         public Task ShowInfoAsync(string message)
         {
             SetStatus(message);
-            MessageBox.Show(message, Strings.Information, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(message, _localization.Strings.Information, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return Task.CompletedTask;
         }
 
@@ -266,11 +262,11 @@ namespace PDFPass.Main
         {
             if (isInputLocked && !_isInputLocked)
             {
-                SetStatus(Strings.StatusReadyOriginalPreserved);
+                SetStatus(_localization.Strings.StatusReadyOriginalPreserved);
             }
-            else if (!isInputLocked && statusLabel.Text == Strings.StatusReadyOriginalPreserved)
+            else if (!isInputLocked && statusLabel.Text == _localization.Strings.StatusReadyOriginalPreserved)
             {
-                SetStatus(Strings.StatusReady);
+                SetStatus(_localization.Strings.StatusReady);
             }
             _isInputLocked = isInputLocked;
             UpdateClipboardButtons();
@@ -308,10 +304,10 @@ namespace PDFPass.Main
 
         private void UpdateModeLabels()
         {
-            label4.Text = _isInputLocked ? Strings.SelectFileToUnlock : Strings.SelectFileToLock;
-            label2.Text = _isInputLocked ? Strings.SelectPathForUnlockedFile : Strings.SelectPathForLockedFile;
-            labelPassword.Text = _isInputLocked ? Strings.Password : Strings.UserPassword;
-            txtPassword.PlaceholderText = _isInputLocked ? Strings.EnterPassword : Strings.EnterUserPassword;
+            label4.Text = _isInputLocked ? _localization.Strings.SelectFileToUnlock : _localization.Strings.SelectFileToLock;
+            label2.Text = _isInputLocked ? _localization.Strings.SelectPathForUnlockedFile : _localization.Strings.SelectPathForLockedFile;
+            labelPassword.Text = _isInputLocked ? _localization.Strings.Password : _localization.Strings.UserPassword;
+            txtPassword.PlaceholderText = _isInputLocked ? _localization.Strings.EnterPassword : _localization.Strings.EnterUserPassword;
             txtPassword.AccessibleName = labelPassword.Text;
             txtPassword.UseSystemPasswordChar = _isInputLocked;
             txtPassword.Width = _isInputLocked
@@ -323,8 +319,8 @@ namespace PDFPass.Main
         private void UpdateUnlockModeText()
         {
             var recovery = rbRecovery.Checked;
-            btnUnlock.Text = recovery ? Strings.Recover : Strings.Unlock;
-            lblUnlockMode.Text = recovery ? $"⚠  {Strings.RecoveryModeDescription}" : Strings.StandardModeDescription;
+            btnUnlock.Text = recovery ? _localization.Strings.Recover : _localization.Strings.Unlock;
+            lblUnlockMode.Text = recovery ? $"⚠  {_localization.Strings.RecoveryModeDescription}" : _localization.Strings.StandardModeDescription;
             lblUnlockMode.BackColor = recovery ? ColorTranslator.FromHtml("#faedcc") : gbUnlockMode.BackColor;
             lblUnlockMode.ForeColor = recovery ? ForeColor : ColorTranslator.FromHtml("#5e5a54");
         }
@@ -333,7 +329,7 @@ namespace PDFPass.Main
         {
             UpdateUnlockModeText();
             if (_isInputLocked)
-                SetStatus(Strings.StatusReadyOriginalPreserved);
+                SetStatus(_localization.Strings.StatusReadyOriginalPreserved);
         }
 
         private void PositionPasswordIcon(PictureBox icon, Label label)
@@ -365,20 +361,20 @@ namespace PDFPass.Main
 
         public Task ShowSettingsAsync()
         {
-            using var dialog = new FrmSettings(_settings, _persistence);
+            using var dialog = new FrmSettings(_settings, _persistence, _localization);
             dialog.ShowDialog(this);
             return Task.CompletedTask;
         }
 
         public Task<bool> ConfirmOverwriteAsync()
         {
-            return Task.FromResult(MessageBox.Show(this, Strings.ConfirmOverwriteFile, Strings.OverwriteFile,
+            return Task.FromResult(MessageBox.Show(this, _localization.Strings.ConfirmOverwriteFile, _localization.Strings.OverwriteFile,
                 MessageBoxButtons.YesNo) == DialogResult.Yes);
         }
 
         public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false)
         {
-            using var input = new FrmInputBox
+            using var input = new FrmInputBox(_localization)
             {
                 Title = title,
                 Prompt = prompt,
@@ -392,69 +388,66 @@ namespace PDFPass.Main
 
         private void UpdateUiText()
         {
+            var strings = _localization.Strings;
+            var culture = _localization.Culture;
+
             // Update form title
-            this.Text = Strings.ApplicationTitle;
-            SetStatus(_isInputLocked ? Strings.StatusReadyOriginalPreserved : Strings.StatusReady);
+            this.Text = strings.ApplicationTitle;
+            SetStatus(_isInputLocked ? strings.StatusReadyOriginalPreserved : strings.StatusReady);
 
             // Update group boxes
-            groupBox1.Text = Strings.InputFile.ToUpper();
-            groupBox2.Text = Strings.OutputFile.ToUpper();
-            groupBox3.Text = Strings.Passwords.ToUpper();
-            gbWatermark.Text = Strings.Watermark.ToUpper();
-            gbUnlockMode.Text = Strings.UnlockMode.ToUpper();
-            rbStandard.Text = Strings.StandardMode;
-            rbRecovery.Text = Strings.RecoveryMode;
+            groupBox1.Text = strings.InputFile.ToUpper(culture);
+            groupBox2.Text = strings.OutputFile.ToUpper(culture);
+            groupBox3.Text = strings.Passwords.ToUpper(culture);
+            gbWatermark.Text = strings.Watermark.ToUpper(culture);
+            gbUnlockMode.Text = strings.UnlockMode.ToUpper(culture);
+            rbStandard.Text = strings.StandardMode;
+            rbRecovery.Text = strings.RecoveryMode;
             UpdateUnlockModeText();
 
             // Update labels
-            label1.Text = Strings.Text;
+            label1.Text = strings.Text;
             UpdateModeLabels();
-            labelOwnerPassword.Text = Strings.OwnerPassword.TrimEnd(':');
-            linkPasswordHelp.Text = Strings.LearnMore;
+            labelOwnerPassword.Text = strings.OwnerPassword.TrimEnd(':');
+            linkPasswordHelp.Text = strings.LearnMore;
             linkPasswordHelp.Left = btnPaste.Right - linkPasswordHelp.Width;
             txtOwnerPassword.SetInputAccessibleName(labelOwnerPassword.Text);
-            txtOwnerPassword.UpdateRevealText();
-            lblCopied.Text = Strings.CopiedToClipboard;
-            lblPasswordLength.Text = Strings.PasswordLengthWarning;
+            txtOwnerPassword.SetRevealLabels(strings.ShowPassword, strings.HidePassword);
+            lblCopied.Text = strings.CopiedToClipboard;
+            lblPasswordLength.Text = strings.PasswordLengthWarning;
             // Show program version
             var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString();
-            lblVersion.Text = $"{Strings.Version}{Join(".", (version ?? "1.0.0").Split('.').Take(3))}";
+            lblVersion.Text = $"{strings.Version}{Join(".", (version ?? "1.0.0").Split('.').Take(3))}";
 
             // Update buttons
-            btnDefaultOwnerPassword.Text = Strings.DefaultPassword;
-            btnClearOwnerPassword.Text = Strings.ClearPassword;
-            btnClose.Text = Strings.Close;
-            btnCopy.Text = Strings.Copy;
-            btnLock.Text = Strings.Lock;
-            btnPasswordGenerate.Text = Strings.Generate;
-            btnPaste.Text = Strings.Paste;
-            btnSettings.Text = Strings.Settings;
+            btnDefaultOwnerPassword.Text = strings.DefaultPassword;
+            btnClearOwnerPassword.Text = strings.ClearPassword;
+            btnClose.Text = strings.Close;
+            btnCopy.Text = strings.Copy;
+            btnLock.Text = strings.Lock;
+            btnPasswordGenerate.Text = strings.Generate;
+            btnPaste.Text = strings.Paste;
+            btnSettings.Text = strings.Settings;
 
             // Update checkbox
-            cbWatermark.Text = Strings.UseWatermark;
-            nudWatermarkOpacity.AccessibleName = Strings.WatermarkOpacity;
+            cbWatermark.Text = strings.UseWatermark;
+            nudWatermarkOpacity.AccessibleName = strings.WatermarkOpacity;
 
             // Update placeholders
-            txtOwnerPassword.PlaceholderText = Strings.EnterOwnerPassword;
+            txtOwnerPassword.PlaceholderText = strings.EnterOwnerPassword;
 
-            // Update combobox items - only if not already populated
-            if (cmbWatermark.Items.Count == 0 || cmbWatermark.Items[0]?.ToString() != Strings.Sample)
-            {
-                var selectedIndex = cmbWatermark.SelectedIndex;
-                var text = cmbWatermark.Text;
-                var hadPresets = cmbWatermark.Items.Count > 0;
-                cmbWatermark.Items.Clear();
-                cmbWatermark.Items.Add(Strings.Sample);
-                cmbWatermark.Items.Add(Strings.WCopy);
-                cmbWatermark.Items.Add(Strings.Confidential);
-                cmbWatermark.Items.Add(Strings.Draft);
-                if (hadPresets && selectedIndex < 0)
-                    cmbWatermark.Text = text;
-                else
-                    cmbWatermark.SelectedIndex = Math.Max(0, selectedIndex);
-            }
+            // Keep the selected preset or custom watermark when translating the list.
+            var selectedIndex = cmbWatermark.SelectedIndex;
+            var text = cmbWatermark.Text;
+            var hadPresets = cmbWatermark.Items.Count > 0;
+            cmbWatermark.Items.Clear();
+            cmbWatermark.Items.AddRange([strings.Sample, strings.WCopy, strings.Confidential, strings.Draft]);
+            if (hadPresets && selectedIndex < 0)
+                cmbWatermark.Text = text;
+            else
+                cmbWatermark.SelectedIndex = Math.Max(0, selectedIndex);
 
-            var fileFilter = $"{Strings.PDFFiles}|*.pdf|{Strings.AllFiles}|*.*";
+            var fileFilter = $"{strings.PDFFiles}|*.pdf|{strings.AllFiles}|*.*";
             dlgOpen.Filter = fileFilter;
             dlgSave.Filter = fileFilter;
         }
@@ -535,7 +528,7 @@ namespace PDFPass.Main
 
         private void linkPasswordHelp_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            LanguageHelper.OpenDocumentation("passwords");
+            LanguageHelper.OpenDocumentation("passwords", _localization.Culture);
         }
 
         private void btnClearOwnerPassword_Click(object sender, EventArgs e)
@@ -552,7 +545,7 @@ namespace PDFPass.Main
         private void RegisterOpacityTooltip(Control control)
         {
             control.MouseHover += (sender, e) =>
-                watermarkOpacityTooltip.Show(Strings.Opacity, nudWatermarkOpacity,
+                watermarkOpacityTooltip.Show(_localization.Strings.Opacity, nudWatermarkOpacity,
                     new Point(0, nudWatermarkOpacity.ClientSize.Height + 4), watermarkOpacityTooltip.AutoPopDelay);
             control.MouseLeave += (sender, e) => watermarkOpacityTooltip.Hide(nudWatermarkOpacity);
         }
@@ -645,7 +638,7 @@ namespace PDFPass.Main
                 (Code: "fi-FI", Name: "Suomi")
             };
             var resources = new ComponentResourceManager(typeof(FrmMain));
-            using var flags = (Bitmap)resources.GetObject("LanguageFlags")!;
+            using var flags = (Bitmap)resources.GetObject("LanguageFlags", CultureInfo.InvariantCulture)!;
             var flagWidth = flags.Width / languages.Length;
             var buttonWidth = languagePanel.Width / languages.Length;
             languagePanel.Left = groupBox1.Right - languagePanel.Width;
@@ -669,13 +662,13 @@ namespace PDFPass.Main
                 button.Disposed += (_, _) => image.Dispose();
                 button.Click += (_, _) =>
                 {
-                    if (code == _settings.language) return;
+                    if (code == _settings.language && code == _localization.Culture.Name) return;
 
-                    var saved = _persistence.TrySaveLanguage(_settings, code);
-                    LocalizationManager.SetLanguage(code);
+                    var saved = code == _settings.language || _persistence.TrySaveLanguage(_settings, code);
+                    _localization.SetLanguage(code);
                     if (!saved)
                     {
-                        MessageBox.Show(this, Strings.PreferencesSaveFailed, Strings.ErrorTitle,
+                        MessageBox.Show(this, _localization.Strings.PreferencesSaveFailed, _localization.Strings.ErrorTitle,
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 };

@@ -4,6 +4,8 @@ Compose one `MainPresenter` per main window with its own view, dialogs, model, a
 
 Pass the owning host's `SettingsState` to `MainPresenter` and to `PdfFileProcessor` when using the synchronous processor. Each processor reads lock options from its supplied state when locking starts.
 
+Create a `LocalizationService` from the saved language when composing a desktop host. Inject that instance into the main form, dialogs, presenter, and any synchronous file processor used by that host. Use its `Strings` accessor for typed RESX lookups and `GetFormattedString` for culture-aware formatting. Pass its `Culture` explicitly when applying other culture-sensitive operations such as heading casing.
+
 | Contract | Responsibility |
 | --- | --- |
 | `IMainView` | Read or update input fields and mode, show status, disable workflow controls while busy, and close the window when requested. |
@@ -33,10 +35,15 @@ The presenter accepts one workflow at a time per window, from initialization, in
 
 Expected filesystem and PDF errors go through the existing dialogs and skip success actions. After a successful write, the presenter reports completion and runs the configured command, open, reveal, and close actions in order. A shell failure is reported and later configured actions still run. The caller should observe the returned task for any adapter failure that escapes workflow error handling. The busy flag is released in a finally block.
 
-## Output safety and retained coupling
+## Language switching
+
+Each localization instance owns its selected culture. The service passes that culture to RESX lookup and formatting, including on background threads. It leaves the calling thread's culture and UI culture alone. Lookups can run concurrently, and a formatted lookup uses the same culture for the template and its arguments.
+
+Call `SetLanguage` on the owning UI thread in WinForms. An actual language change synchronously raises that instance's `LanguageChanged` event. Views that subscribe refresh from the current strings and unsubscribe on disposal. A host that switches language off the UI thread must dispatch view updates to the owning thread. Future automatically suggested filenames use the selected language. Existing output field text is preserved when the language changes.
+
+## Output safety
 
 - The presenter carries the captured destination and its overwrite decision into Core. An output that appears after the absent-file check is preserved. Approval for an existing output applies to the destination path. The default writer retains Core's staging and replacement rules, same-path check, and platform-specific output protection. Custom PDF adapters must enforce the same overwrite contract at write time. See the [output safety audit](engineering-hardening-audit.md).
 - Desktop workflows use local filesystem paths and existing localized filename suggestions. Each accepted workflow captures the process working directory once. Relative input and output paths resolve against that directory, including during startup inspection followed by immediate locking. PDF adapters and output shell callbacks receive the resolved absolute paths. The view keeps its existing path text and localized suggestions. The presenter serializes each window's workflow, while the filesystem and Core govern separate windows or processes targeting the same path.
-- Localization still uses the shared `LocalizationManager` to preserve the existing string lookup and language switching. Windows in one process share the selected language. Language change events run on the calling thread, so subscribers on another UI thread must dispatch updates to their own thread. WinForms removes its language handler on disposal. Output naming and post-processing order remain shared workflow policy.
 
 Presentation targets portable .NET and depends on Core. Toolkit controls, native dialogs, clipboard access, shell launching, and password protection live in host adapters.

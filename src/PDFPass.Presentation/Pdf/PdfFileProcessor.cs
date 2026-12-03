@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using PDFPass.Localization;
 using PDFPass.Preferences;
 using PDFPass.Resources;
 
@@ -8,11 +9,14 @@ namespace PDFPass.Pdf
     public class PdfFileProcessor
     {
         private readonly SettingsState _settings;
+        private readonly Strings _strings;
 
-        public PdfFileProcessor(SettingsState settings)
+        public PdfFileProcessor(SettingsState settings, LocalizationService localization)
         {
             ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(localization);
             _settings = settings;
+            _strings = localization.Strings;
         }
 
         public ProcessResult Lock(string inputFile, string outputFile, string userPassword, string ownerPassword, bool applyWatermark, string watermarkText)
@@ -24,20 +28,20 @@ namespace PDFPass.Pdf
             // Ensure input file exists.
             if (!File.Exists(inputFile))
             {
-                return new ProcessResult(false, Strings.SourceFileDoesNotExist);
+                return new ProcessResult(false, _strings.SourceFileDoesNotExist);
             }
 
             // Verify password if at least 1 pwd
             if (string.IsNullOrWhiteSpace(userPassword) && string.IsNullOrWhiteSpace(ownerPassword))
             {
-                return new ProcessResult(false, Strings.NoPasswordEntered);
+                return new ProcessResult(false, _strings.NoPasswordEntered);
             }
 
             try
             {
                 if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
                 {
-                    return new ProcessResult(false, Strings.SourceAndDestinationSame);
+                    return new ProcessResult(false, _strings.SourceAndDestinationSame);
                 }
 
                 var options = DesktopLock.GetOptions(_settings);
@@ -50,7 +54,7 @@ namespace PDFPass.Pdf
             }
             catch (Exception ex)
             {
-                return new ProcessResult(false, $@"{Strings.UnknownError}{ex.Message}");
+                return new ProcessResult(false, $@"{_strings.UnknownError}{ex.Message}");
             }
 
             return new ProcessResult(true);
@@ -65,30 +69,30 @@ namespace PDFPass.Pdf
             // Ensure input file exists.
             if (!File.Exists(inputFile))
             {
-                return new ProcessResult(false, Strings.SourceFileDoesNotExist);
+                return new ProcessResult(false, _strings.SourceFileDoesNotExist);
             }
 
             // Verify password:
             if (password == string.Empty)
             {
-                return new ProcessResult(false, Strings.NoPasswordEntered);
+                return new ProcessResult(false, _strings.NoPasswordEntered);
             }
 
             try
             {
                 if (PdfUtils.AreEquivalentPaths(inputFile, outputFile))
                 {
-                    return new ProcessResult(false, Strings.SourceAndDestinationSame);
+                    return new ProcessResult(false, _strings.SourceAndDestinationSame);
                 }
 
                 if (!PdfUtils.IsPasswordCorrect(inputFile, password))
                 {
-                    return new ProcessResult(false, Strings.IncorrectPassword);
+                    return new ProcessResult(false, _strings.IncorrectPassword);
                 }
 
                 if (!PdfUtils.IsPasswordWithFullPermissions(inputFile, password))
                 {
-                    return new ProcessResult(false, Strings.OwnerPasswordRequired);
+                    return new ProcessResult(false, _strings.OwnerPasswordRequired);
                 }
 
                 PdfUtils.WriteUnlockedPdf(inputFile, outputFile, password);
@@ -96,7 +100,7 @@ namespace PDFPass.Pdf
             catch (Exception exception)
             {
                 Console.WriteLine(exception.ToString());
-                return new ProcessResult(false, Strings.UnknownErrorShort);
+                return new ProcessResult(false, _strings.UnknownErrorShort);
             }
 
             return new ProcessResult(true);
