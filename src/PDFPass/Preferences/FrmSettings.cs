@@ -17,10 +17,6 @@ namespace PDFPass.Preferences
         private readonly SettingsState _settings;
         private readonly WindowsSettings _persistence;
 
-        public FrmSettings() : this(Settings.DefaultState, WindowsSettings.Create())
-        {
-        }
-
         internal FrmSettings(SettingsState settings, WindowsSettings persistence)
         {
             _settings = settings;
@@ -167,9 +163,9 @@ namespace PDFPass.Preferences
             // Load encryption types with localized descriptions
             var encryptionTypes = new Dictionary<int, string>
             {
-                { (int)Settings.EncryptionType.AES_256, Strings.AES256Recommended },
-                { (int)Settings.EncryptionType.AES_128, Strings.AES128 },
-                { (int)Settings.EncryptionType.RC4_128, Strings.RC4128 }
+                { (int)EncryptionType.AES_256, Strings.AES256Recommended },
+                { (int)EncryptionType.AES_128, Strings.AES128 },
+                { (int)EncryptionType.RC4_128, Strings.RC4128 }
             };
 
             // Attach datasource to combo box.
@@ -248,7 +244,7 @@ namespace PDFPass.Preferences
 
             // Encryption options
             if (cboEncryptionType.SelectedValue != null)
-                edited.encryption_type = (Settings.EncryptionType)cboEncryptionType.SelectedValue;
+                edited.encryption_type = (EncryptionType)cboEncryptionType.SelectedValue;
             edited.encrypt_metadata = chkEncryptMetadata.Checked;
             edited.allow_printing = chkPrinting.Checked;
             edited.allow_degraded_printing = chkDegradedPrinting.Checked;
@@ -269,8 +265,6 @@ namespace PDFPass.Preferences
 
             var passwordSaved = txtOwnerPassword.Text == _settings.owner_password ||
                 _persistence.TrySaveOwnerPassword(_settings, txtOwnerPassword.Text);
-            if (ReferenceEquals(_settings, Settings.DefaultState))
-                Settings.CallNotify();
 
             if (!passwordSaved)
             {

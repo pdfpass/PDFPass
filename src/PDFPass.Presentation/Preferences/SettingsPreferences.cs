@@ -16,7 +16,7 @@ public sealed record SettingsPreferences
     public bool show_folder_after { get; set; }
     public bool open_after { get; set; }
     public bool confirmation_dialog_after { get; set; }
-    public Settings.EncryptionType encryption_type { get; set; } = Settings.EncryptionType.AES_256;
+    public EncryptionType encryption_type { get; set; } = EncryptionType.AES_256;
     public bool encrypt_metadata { get; set; }
     public bool allow_printing { get; set; }
     public bool allow_degraded_printing { get; set; }
@@ -55,7 +55,7 @@ public sealed record SettingsPreferences
             switch (property.GetValue(this))
             {
                 case bool flag: store.Write(name, flag); break;
-                case Settings.EncryptionType encryption: store.Write(name, (int)encryption); break;
+                case EncryptionType encryption: store.Write(name, (int)encryption); break;
                 case string text: store.Write(name, text); break;
             }
         }
@@ -97,15 +97,15 @@ public sealed record SettingsPreferences
             else if (value is string text && int.TryParse(text, out var parsed))
                 property.SetValue(this, parsed == 1);
         }
-        else if (property.PropertyType == typeof(Settings.EncryptionType))
+        else if (property.PropertyType == typeof(EncryptionType))
         {
             if (value is string text && int.TryParse(text, out var parsed))
                 value = parsed;
 
             if (value is int number)
-                property.SetValue(this, Enum.IsDefined((Settings.EncryptionType)number)
-                    ? (Settings.EncryptionType)number
-                    : Settings.EncryptionType.AES_256);
+                property.SetValue(this, Enum.IsDefined((EncryptionType)number)
+                    ? (EncryptionType)number
+                    : EncryptionType.AES_256);
         }
         else if (value is string text)
         {
@@ -117,14 +117,14 @@ public sealed record SettingsPreferences
     {
         run_after_file = run_after_file ?? string.Empty,
         run_after_arguments = run_after_arguments ?? string.Empty,
-        encryption_type = Enum.IsDefined(encryption_type) ? encryption_type : Settings.EncryptionType.AES_256,
+        encryption_type = Enum.IsDefined(encryption_type) ? encryption_type : EncryptionType.AES_256,
         language = language ?? "sk-SK"
     };
 
     private static object ToStoreValue(object value) => value switch
     {
         bool flag => flag ? 1 : 0,
-        Settings.EncryptionType encryption => (int)encryption,
+        EncryptionType encryption => (int)encryption,
         _ => value
     };
 }

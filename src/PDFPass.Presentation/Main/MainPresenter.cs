@@ -21,11 +21,6 @@ namespace PDFPass.Main
         private const int PwLengthMin = 12;
         private const int PwLengthMax = 24;
 
-        public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell)
-            : this(view, model, dialogs, outputShell, Settings.DefaultState)
-        {
-        }
-
         public MainPresenter(IMainView view, MainModel model, IMainDialogs dialogs, IOutputShell outputShell,
             SettingsState settings, IPdfOperations? pdfOperations = null)
         {

@@ -57,7 +57,7 @@ public sealed class SettingsState
         set => _preferences.confirmation_dialog_after = value;
     }
 
-    public Settings.EncryptionType encryption_type
+    public EncryptionType encryption_type
     {
         get => _preferences.encryption_type;
         set => _preferences.encryption_type = value;

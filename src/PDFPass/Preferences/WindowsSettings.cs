@@ -33,11 +33,7 @@ internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretSto
         if (preferences is not null)
             state.Load(preferences);
 
-        var passwordLoaded = secrets is not null && state.TryLoadOwnerPassword(secrets, _canCreateOwnerPassword);
-        if (ReferenceEquals(state, Settings.DefaultState))
-            Settings.CallNotify();
-
-        return passwordLoaded;
+        return secrets is not null && state.TryLoadOwnerPassword(secrets, _canCreateOwnerPassword);
     }
 
     internal bool TrySavePreferences(SettingsState state, SettingsState edited)

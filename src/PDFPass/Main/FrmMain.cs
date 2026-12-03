@@ -27,10 +27,6 @@ namespace PDFPass.Main
         private readonly Image _passwordLockImage;
         private readonly Image _passwordUnlockImage;
 
-        public FrmMain() : this(Settings.DefaultState, WindowsSettings.Create())
-        {
-        }
-
         internal FrmMain(SettingsState settings, WindowsSettings persistence)
         {
             _settings = settings;

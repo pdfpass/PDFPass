@@ -9,6 +9,8 @@
 
 Keep Core, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Put GUI framework references and OS-specific integrations in the desktop host. Preserve the existing guarded filesystem code in Core for shared path comparison and safe PDF replacement, including Windows ACLs and EFS and Unix file modes. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
 
+Create and load a `SettingsState` for each desktop host. Pass it explicitly to `MainPresenter`, the preferences UI, and `PdfFileProcessor` when using the synchronous processor. Keep the preference names, defaults, and persisted numeric values of `EncryptionType` compatible with existing JSON settings and Registry migration.
+
 ### Dialog contracts
 
 Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before refreshing views, writing files, or continuing the workflow. Warning and overwrite dialogs return `true` for Yes. Password prompts return `null` on cancellation and honor `allowPasswordReveal`. Keep WinForms modal dialogs on the UI thread and complete their tasks after the dialogs close. Await presenter calls in UI event handlers and reserve `async void` for those handlers.

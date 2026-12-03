@@ -5,13 +5,6 @@ namespace PDFPass.Pdf;
 
 internal static class DesktopEncryption
 {
-    internal static WriterProperties CreateWriterProperties(string userPassword, string? ownerPassword)
-    {
-        var options = GetOptions(Settings.DefaultState);
-        return PdfUtils.CreateEncryptionWriterProperties(userPassword, ownerPassword, options.Permissions,
-            options.EncryptionFlags);
-    }
-
     internal static PdfEncryptionOptions GetOptions(SettingsState settings)
     {
         var encryptionProperties = (int)settings.encryption_type;

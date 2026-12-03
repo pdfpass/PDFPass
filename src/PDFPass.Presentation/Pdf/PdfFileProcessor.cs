@@ -1,11 +1,20 @@
 using System;
 using System.IO;
+using PDFPass.Preferences;
 using PDFPass.Resources;
 
 namespace PDFPass.Pdf
 {
     public class PdfFileProcessor
     {
+        private readonly SettingsState _settings;
+
+        public PdfFileProcessor(SettingsState settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            _settings = settings;
+        }
+
         public ProcessResult Encrypt(string inputFile, string outputFile, string userPassword, string ownerPassword, bool applyWatermark, string watermarkText)
         {
             // Clean up text
@@ -31,7 +40,9 @@ namespace PDFPass.Pdf
                     return new ProcessResult(false, Strings.SourceAndDestinationSame);
                 }
 
-                var writerProperties = DesktopEncryption.CreateWriterProperties(userPassword, ownerPassword);
+                var options = DesktopEncryption.GetOptions(_settings);
+                var writerProperties = PdfUtils.CreateEncryptionWriterProperties(userPassword, ownerPassword,
+                    options.Permissions, options.EncryptionFlags);
 
                 var waterMark = applyWatermark ? watermarkText : string.Empty;
 

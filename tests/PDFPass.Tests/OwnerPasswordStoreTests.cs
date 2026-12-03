@@ -30,7 +30,7 @@ public sealed class OwnerPasswordStoreTests : IDisposable
             : null;
         Registry.SetValue(RegistryPath, ValueName, (object?)legacyBytes ?? password,
             protectedLegacyValue ? RegistryValueKind.Binary : RegistryValueKind.String);
-        Registry.SetValue(RegistryPath, "encryption_type", (int)Settings.EncryptionType.AES_128, RegistryValueKind.DWord);
+        Registry.SetValue(RegistryPath, "encryption_type", 2, RegistryValueKind.DWord);
         Registry.SetValue(RegistryPath, "SHOW_FOLDER_AFTER", 1, RegistryValueKind.DWord);
         Registry.SetValue(RegistryPath, "language", "cs-CZ", RegistryValueKind.String);
 
@@ -40,7 +40,7 @@ public sealed class OwnerPasswordStoreTests : IDisposable
         Assert.True(SettingsMigration.TryRun(settings, secrets, legacy.ReadPreferences, legacy.ReadOwnerPassword));
 
         var preferences = settings.ReadPreferences();
-        Assert.Equal(Settings.EncryptionType.AES_128, preferences.encryption_type);
+        Assert.Equal(EncryptionType.AES_128, preferences.encryption_type);
         Assert.True(preferences.show_folder_after);
         Assert.Equal("cs-CZ", preferences.language);
         Assert.Equal(password, secrets.ReadOwnerPassword());
@@ -58,7 +58,7 @@ public sealed class OwnerPasswordStoreTests : IDisposable
             Assert.Equal(password, key.GetValue(ValueName));
         Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("encryption_type"));
         Assert.Equal(RegistryValueKind.String, key.GetValueKind("language"));
-        Assert.Equal((int)Settings.EncryptionType.AES_128, key.GetValue("encryption_type"));
+        Assert.Equal(2, key.GetValue("encryption_type"));
         Assert.Equal("cs-CZ", key.GetValue("language"));
 
         Assert.True(SettingsMigration.TryRun(settings, secrets,
