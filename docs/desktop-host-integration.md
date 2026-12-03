@@ -1,14 +1,25 @@
 ﻿# Desktop host integration
 
-Compose one `MainPresenter` per main window with its own view, dialogs, model, and settings state. Load a `SettingsState` through the host's `ISettingsStore`, then share that instance with the presenter and preferences UI. Apply the startup paths, passwords, and immediate-run flag before awaiting `InitializeAsync`. WinForms composes these dependencies in `Program` and starts the presenter from the form's Load event.
+Compose one `MainPresenter` per main window with its own view, dialogs, model, and settings state. Load ordinary preferences into a `SettingsState` through `ISettingsStore` and load the owner password independently through `ISecretStore`. Share that state instance with the presenter and preferences UI. Apply the startup paths, passwords, and immediate-run flag before awaiting `InitializeAsync`. WinForms composes these dependencies in `Program` and starts the presenter from the form's Load event.
 
 | Contract | Responsibility |
 | --- | --- |
 | `IMainView` | Read or update input fields and mode, show status, disable workflow controls while busy, and close the window when requested. |
 | `IMainDialogs` | Show host-owned dialogs. Complete the task when the dialog closes. Warnings and overwrite prompts return true for Yes. Password prompts return null on cancellation and honor `allowPasswordReveal`. A saved settings dialog updates the shared settings instance before returning. |
 | `IOutputShell` | Launch commands, open output, and reveal output in the host's file manager. In the three-argument `RunCommand` overload, preserve the configured argument string and append the supplied output path as one argument using the host's syntax. WinForms quotes the appended path. The default overload implementation preserves the previous raw concatenation for existing adapters. The presenter awaits `RevealFileAsync`; the default implementation calls the existing synchronous adapter method. WinForms resolves the shell item on a worker and asks Windows Explorer to select it on the UI thread. |
-| `ISettingsStore` | Persist preferences and handle owner passwords through the dedicated read and write methods. WinForms uses the Registry and current-user DPAPI, including the existing legacy password migration. |
+| `ISettingsStore` | Load and save ordinary preferences. `JsonSettingsStore` persists a versioned `SettingsPreferences` snapshot. The preferences dialog merges edited fields into the latest snapshot, and language changes remain a separate update. |
+| `ISecretStore` | Read a host-protected owner password and support atomic read-modify-write. Return null for a missing password and surface access or protection errors to the caller. WinForms uses current-user DPAPI. |
 | `IPdfOperations` | Provide synchronous local-path validation, inspection, password checks, and PDF writes. The default adapter delegates PDF work and path equivalence to Core. Tests can pass a fake adapter to control results, timing, and failures. |
+
+## Persistence and migration
+
+WinForms stores `settings.json` under `LocalApplicationData/PDFPass`. Its schema uses `schema_version` and a typed `preferences` object with the existing preference names. The JSON file contains ordinary preferences only. The store writes and flushes a temporary file in the same directory, then replaces the destination under a cross-process file lock. Missing, invalid, or inaccessible JSON loads defaults. An explicit save can repair invalid JSON. A file with an unsupported schema version is preserved.
+
+The Windows secret adapter stores the owner password in `owner-password.bin` under the same directory, protected with current-user DPAPI. The adapter serializes password updates independently of preferences. A missing or empty password gets a generated default after migration. If secure storage is unavailable, the host can continue with ordinary preferences and credentials supplied for the current operation.
+
+WinForms checks for the legacy `HKCU\Software\PDFPASS` key only until `settings.json.migrated` records migration completion. The initial check enumerates the parent key, so a fresh profile never opens or creates the application key. Migration imports and verifies ordinary preferences, then transfers and verifies the owner password in the secure store. If the initial Registry read fails, a retry imports the legacy values for fields the user has left untouched. If password transfer fails after preference import, a retry preserves the current JSON preferences and any password already stored in the destination. Legacy Registry values remain intact, including older plaintext Registry values. No Registry writes occur during migration.
+
+New hosts can reuse `JsonSettingsStore` with a host-selected path and provide their own `ISecretStore` implementation. The persistence contracts have no GUI dependency.
 
 ## Threading and window lifetime
 

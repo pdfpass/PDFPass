@@ -22,17 +22,19 @@ namespace PDFPass.Main
     {
         private MainPresenter? _presenter;
         private readonly SettingsState _settings;
+        private readonly WindowsSettings _persistence;
         private bool _isInputEncrypted;
         private readonly Image _passwordLockImage;
         private readonly Image _passwordUnlockImage;
 
-        public FrmMain() : this(Settings.DefaultState)
+        public FrmMain() : this(Settings.DefaultState, WindowsSettings.Create())
         {
         }
 
-        internal FrmMain(SettingsState settings)
+        internal FrmMain(SettingsState settings, WindowsSettings persistence)
         {
             _settings = settings;
+            _persistence = persistence;
             InitializeComponent();
             _passwordLockImage = pbPasswordLock.Image!;
             var resources = new ComponentResourceManager(typeof(FrmMain));
@@ -367,7 +369,7 @@ namespace PDFPass.Main
 
         public Task ShowSettingsAsync()
         {
-            using var dialog = new FrmSettings(_settings);
+            using var dialog = new FrmSettings(_settings, _persistence);
             dialog.ShowDialog(this);
             return Task.CompletedTask;
         }
@@ -673,8 +675,13 @@ namespace PDFPass.Main
                 {
                     if (code == _settings.language) return;
 
-                    _settings.SaveLanguage(RegistrySettingsStore.Instance, code);
+                    var saved = _persistence.TrySaveLanguage(_settings, code);
                     LocalizationManager.SetLanguage(code);
+                    if (!saved)
+                    {
+                        MessageBox.Show(this, Strings.PreferencesSaveFailed, Strings.ErrorTitle,
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
                 };
                 languageToolTip.SetToolTip(button, name);
                 languagePanel.Controls.Add(button);

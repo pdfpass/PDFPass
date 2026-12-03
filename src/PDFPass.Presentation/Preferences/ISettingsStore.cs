@@ -1,4 +1,4 @@
-﻿namespace PDFPass.Preferences;
+namespace PDFPass.Preferences;
 
 public interface ISettingsStore
 {
@@ -6,6 +6,9 @@ public interface ISettingsStore
     void Write(string name, bool value);
     void Write(string name, int value);
     void Write(string name, string value);
-    string ReadOwnerPassword();
-    void WriteOwnerPassword(string password);
+
+    SettingsPreferences ReadPreferences() => SettingsPreferences.ReadFrom(Read);
+
+    // Language is saved separately so a dialog save preserves the latest language selection.
+    void WritePreferences(SettingsPreferences preferences) => preferences.WriteTo(this);
 }

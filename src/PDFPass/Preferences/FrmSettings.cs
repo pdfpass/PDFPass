@@ -15,14 +15,16 @@ namespace PDFPass.Preferences
     public partial class FrmSettings : Form
     {
         private readonly SettingsState _settings;
+        private readonly WindowsSettings _persistence;
 
-        public FrmSettings() : this(Settings.DefaultState)
+        public FrmSettings() : this(Settings.DefaultState, WindowsSettings.Create())
         {
         }
 
-        internal FrmSettings(SettingsState settings)
+        internal FrmSettings(SettingsState settings, WindowsSettings persistence)
         {
             _settings = settings;
+            _persistence = persistence;
             InitializeComponent();
             ApplyColors();
 
@@ -175,18 +177,14 @@ namespace PDFPass.Preferences
             cboEncryptionType.DisplayMember = "Value";
             cboEncryptionType.ValueMember = "Key";
 
-            //Set combo to value from Settings (Registry)
+            // Select the configured encryption type.
             cboEncryptionType.SelectedIndex =
                 cboEncryptionType.FindStringExact(encryptionTypes[(int)_settings.encryption_type]);
         }
 
         private void frmSettings_Load(object sender, EventArgs e)
         {
-            // Load settings from registry.
-            if (ReferenceEquals(_settings, Settings.DefaultState))
-                Settings.Load(RegistrySettingsStore.Instance);
-            else
-                _settings.Load(RegistrySettingsStore.Instance);
+            _persistence.Load(_settings);
 
             // Populate settings to form controls
             chkRun.Checked = _settings.run_after;
@@ -238,35 +236,48 @@ namespace PDFPass.Preferences
                 }
             }
 
-            // Save settings
-            _settings.run_after = chkRun.Checked;
-            _settings.run_after_file = txtRun.Text;
-            _settings.run_after_arguments = txtArguments.Text;
-            _settings.password_confirm = chkPasswordConfirmation.Checked;
-            _settings.close_after = chkCloseAfterCompletion.Checked;
-            _settings.show_folder_after = chkShowFolder.Checked;
-            _settings.open_after = chkOpen.Checked;
-            _settings.confirmation_dialog_after = chkConfirmationDialog.Checked;
+            var edited = _settings.Snapshot();
+            edited.run_after = chkRun.Checked;
+            edited.run_after_file = txtRun.Text;
+            edited.run_after_arguments = txtArguments.Text;
+            edited.password_confirm = chkPasswordConfirmation.Checked;
+            edited.close_after = chkCloseAfterCompletion.Checked;
+            edited.show_folder_after = chkShowFolder.Checked;
+            edited.open_after = chkOpen.Checked;
+            edited.confirmation_dialog_after = chkConfirmationDialog.Checked;
 
             // Encryption options
             if (cboEncryptionType.SelectedValue != null)
-                _settings.encryption_type = (Settings.EncryptionType)cboEncryptionType.SelectedValue;
-            _settings.encrypt_metadata = chkEncryptMetadata.Checked;
-            _settings.allow_printing = chkPrinting.Checked;
-            _settings.allow_degraded_printing = chkDegradedPrinting.Checked;
-            _settings.allow_modifying = chkModifying.Checked;
-            _settings.allow_modifying_annotations = chkNotations.Checked;
-            _settings.allow_copying = chkCopying.Checked;
-            _settings.allow_form_fill = chkForms.Checked;
-            _settings.allow_assembly = chkAssembly.Checked;
-            _settings.allow_screenreaders = chkScreenreaders.Checked;
-            _settings.owner_password = txtOwnerPassword.Text;
-            _settings.always_default_owner_password = chkAlwaysDefaultOwnerPassword.Checked;
+                edited.encryption_type = (Settings.EncryptionType)cboEncryptionType.SelectedValue;
+            edited.encrypt_metadata = chkEncryptMetadata.Checked;
+            edited.allow_printing = chkPrinting.Checked;
+            edited.allow_degraded_printing = chkDegradedPrinting.Checked;
+            edited.allow_modifying = chkModifying.Checked;
+            edited.allow_modifying_annotations = chkNotations.Checked;
+            edited.allow_copying = chkCopying.Checked;
+            edited.allow_form_fill = chkForms.Checked;
+            edited.allow_assembly = chkAssembly.Checked;
+            edited.allow_screenreaders = chkScreenreaders.Checked;
+            edited.always_default_owner_password = chkAlwaysDefaultOwnerPassword.Checked;
 
+            if (!_persistence.TrySavePreferences(_settings, edited))
+            {
+                MessageBox.Show(this, Strings.PreferencesSaveFailed, Strings.ErrorTitle,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var passwordSaved = txtOwnerPassword.Text == _settings.owner_password ||
+                _persistence.TrySaveOwnerPassword(_settings, txtOwnerPassword.Text);
             if (ReferenceEquals(_settings, Settings.DefaultState))
-                Settings.Save(RegistrySettingsStore.Instance);
-            else
-                _settings.Save(RegistrySettingsStore.Instance);
+                Settings.CallNotify();
+
+            if (!passwordSaved)
+            {
+                MessageBox.Show(this, Strings.OwnerPasswordStorageUnavailable, Strings.ErrorTitle,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             // Close settings window
             Close();

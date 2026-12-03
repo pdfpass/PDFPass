@@ -102,6 +102,9 @@ namespace PDFPass.Resources
         public static string IncorrectPassword => LocalizationManager.GetString(nameof(IncorrectPassword));
         public static string OwnerPasswordRequired => LocalizationManager.GetString(nameof(OwnerPasswordRequired));
         public static string Information => LocalizationManager.GetString(nameof(Information));
+        public static string PreferencesSaveFailed => LocalizationManager.GetString(nameof(PreferencesSaveFailed));
+        public static string OwnerPasswordStorageUnavailable => LocalizationManager.GetString(nameof(OwnerPasswordStorageUnavailable));
+        public static string SettingsMigrationPending => LocalizationManager.GetString(nameof(SettingsMigrationPending));
         public static string UnknownErrorShort => LocalizationManager.GetString(nameof(UnknownErrorShort));
         public static string CannotRunCommand => LocalizationManager.GetString(nameof(CannotRunCommand));
 
