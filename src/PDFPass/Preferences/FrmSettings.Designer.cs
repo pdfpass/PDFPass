@@ -58,8 +58,8 @@ namespace PDFPass.Preferences
 	        chkModifying = new System.Windows.Forms.CheckBox();
 	        chkCopying = new System.Windows.Forms.CheckBox();
 	        chkPrinting = new System.Windows.Forms.CheckBox();
-	        chkEncryptMetadata = new System.Windows.Forms.CheckBox();
-	        cboEncryptionType = new System.Windows.Forms.ComboBox();
+	        chkLockMetadata = new System.Windows.Forms.CheckBox();
+	        cboLockAlgorithm = new System.Windows.Forms.ComboBox();
 	        chkPasswordConfirmation = new System.Windows.Forms.CheckBox();
 	        lblOwnerPassword = new System.Windows.Forms.Label();
 	        label3 = new System.Windows.Forms.Label();
@@ -130,7 +130,7 @@ namespace PDFPass.Preferences
 	        groupBox1.Size = new System.Drawing.Size(457, 170);
 	        groupBox1.TabIndex = 17;
 	        groupBox1.TabStop = false;
-	        groupBox1.Text = " Po úspešnom zašifrovaní ";
+	        groupBox1.Text = "Po uzamknutí";
 	        // 
 	        // label6
 	        // 
@@ -200,7 +200,7 @@ namespace PDFPass.Preferences
 	        chkConfirmationDialog.Name = "chkConfirmationDialog";
 	        chkConfirmationDialog.Size = new System.Drawing.Size(180, 19);
 	        chkConfirmationDialog.TabIndex = 21;
-	        chkConfirmationDialog.Text = "Open Encryption Success Dialog";
+	        chkConfirmationDialog.Text = "Zobraziť potvrdenie o uzamknutí";
 	        chkConfirmationDialog.UseVisualStyleBackColor = true;
 	        //
 	        // btnRunBrowse
@@ -254,8 +254,8 @@ namespace PDFPass.Preferences
 	        // 
 	        groupBox2.Controls.Add(chkAlwaysDefaultOwnerPassword);
 	        groupBox2.Controls.Add(txtOwnerPassword);
-	        groupBox2.Controls.Add(chkEncryptMetadata);
-	        groupBox2.Controls.Add(cboEncryptionType);
+	        groupBox2.Controls.Add(chkLockMetadata);
+	        groupBox2.Controls.Add(cboLockAlgorithm);
 	        groupBox2.Controls.Add(chkPasswordConfirmation);
 	        groupBox2.Controls.Add(lblOwnerPassword);
 	        groupBox2.Controls.Add(label3);
@@ -267,7 +267,7 @@ namespace PDFPass.Preferences
 	        groupBox2.Size = new System.Drawing.Size(457, 140);
 	        groupBox2.TabIndex = 15;
 	        groupBox2.TabStop = false;
-	        groupBox2.Text = " Možnosti šifrovania ";
+	        groupBox2.Text = "Možnosti uzamknutia";
 	        //
 	        // grpPermissions
 	        //
@@ -423,29 +423,29 @@ namespace PDFPass.Preferences
 	        chkPrinting.Text = "Povoliť tlač (vysoké rozlíšenie)";
 	        chkPrinting.UseVisualStyleBackColor = true;
 	        // 
-	        // chkEncryptMetadata
-	        // 
-	        chkEncryptMetadata.AutoSize = true;
-	        chkEncryptMetadata.Font = new System.Drawing.Font("Segoe UI", 9F);
-	        chkEncryptMetadata.Location = new System.Drawing.Point(235, 28);
-	        chkEncryptMetadata.Margin = new System.Windows.Forms.Padding(2);
-	        chkEncryptMetadata.Name = "chkEncryptMetadata";
-	        chkEncryptMetadata.Size = new System.Drawing.Size(132, 19);
-	        chkEncryptMetadata.TabIndex = 1;
-	        chkEncryptMetadata.Text = "Zašifrovať metadáta";
-	        chkEncryptMetadata.UseVisualStyleBackColor = true;
-	        // 
-	        // cboEncryptionType
-	        // 
-	        cboEncryptionType.Cursor = System.Windows.Forms.Cursors.Default;
-	        cboEncryptionType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-	        cboEncryptionType.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        cboEncryptionType.FormattingEnabled = true;
-	        cboEncryptionType.Location = new System.Drawing.Point(127, 55);
-	        cboEncryptionType.Margin = new System.Windows.Forms.Padding(2);
-	        cboEncryptionType.Name = "cboEncryptionType";
-	        cboEncryptionType.Size = new System.Drawing.Size(320, 23);
-	        cboEncryptionType.TabIndex = 2;
+	        // chkLockMetadata
+	        //
+	        chkLockMetadata.AutoSize = true;
+	        chkLockMetadata.Font = new System.Drawing.Font("Segoe UI", 9F);
+	        chkLockMetadata.Location = new System.Drawing.Point(235, 28);
+	        chkLockMetadata.Margin = new System.Windows.Forms.Padding(2);
+	        chkLockMetadata.Name = "chkLockMetadata";
+	        chkLockMetadata.Size = new System.Drawing.Size(132, 19);
+	        chkLockMetadata.TabIndex = 1;
+	        chkLockMetadata.Text = "Uzamknúť metadáta";
+	        chkLockMetadata.UseVisualStyleBackColor = true;
+	        //
+	        // cboLockAlgorithm
+	        //
+	        cboLockAlgorithm.Cursor = System.Windows.Forms.Cursors.Default;
+	        cboLockAlgorithm.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+	        cboLockAlgorithm.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        cboLockAlgorithm.FormattingEnabled = true;
+	        cboLockAlgorithm.Location = new System.Drawing.Point(127, 55);
+	        cboLockAlgorithm.Margin = new System.Windows.Forms.Padding(2);
+	        cboLockAlgorithm.Name = "cboLockAlgorithm";
+	        cboLockAlgorithm.Size = new System.Drawing.Size(320, 23);
+	        cboLockAlgorithm.TabIndex = 2;
 	        // 
 	        // chkPasswordConfirmation
 	        // 
@@ -546,9 +546,9 @@ namespace PDFPass.Preferences
 		private System.Windows.Forms.GroupBox groupBox2;
 		private System.Windows.Forms.GroupBox grpPermissions;
 		private System.Windows.Forms.CheckBox chkPrinting;
-		private System.Windows.Forms.CheckBox chkEncryptMetadata;
+		private System.Windows.Forms.CheckBox chkLockMetadata;
 		private System.Windows.Forms.Label label3;
-		private System.Windows.Forms.ComboBox cboEncryptionType;
+		private System.Windows.Forms.ComboBox cboLockAlgorithm;
 		private System.Windows.Forms.CheckBox chkPasswordConfirmation;
 		private System.Windows.Forms.CheckBox chkOpen;
 		private System.Windows.Forms.CheckBox chkDegradedPrinting;

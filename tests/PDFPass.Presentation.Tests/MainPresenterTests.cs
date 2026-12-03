@@ -53,7 +53,7 @@ public sealed class MainPresenterTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EncryptAsync_UsesOverwriteDecisionForTheOriginalDestination(bool confirm)
+    public async Task LockAsync_UsesOverwriteDecisionForTheOriginalDestination(bool confirm)
     {
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "existing.pdf");
@@ -75,7 +75,7 @@ public sealed class MainPresenterTests : IDisposable
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
-        var operation = presenter.EncryptAsync();
+        var operation = presenter.LockAsync();
 
         try
         {
@@ -108,7 +108,7 @@ public sealed class MainPresenterTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EncryptAsync_PinsRelativePathsAcrossWorkingDirectoryChanges(bool encryptOnStart)
+    public async Task LockAsync_PinsRelativePathsAcrossWorkingDirectoryChanges(bool lockOnStart)
     {
         var otherDirectory = Directory.CreateDirectory(Path.Combine(_directory, "other")).FullName;
         const string inputName = "input.pdf";
@@ -128,12 +128,12 @@ public sealed class MainPresenterTests : IDisposable
             InputFile = inputName,
             OutputFile = outputName,
             UserPassword = "reader",
-            EncryptOnStart = encryptOnStart,
+            LockOnStart = lockOnStart,
             OverwriteDialog = pendingOverwrite.Task,
             OverwriteRequested = overwriteRequested,
             ObserveCall = call =>
             {
-                if (encryptOnStart && call == "refresh:False")
+                if (lockOnStart && call == "refresh:False")
                     Directory.SetCurrentDirectory(otherDirectory);
             }
         };
@@ -146,7 +146,7 @@ public sealed class MainPresenterTests : IDisposable
             Directory.SetCurrentDirectory(_directory);
             // The working directory can have a different spelling than the temp path on macOS.
             var expectedOpenPath = Path.Combine(Directory.GetCurrentDirectory(), outputName);
-            var operation = encryptOnStart ? presenter.InitializeAsync() : presenter.EncryptAsync();
+            var operation = lockOnStart ? presenter.InitializeAsync() : presenter.LockAsync();
             try
             {
                 await overwriteRequested.Task.WaitAsync(TestTimeout);
@@ -174,11 +174,11 @@ public sealed class MainPresenterTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DesktopEncryption_WritesConfiguredAlgorithmMetadataAndPermissions(bool usePresenter)
+    public async Task DesktopLock_WritesConfiguredAlgorithmMetadataAndPermissions(bool usePresenter)
     {
         var calls = new List<string>();
         var preferences = new MemorySettingsStore();
-        preferences.Write("encryption_type", (int)EncryptionType.AES_128);
+        preferences.Write("encryption_type", (int)LockAlgorithm.AES_128);
         preferences.Write("allow_copying", true);
         preferences.Write("allow_degraded_printing", true);
         preferences.Write("run_after", true);
@@ -205,10 +205,10 @@ public sealed class MainPresenterTests : IDisposable
                 OwnerPassword = ownerPassword
             };
             var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
-            await presenter.EncryptAsync();
+            await presenter.LockAsync();
 
             Assert.Equal([
-                Strings.StatusEncrypting,
+                Strings.StatusLocking,
                 Strings.StatusCompleted,
                 $"run:fixture-command.exe:--fixture:{output}",
                 $"open:{output}",
@@ -218,12 +218,12 @@ public sealed class MainPresenterTests : IDisposable
         }
         else
         {
-            var result = new PdfFileProcessor(_settings).Encrypt(input, output, userPassword, ownerPassword, false, "");
+            var result = new PdfFileProcessor(_settings).Lock(input, output, userPassword, ownerPassword, false, "");
             Assert.True(result.Success);
         }
 
         using var reader = new PdfReader(output, new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes(userPassword)));
-        using var encrypted = new PdfDocument(reader);
+        using var locked = new PdfDocument(reader);
         Assert.False(reader.IsOpenedWithFullPermission());
         Assert.Equal(EncryptionConstants.ENCRYPTION_AES_128 | EncryptionConstants.DO_NOT_ENCRYPT_METADATA,
             reader.GetCryptoMode());
@@ -235,8 +235,8 @@ public sealed class MainPresenterTests : IDisposable
     [Fact]
     public void PdfFileProcessorsUseIndependentSettings()
     {
-        var firstState = new SettingsState { encryption_type = EncryptionType.AES_128, encrypt_metadata = true };
-        var secondState = new SettingsState { encrypt_metadata = true };
+        var firstState = new SettingsState { lock_algorithm = LockAlgorithm.AES_128, lock_metadata = true };
+        var secondState = new SettingsState { lock_metadata = true };
         var firstProcessor = new PdfFileProcessor(firstState);
         var secondProcessor = new PdfFileProcessor(secondState);
         firstState.allow_copying = true;
@@ -248,8 +248,8 @@ public sealed class MainPresenterTests : IDisposable
         const string userPassword = "reader-fixture";
         const string ownerPassword = "owner-fixture";
 
-        Assert.True(firstProcessor.Encrypt(input, firstOutput, userPassword, ownerPassword, false, "").Success);
-        Assert.True(secondProcessor.Encrypt(input, secondOutput, userPassword, ownerPassword, false, "").Success);
+        Assert.True(firstProcessor.Lock(input, firstOutput, userPassword, ownerPassword, false, "").Success);
+        Assert.True(secondProcessor.Lock(input, secondOutput, userPassword, ownerPassword, false, "").Success);
 
         var readerProperties = new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes(userPassword));
         using var firstReader = new PdfReader(firstOutput, readerProperties);
@@ -269,7 +269,7 @@ public sealed class MainPresenterTests : IDisposable
     [InlineData(true, "same")]
     [InlineData(false, "password")]
     [InlineData(true, "password")]
-    public async Task ProcessAsync_RejectsInvalidInputBeforeWriting(bool decrypt, string invalidInput)
+    public async Task ProcessAsync_RejectsInvalidInputBeforeWriting(bool unlock, string invalidInput)
     {
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "output.pdf");
@@ -285,11 +285,11 @@ public sealed class MainPresenterTests : IDisposable
             OutputFile = invalidInput == "same"
                 ? Path.Combine(_directory, ".", "input.pdf")
                 : $"  {output}  ",
-            UserPassword = invalidInput == "password" ? (decrypt ? "" : "  ") : "reader"
+            UserPassword = invalidInput == "password" ? (unlock ? "" : "  ") : "reader"
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
-        await (decrypt ? presenter.DecryptAsync() : presenter.EncryptAsync());
+        await (unlock ? presenter.UnlockAsync() : presenter.LockAsync());
 
         var expected = invalidInput switch
         {
@@ -302,7 +302,7 @@ public sealed class MainPresenterTests : IDisposable
         Assert.False(File.Exists(output));
         if (invalidInput != "missing")
         {
-            Assert.Equal(PdfEncryptionStatus.Unencrypted, PdfUtils.GetEncryption(input));
+            Assert.Equal(PdfLockStatus.Unlocked, PdfUtils.GetLockStatus(input));
         }
     }
 
@@ -311,7 +311,7 @@ public sealed class MainPresenterTests : IDisposable
     [InlineData("wrong", null)]
     [InlineData("reader", null)]
     [InlineData("reader", "wrong")]
-    public async Task EncryptAsync_StopsOnCancelledOrMismatchedConfirmation(string? readerReply, string? ownerReply)
+    public async Task LockAsync_StopsOnCancelledOrMismatchedConfirmation(string? readerReply, string? ownerReply)
     {
         _settings.password_confirm = true;
         var calls = new List<string>();
@@ -330,7 +330,7 @@ public sealed class MainPresenterTests : IDisposable
         }
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
-        await presenter.EncryptAsync();
+        await presenter.LockAsync();
 
         var expected = new List<string> { PasswordPrompt(Strings.ConfirmReadingPasswordTitle, Strings.ConfirmReadingPassword) };
         if (readerReply == view.UserPassword)
@@ -354,7 +354,7 @@ public sealed class MainPresenterTests : IDisposable
     [InlineData("", false, true)]
     [InlineData("owner", false, false)]
     [InlineData("owner", true, true)]
-    public async Task EncryptAsync_HonorsPasswordWarningDecision(string readerPassword, bool yes, bool writesOutput)
+    public async Task LockAsync_HonorsPasswordWarningDecision(string readerPassword, bool yes, bool writesOutput)
     {
         var calls = new List<string>();
         var view = new MainView(calls)
@@ -368,12 +368,12 @@ public sealed class MainPresenterTests : IDisposable
         WritePdf(view.InputFile);
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
-        await presenter.EncryptAsync();
+        await presenter.LockAsync();
 
         var warning = readerPassword.Length == 0 ? Strings.NoReadingPasswordWarning : Strings.MatchingPasswordsWarning;
         if (writesOutput)
         {
-            Assert.Equal([$"warning:{warning}", Strings.StatusEncrypting, Strings.StatusCompleted], calls);
+            Assert.Equal([$"warning:{warning}", Strings.StatusLocking, Strings.StatusCompleted], calls);
             Assert.True(PdfUtils.IsPasswordWithFullPermissions(view.OutputFile, "owner"));
         }
         else
@@ -394,11 +394,11 @@ public sealed class MainPresenterTests : IDisposable
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
         await presenter.InitializeAsync();
-        Assert.Equal(Path.Combine(_directory, $"first-{Strings.Encrypted}.pdf"), view.OutputFile);
+        Assert.Equal(Path.Combine(_directory, $"first-{Strings.Locked}.pdf"), view.OutputFile);
 
         view.InputFile = second;
         await presenter.InputFileChangedAsync();
-        Assert.Equal(Path.Combine(_directory, $"second-{Strings.Encrypted}.pdf"), view.OutputFile);
+        Assert.Equal(Path.Combine(_directory, $"second-{Strings.Locked}.pdf"), view.OutputFile);
 
         var custom = Path.Combine(_directory, "custom.pdf");
         view.OutputFile = custom;
@@ -408,8 +408,27 @@ public sealed class MainPresenterTests : IDisposable
 
         view.OutputFile = view.InputFile;
         await presenter.InputFileChangedAsync();
-        Assert.Equal(Path.Combine(_directory, $"first-{Strings.Encrypted}.pdf"), view.OutputFile);
+        Assert.Equal(Path.Combine(_directory, $"first-{Strings.Locked}.pdf"), view.OutputFile);
         Assert.Equal(["refresh:False", "refresh:False", "refresh:False", "refresh:False"], calls);
+    }
+
+    [Fact]
+    public async Task InputFileChangedAsync_OnlyReplacesACompleteLockSuffix()
+    {
+        var source = Path.Combine(_directory, "source.pdf");
+        WritePdf(source);
+        var name = $"report-un{Strings.Locked}";
+        var input = Path.Combine(_directory, $"{name}.pdf");
+        var properties = PdfUtils.CreateLockWriterProperties(null, "owner", 0,
+            EncryptionConstants.ENCRYPTION_AES_256);
+        PdfUtils.WriteLockedPdf(source, input, properties, null);
+        var calls = new List<string>();
+        var view = new MainView(calls) { InputFile = input };
+        var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
+
+        await presenter.InputFileChangedAsync();
+
+        Assert.Equal(Path.Combine(_directory, $"{name}-{Strings.Unlocked}.pdf"), view.OutputFile);
     }
 
     [Fact]
@@ -428,7 +447,7 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Fact]
-    public async Task Presenter_RoundTripsPdfThroughEncryptionAndDecryption()
+    public async Task Presenter_RoundTripsPdfThroughLockingAndUnlocking()
     {
         const string text = "Portable presentation round trip";
         const string readerPassword = "reader-ž";
@@ -446,53 +465,53 @@ public sealed class MainPresenterTests : IDisposable
         {
             document.Add(new Paragraph(text));
         }
-        var view = new MainView(calls) { InputFile = input, UserPassword = readerPassword, EncryptOnStart = true };
+        var view = new MainView(calls) { InputFile = input, UserPassword = readerPassword, LockOnStart = true };
         view.PasswordReplies.Enqueue(readerPassword);
         view.PasswordReplies.Enqueue(ownerPassword);
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
         await presenter.InitializeAsync();
 
-        var encrypted = Path.Combine(_directory, $"input-{Strings.Encrypted}.pdf");
-        Assert.Equal(encrypted, view.OutputFile);
+        var locked = Path.Combine(_directory, $"input-{Strings.Locked}.pdf");
+        Assert.Equal(locked, view.OutputFile);
         Assert.Equal(ownerPassword, view.OwnerPassword);
         Assert.Equal([
             "refresh:False",
             PasswordPrompt(Strings.ConfirmReadingPasswordTitle, Strings.ConfirmReadingPassword),
             PasswordPrompt(Strings.ConfirmOwnerPasswordTitle, Strings.OwnerPasswordSetConfirm),
-            Strings.StatusEncrypting,
+            Strings.StatusLocking,
             Strings.StatusCompleted,
-            $"info:{Strings.EncryptionSuccessful}",
-            $"open:{encrypted}"
+            $"info:{Strings.LockSuccessful}",
+            $"open:{locked}"
         ], calls);
-        Assert.Equal(PdfEncryptionStatus.OpenPasswordRequired, PdfUtils.GetEncryption(encrypted));
+        Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(locked));
 
         calls.Clear();
-        view.InputFile = encrypted;
+        view.InputFile = locked;
         await presenter.InputFileChangedAsync();
-        var decrypted = Path.Combine(_directory, $"input-{Strings.Decrypted}.pdf");
-        Assert.Equal(decrypted, view.OutputFile);
+        var unlocked = Path.Combine(_directory, $"input-{Strings.Unlocked}.pdf");
+        Assert.Equal(unlocked, view.OutputFile);
         Assert.Equal(["refresh:True"], calls);
 
         calls.Clear();
         view.UserPassword = "wrong";
-        await presenter.DecryptAsync();
+        await presenter.UnlockAsync();
         Assert.Equal([$"error:{Strings.IncorrectPassword}"], calls);
-        Assert.False(File.Exists(decrypted));
+        Assert.False(File.Exists(unlocked));
 
         calls.Clear();
         view.UserPassword = readerPassword;
-        await presenter.DecryptAsync();
+        await presenter.UnlockAsync();
         Assert.Equal([$"info:{Strings.OwnerPasswordRequired}"], calls);
-        Assert.False(File.Exists(decrypted));
+        Assert.False(File.Exists(unlocked));
 
         calls.Clear();
         view.UserPassword = ownerPassword;
-        await presenter.DecryptAsync();
-        Assert.Equal([Strings.StatusDecrypting, Strings.StatusCompleted, $"open:{decrypted}"], calls);
+        await presenter.UnlockAsync();
+        Assert.Equal([Strings.StatusUnlocking, Strings.StatusCompleted, $"open:{unlocked}"], calls);
 
-        using var pdf = new PdfDocument(new PdfReader(decrypted));
-        Assert.Equal(PdfEncryptionStatus.Unencrypted, PdfUtils.GetEncryption(decrypted));
+        using var pdf = new PdfDocument(new PdfReader(unlocked));
+        Assert.Equal(PdfLockStatus.Unlocked, PdfUtils.GetLockStatus(unlocked));
         Assert.Equal(1, pdf.GetNumberOfPages());
         Assert.Equal(text, PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
     }
@@ -505,7 +524,7 @@ public sealed class MainPresenterTests : IDisposable
         const string text = "Recovery preserves document content";
         var input = Path.Combine(_directory, "protected.pdf");
         var output = Path.Combine(_directory, "recovered.pdf");
-        var properties = PdfUtils.CreateEncryptionWriterProperties(openPassword, "owner-password", 0,
+        var properties = PdfUtils.CreateLockWriterProperties(openPassword, "owner-password", 0,
             EncryptionConstants.ENCRYPTION_AES_256);
         using (var document = new Document(new PdfDocument(new PdfWriter(input, properties))))
         {
@@ -517,14 +536,14 @@ public sealed class MainPresenterTests : IDisposable
         var view = new MainView(calls) { InputFile = input, OutputFile = output, UserPassword = "wrong" };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls), _settings);
 
-        await presenter.DecryptAsync(recovery: true);
+        await presenter.UnlockAsync(recovery: true);
 
         Assert.Equal([$"error:{Strings.IncorrectPassword}"], calls);
         Assert.False(File.Exists(output));
 
         calls.Clear();
         view.UserPassword = openPassword;
-        await presenter.DecryptAsync(recovery: true);
+        await presenter.UnlockAsync(recovery: true);
 
         Assert.Equal([Strings.StatusRecovering, Strings.StatusCompleted], calls);
         Assert.Equal(sourceBytes, File.ReadAllBytes(input));
@@ -535,7 +554,7 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Fact]
-    public Task EncryptAsync_KeepsHostCallsOnUiThreadAndReleasesBusyAfterWorkerFailure() =>
+    public Task LockAsync_KeepsHostCallsOnUiThreadAndReleasesBusyAfterWorkerFailure() =>
         RunOnUiThreadAsync(async () =>
         {
             var uiThread = Environment.CurrentManagedThreadId;
@@ -571,15 +590,15 @@ public sealed class MainPresenterTests : IDisposable
             var shell = new OutputShell(calls, () => Assert.Equal(uiThread, Environment.CurrentManagedThreadId));
             var presenter = new MainPresenter(view, new MainModel(), view, shell, settings, pdf);
 
-            var firstWrite = presenter.EncryptAsync();
+            var firstWrite = presenter.LockAsync();
             try
             {
                 await enteredWorker.Task.WaitAsync(TestTimeout);
                 Assert.False(firstWrite.IsCompleted);
                 Assert.Equal([true], view.BusyChanges);
-                await Task.WhenAll(presenter.EncryptAsync(), presenter.DecryptAsync(), presenter.ShowSettingsAsync())
+                await Task.WhenAll(presenter.LockAsync(), presenter.UnlockAsync(), presenter.ShowSettingsAsync())
                     .WaitAsync(TestTimeout);
-                Assert.Equal([Strings.StatusEncrypting], calls);
+                Assert.Equal([Strings.StatusLocking], calls);
                 settings.allow_printing = false;
             }
             finally
@@ -589,21 +608,21 @@ public sealed class MainPresenterTests : IDisposable
             }
 
             Assert.Equal([true, false], view.BusyChanges);
-            Assert.Equal([Strings.StatusEncrypting, $"error:{Strings.UnknownError} fixture write failure"], calls);
+            Assert.Equal([Strings.StatusLocking, $"error:{Strings.UnknownError} fixture write failure"], calls);
             Assert.Single(appliedSettings);
 
             calls.Clear();
-            await presenter.EncryptAsync().WaitAsync(TestTimeout);
+            await presenter.LockAsync().WaitAsync(TestTimeout);
 
             Assert.Equal([true, false, true, false], view.BusyChanges);
             Assert.Equal([true, false], appliedSettings);
-            Assert.Equal([Strings.StatusEncrypting, Strings.StatusCompleted, $"open:{output}"], calls);
+            Assert.Equal([Strings.StatusLocking, Strings.StatusCompleted, $"open:{output}"], calls);
             Assert.NotEmpty(workerThreads);
             Assert.All(workerThreads, thread => Assert.NotEqual(uiThread, thread));
         });
 
     [Fact]
-    public async Task EncryptAsync_PreservesDestinationCreatedAfterPreflight()
+    public async Task LockAsync_PreservesDestinationCreatedAfterPreflight()
     {
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "racing-output.pdf");
@@ -617,25 +636,25 @@ public sealed class MainPresenterTests : IDisposable
             UserPassword = "reader",
             ObserveCall = call =>
             {
-                if (call == Strings.StatusEncrypting)
+                if (call == Strings.StatusLocking)
                     File.WriteAllText(output, "external write");
             }
         };
         var presenter = new MainPresenter(view, new MainModel(), view, new OutputShell(calls),
             new SettingsState { open_after = true });
 
-        await presenter.EncryptAsync();
+        await presenter.LockAsync();
 
         Assert.Equal([true, false], view.BusyChanges);
         Assert.Collection(calls,
-            call => Assert.Equal(Strings.StatusEncrypting, call),
+            call => Assert.Equal(Strings.StatusLocking, call),
             call => Assert.StartsWith($"error:{Strings.UnknownError}", call));
         Assert.Equal("external write", File.ReadAllText(output));
         Assert.Equal(sourceBytes, File.ReadAllBytes(input));
     }
 
     [Fact]
-    public async Task EncryptAsync_ReportsShellFailureAndContinuesAfterPublishingOutput()
+    public async Task LockAsync_ReportsShellFailureAndContinuesAfterPublishingOutput()
     {
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "output.pdf");
@@ -654,11 +673,11 @@ public sealed class MainPresenterTests : IDisposable
             }
         };
 
-        await presenter.EncryptAsync();
+        await presenter.LockAsync();
 
         Assert.Equal([true, false], view.BusyChanges);
         Assert.Collection(calls,
-            call => Assert.Equal(Strings.StatusEncrypting, call),
+            call => Assert.Equal(Strings.StatusLocking, call),
             call => Assert.Equal(Strings.StatusCompleted, call),
             call => Assert.Equal($"open:{output}", call),
             call =>
@@ -672,7 +691,7 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Fact]
-    public async Task EncryptAsync_WaitsForRevealAndReportsItsFailureBeforeClose()
+    public async Task LockAsync_WaitsForRevealAndReportsItsFailureBeforeClose()
     {
         var input = Path.Combine(_directory, "input.pdf");
         var output = Path.Combine(_directory, "output.pdf");
@@ -689,12 +708,12 @@ public sealed class MainPresenterTests : IDisposable
         var presenter = new MainPresenter(view, new MainModel(), view, shell,
             new SettingsState { show_folder_after = true, close_after = true });
 
-        var operation = presenter.EncryptAsync();
+        var operation = presenter.LockAsync();
         try
         {
             await revealStarted.Task.WaitAsync(TestTimeout);
             Assert.True(presenter.IsBusy);
-            Assert.Equal([Strings.StatusEncrypting, Strings.StatusCompleted, $"reveal:{output}"], calls);
+            Assert.Equal([Strings.StatusLocking, Strings.StatusCompleted, $"reveal:{output}"], calls);
             Assert.True(PdfUtils.IsPasswordCorrect(output, "reader"));
         }
         finally
@@ -714,7 +733,7 @@ public sealed class MainPresenterTests : IDisposable
         var firstStore = new MemorySettingsStore();
         var firstSecrets = new MemorySecretStore("first-default");
         firstStore.Write("open_after", 1);
-        firstStore.Write("encryption_type", (int)EncryptionType.AES_128);
+        firstStore.Write("encryption_type", (int)LockAlgorithm.AES_128);
         var first = new SettingsState();
         first.Load(firstStore);
         Assert.True(first.TryLoadOwnerPassword(firstSecrets));
@@ -737,8 +756,8 @@ public sealed class MainPresenterTests : IDisposable
         Assert.Equal("second-default", secondView.OwnerPassword);
         Assert.True(first.open_after);
         Assert.False(second.open_after);
-        Assert.Equal(EncryptionType.AES_128, first.encryption_type);
-        Assert.Equal(EncryptionType.AES_256, second.encryption_type);
+        Assert.Equal(LockAlgorithm.AES_128, first.lock_algorithm);
+        Assert.Equal(LockAlgorithm.AES_256, second.lock_algorithm);
 
         Assert.True(first.TrySaveOwnerPassword(firstSecrets, "updated-default"));
         first.Save(firstStore);
@@ -798,7 +817,7 @@ public sealed class MainPresenterTests : IDisposable
         public bool WatermarkEnabled { get; set; }
         public int WatermarkOpacityPercent => 20;
         public string WatermarkText { get; set; } = "";
-        public bool EncryptOnStart { get; set; }
+        public bool LockOnStart { get; set; }
 
         public Task SettingsDialog { get; set; } = Task.CompletedTask;
         public Task<bool>? OverwriteDialog { get; set; }
@@ -836,7 +855,7 @@ public sealed class MainPresenterTests : IDisposable
         }
 
         public void SetStatus(string message) => Record(message);
-        public void UpdateView(bool isInputEncrypted) => Record($"refresh:{isInputEncrypted}");
+        public void UpdateView(bool isInputLocked) => Record($"refresh:{isInputLocked}");
         public void Close() => Record("close");
         public void SetBusy(bool isBusy)
         {
@@ -876,7 +895,7 @@ public sealed class MainPresenterTests : IDisposable
         }
     }
 
-    private sealed class TestPdfOperations(ConcurrentQueue<int> workerThreads, Action<PdfEncryptionOptions> write) : IPdfOperations
+    private sealed class TestPdfOperations(ConcurrentQueue<int> workerThreads, Action<PdfLockOptions> write) : IPdfOperations
     {
         public bool FileExists(string path)
         {
@@ -890,20 +909,20 @@ public sealed class MainPresenterTests : IDisposable
             return PdfUtils.AreEquivalentPaths(inputFile, outputFile);
         }
 
-        public void Encrypt(string inputFile, string outputFile, string userPassword, string? ownerPassword,
-            PdfEncryptionOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
+        public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
+            PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
         {
             workerThreads.Enqueue(Environment.CurrentManagedThreadId);
             write(options);
         }
 
-        public bool IsEncrypted(string inputFile) => throw new InvalidOperationException("Unexpected inspection.");
+        public bool IsLocked(string inputFile) => throw new InvalidOperationException("Unexpected inspection.");
         public bool IsPasswordCorrect(string inputFile, string password) =>
             throw new InvalidOperationException("Unexpected password check.");
         public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
             throw new InvalidOperationException("Unexpected permission check.");
-        public void Decrypt(string inputFile, string outputFile, string password, bool recovery, bool overwrite) =>
-            throw new InvalidOperationException("Unexpected decryption.");
+        public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite) =>
+            throw new InvalidOperationException("Unexpected unlocking.");
     }
 
     private sealed class TestUiContext : SynchronizationContext, IDisposable

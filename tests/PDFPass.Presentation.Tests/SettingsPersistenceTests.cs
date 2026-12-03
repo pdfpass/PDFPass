@@ -19,12 +19,12 @@ public sealed class SettingsPersistenceTests : IDisposable
     public void MissingFileKeepsDefaultsAndDoesNotCreateStorageOnRead()
     {
         var store = new JsonSettingsStore(SettingsPath);
-        var state = new SettingsState { encryption_type = EncryptionType.AES_128, language = "en" };
+        var state = new SettingsState { lock_algorithm = LockAlgorithm.AES_128, language = "en" };
 
         state.Load(store);
 
         Assert.Equal(new SettingsPreferences(), store.ReadPreferences());
-        Assert.Equal(EncryptionType.AES_256, state.encryption_type);
+        Assert.Equal(LockAlgorithm.AES_256, state.lock_algorithm);
         Assert.Equal("sk-SK", state.language);
         Assert.True(state.always_default_owner_password);
         Assert.Empty(state.owner_password);
@@ -32,23 +32,24 @@ public sealed class SettingsPersistenceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1, EncryptionType.RC4_128)]
-    [InlineData(2, EncryptionType.AES_128)]
-    [InlineData(3, EncryptionType.AES_256)]
-    public void SchemaVersionOnePreservesNumericEncryptionType(int persistedValue, EncryptionType expected)
+    [InlineData(1, LockAlgorithm.RC4_128)]
+    [InlineData(2, LockAlgorithm.AES_128)]
+    [InlineData(3, LockAlgorithm.AES_256)]
+    public void SchemaVersionOnePreservesNumericLockAlgorithm(int persistedValue, LockAlgorithm expected)
     {
         File.WriteAllText(SettingsPath,
             $$"""
             {
                 "schema_version": 1,
-                "preferences": { "encryption_type": {{persistedValue}} }
+                "preferences": { "encryption_type": {{persistedValue}}, "encrypt_metadata": true }
             }
             """);
         var store = new JsonSettingsStore(SettingsPath);
         var state = new SettingsState();
 
         state.Load(store);
-        Assert.Equal(expected, state.encryption_type);
+        Assert.Equal(expected, state.lock_algorithm);
+        Assert.True(state.lock_metadata);
 
         state.allow_copying = true;
         state.Save(store);
@@ -58,6 +59,7 @@ public sealed class SettingsPersistenceTests : IDisposable
         var preferences = saved.RootElement.GetProperty("preferences");
         Assert.True(preferences.GetProperty("allow_copying").GetBoolean());
         Assert.Equal(persistedValue, preferences.GetProperty("encryption_type").GetInt32());
+        Assert.True(preferences.GetProperty("encrypt_metadata").GetBoolean());
     }
 
     [Fact]
@@ -74,8 +76,8 @@ public sealed class SettingsPersistenceTests : IDisposable
             show_folder_after = true,
             open_after = true,
             confirmation_dialog_after = true,
-            encryption_type = EncryptionType.RC4_128,
-            encrypt_metadata = true,
+            lock_algorithm = LockAlgorithm.RC4_128,
+            lock_metadata = true,
             allow_printing = true,
             allow_degraded_printing = true,
             allow_modifying = true,
@@ -109,7 +111,7 @@ public sealed class SettingsPersistenceTests : IDisposable
         reloaded.Load(new JsonSettingsStore(SettingsPath));
         Assert.Equal(state.run_after_file, reloaded.run_after_file);
         Assert.Equal(state.run_after_arguments, reloaded.run_after_arguments);
-        Assert.Equal(state.encryption_type, reloaded.encryption_type);
+        Assert.Equal(state.lock_algorithm, reloaded.lock_algorithm);
         Assert.Equal(state.language, reloaded.language);
         Assert.Empty(reloaded.owner_password);
     }
@@ -138,7 +140,7 @@ public sealed class SettingsPersistenceTests : IDisposable
             """);
         var settings = new JsonSettingsStore(SettingsPath).ReadPreferences();
 
-        Assert.Equal(EncryptionType.AES_256, settings.encryption_type);
+        Assert.Equal(LockAlgorithm.AES_256, settings.lock_algorithm);
         Assert.Empty(settings.run_after_file);
         Assert.True(settings.allow_copying);
         Assert.True(settings.always_default_owner_password);

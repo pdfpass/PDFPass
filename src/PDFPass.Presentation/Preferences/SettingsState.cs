@@ -57,16 +57,16 @@ public sealed class SettingsState
         set => _preferences.confirmation_dialog_after = value;
     }
 
-    public EncryptionType encryption_type
+    public LockAlgorithm lock_algorithm
     {
-        get => _preferences.encryption_type;
-        set => _preferences.encryption_type = value;
+        get => _preferences.lock_algorithm;
+        set => _preferences.lock_algorithm = value;
     }
 
-    public bool encrypt_metadata
+    public bool lock_metadata
     {
-        get => _preferences.encrypt_metadata;
-        set => _preferences.encrypt_metadata = value;
+        get => _preferences.lock_metadata;
+        set => _preferences.lock_metadata = value;
     }
 
     public bool allow_printing

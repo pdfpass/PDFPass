@@ -84,8 +84,8 @@ namespace PDFPass.Preferences
                 input.SizeChanged += (_, _) => UpdateFocusLine();
             }
 
-            cboEncryptionType.BackColor = Color.White;
-            cboEncryptionType.ForeColor = foreground;
+            cboLockAlgorithm.BackColor = Color.White;
+            cboLockAlgorithm.ForeColor = foreground;
 
             foreach (var button in new[] { btnOK, btnCancel, btnRunBrowse })
             {
@@ -123,15 +123,15 @@ namespace PDFPass.Preferences
             btnRunBrowse.Text = "..."; // This is not a text to localize
 
             // Update group boxes
-            groupBox1.Text = Strings.AfterSuccessfulEncryption.ToUpper();
-            groupBox2.Text = Strings.EncryptionOptions.ToUpper();
+            groupBox1.Text = Strings.AfterLocking.ToUpper();
+            groupBox2.Text = Strings.LockOptions.ToUpper();
             grpPermissions.Text = Strings.Permissions.ToUpper();
 
             // Update checkboxes
             chkOpen.Text = Strings.OpenOutputFile;
             chkShowFolder.Text = Strings.OpenFileInExplorer;
             chkCloseAfterCompletion.Text = Strings.ClosePDFPass;
-            chkConfirmationDialog.Text = Strings.OpenEncryptionSuccessDialog;
+            chkConfirmationDialog.Text = Strings.ShowLockSuccessDialog;
             chkRun.Text = Strings.RunProgram;
             chkAlwaysDefaultOwnerPassword.Text = Strings.SetAutomatically;
             chkDegradedPrinting.Text = Strings.AllowPrintingLowRes;
@@ -142,7 +142,7 @@ namespace PDFPass.Preferences
             chkModifying.Text = Strings.AllowDocumentModification;
             chkCopying.Text = Strings.AllowContentCopy;
             chkPrinting.Text = Strings.AllowPrintingHighRes;
-            chkEncryptMetadata.Text = Strings.EncryptMetadata;
+            chkLockMetadata.Text = Strings.LockMetadata;
             chkPasswordConfirmation.Text = Strings.ConfirmPassword;
 
             // Update placeholders and tooltips
@@ -160,22 +160,22 @@ namespace PDFPass.Preferences
                 .Append("|*.*")
                 .ToString();
 
-            // Load encryption types with localized descriptions
-            var encryptionTypes = new Dictionary<int, string>
+            // Load locking types with localized descriptions
+            var lockAlgorithms = new Dictionary<int, string>
             {
-                { (int)EncryptionType.AES_256, Strings.AES256Recommended },
-                { (int)EncryptionType.AES_128, Strings.AES128 },
-                { (int)EncryptionType.RC4_128, Strings.RC4128 }
+                { (int)LockAlgorithm.AES_256, Strings.AES256Recommended },
+                { (int)LockAlgorithm.AES_128, Strings.AES128 },
+                { (int)LockAlgorithm.RC4_128, Strings.RC4128 }
             };
 
             // Attach datasource to combo box.
-            cboEncryptionType.DataSource = new BindingSource(encryptionTypes, string.Empty);
-            cboEncryptionType.DisplayMember = "Value";
-            cboEncryptionType.ValueMember = "Key";
+            cboLockAlgorithm.DataSource = new BindingSource(lockAlgorithms, string.Empty);
+            cboLockAlgorithm.DisplayMember = "Value";
+            cboLockAlgorithm.ValueMember = "Key";
 
-            // Select the configured encryption type.
-            cboEncryptionType.SelectedIndex =
-                cboEncryptionType.FindStringExact(encryptionTypes[(int)_settings.encryption_type]);
+            // Select the configured locking type.
+            cboLockAlgorithm.SelectedIndex =
+                cboLockAlgorithm.FindStringExact(lockAlgorithms[(int)_settings.lock_algorithm]);
         }
 
         private void frmSettings_Load(object sender, EventArgs e)
@@ -192,8 +192,8 @@ namespace PDFPass.Preferences
             chkOpen.Checked = _settings.open_after;
             chkConfirmationDialog.Checked = _settings.confirmation_dialog_after;
 
-            // Encryption options:
-            chkEncryptMetadata.Checked = _settings.encrypt_metadata;
+            // Locking options:
+            chkLockMetadata.Checked = _settings.lock_metadata;
             chkPrinting.Checked = _settings.allow_printing;
             chkDegradedPrinting.Checked = _settings.allow_degraded_printing;
             chkModifying.Checked = _settings.allow_modifying;
@@ -242,10 +242,10 @@ namespace PDFPass.Preferences
             edited.open_after = chkOpen.Checked;
             edited.confirmation_dialog_after = chkConfirmationDialog.Checked;
 
-            // Encryption options
-            if (cboEncryptionType.SelectedValue != null)
-                edited.encryption_type = (EncryptionType)cboEncryptionType.SelectedValue;
-            edited.encrypt_metadata = chkEncryptMetadata.Checked;
+            // Locking options
+            if (cboLockAlgorithm.SelectedValue != null)
+                edited.lock_algorithm = (LockAlgorithm)cboLockAlgorithm.SelectedValue;
+            edited.lock_metadata = chkLockMetadata.Checked;
             edited.allow_printing = chkPrinting.Checked;
             edited.allow_degraded_printing = chkDegradedPrinting.Checked;
             edited.allow_modifying = chkModifying.Checked;

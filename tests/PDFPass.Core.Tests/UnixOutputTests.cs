@@ -22,9 +22,9 @@ public sealed class UnixOutputTests
         var directory = Directory.CreateTempSubdirectory("pdfpass unix ");
         try
         {
-            var input = Path.Combine(directory.FullName, "encrypted.pdf");
+            var input = Path.Combine(directory.FullName, "locked.pdf");
             var output = Path.Combine(directory.FullName, "existing.pdf");
-            var properties = PdfUtils.CreateEncryptionWriterProperties(null, ownerPassword, 0,
+            var properties = PdfUtils.CreateLockWriterProperties(null, ownerPassword, 0,
                 EncryptionConstants.ENCRYPTION_AES_256);
             PdfFixture.WritePdf(input, properties);
             File.WriteAllText(output, "previous output");
@@ -33,7 +33,7 @@ public sealed class UnixOutputTests
             var sourceBytes = File.ReadAllBytes(input);
             var entries = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-            PdfUtils.WriteDecryptedPdf(input, output, ownerPassword, overwrite: true);
+            PdfUtils.WriteUnlockedPdf(input, output, ownerPassword, overwrite: true);
 
             Assert.Equal(privateMode, File.GetUnixFileMode(output));
             PdfFixture.AssertPlainPdf(output);

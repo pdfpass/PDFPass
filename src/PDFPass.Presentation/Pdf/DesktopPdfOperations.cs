@@ -9,7 +9,7 @@ internal sealed class DesktopPdfOperations : IPdfOperations
     public bool AreEquivalentPaths(string inputFile, string outputFile) =>
         PdfUtils.AreEquivalentPaths(inputFile, outputFile);
 
-    public bool IsEncrypted(string inputFile) => PdfUtils.GetEncryption(inputFile) != PdfEncryptionStatus.Unencrypted;
+    public bool IsLocked(string inputFile) => PdfUtils.GetLockStatus(inputFile) != PdfLockStatus.Unlocked;
 
     public bool IsPasswordCorrect(string inputFile, string password) =>
         PdfUtils.IsPasswordCorrect(inputFile, password);
@@ -17,15 +17,15 @@ internal sealed class DesktopPdfOperations : IPdfOperations
     public bool IsPasswordWithFullPermissions(string inputFile, string password) =>
         PdfUtils.IsPasswordWithFullPermissions(inputFile, password);
 
-    public void Encrypt(string inputFile, string outputFile, string userPassword, string? ownerPassword,
-        PdfEncryptionOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
+    public void Lock(string inputFile, string outputFile, string userPassword, string? ownerPassword,
+        PdfLockOptions options, string watermarkText, float watermarkOpacity, bool overwrite)
     {
-        var writerProperties = PdfUtils.CreateEncryptionWriterProperties(userPassword, ownerPassword,
-            options.Permissions, options.EncryptionFlags);
-        PdfUtils.WriteEncryptedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite);
+        var writerProperties = PdfUtils.CreateLockWriterProperties(userPassword, ownerPassword,
+            options.Permissions, options.LockFlags);
+        PdfUtils.WriteLockedPdf(inputFile, outputFile, writerProperties, watermarkText, watermarkOpacity, overwrite);
     }
 
-    public void Decrypt(string inputFile, string outputFile, string password, bool recovery, bool overwrite)
+    public void Unlock(string inputFile, string outputFile, string password, bool recovery, bool overwrite)
     {
         if (recovery)
         {
@@ -33,7 +33,7 @@ internal sealed class DesktopPdfOperations : IPdfOperations
         }
         else
         {
-            PdfUtils.WriteDecryptedPdf(inputFile, outputFile, password, overwrite);
+            PdfUtils.WriteUnlockedPdf(inputFile, outputFile, password, overwrite);
         }
     }
 }

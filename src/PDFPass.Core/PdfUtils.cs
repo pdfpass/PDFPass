@@ -21,27 +21,27 @@ public abstract class PdfUtils
     // List of characters to be used in random passwords
     private const string PwChars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789#@&#@&#@&#@&";
 
-    public static WriterProperties CreateEncryptionWriterProperties(string? userPassword, string? ownerPassword,
-        int permissions, int encryptionProperties)
+    public static WriterProperties CreateLockWriterProperties(string? userPassword, string? ownerPassword,
+        int permissions, int lockFlags)
     {
         var user = userPassword is null ? null : Encoding.UTF8.GetBytes(userPassword);
         var owner = string.IsNullOrEmpty(ownerPassword) ? user : Encoding.UTF8.GetBytes(ownerPassword);
-        return new WriterProperties().SetStandardEncryption(user, owner, permissions, encryptionProperties);
+        return new WriterProperties().SetStandardEncryption(user, owner, permissions, lockFlags);
     }
 
-    public static PdfEncryptionStatus GetEncryption(string pdfFilePath)
+    public static PdfLockStatus GetLockStatus(string pdfFilePath)
     {
         try
         {
             using var pdfReader = new PdfReader(pdfFilePath);
             using var pdfDocument = new PdfDocument(pdfReader);
             return pdfReader.IsEncrypted()
-                ? PdfEncryptionStatus.EncryptedWithoutOpenPassword
-                : PdfEncryptionStatus.Unencrypted;
+                ? PdfLockStatus.LockedWithoutOpenPassword
+                : PdfLockStatus.Unlocked;
         }
         catch (BadPasswordException)
         {
-            return PdfEncryptionStatus.OpenPasswordRequired;
+            return PdfLockStatus.OpenPasswordRequired;
         }
     }
 
@@ -97,13 +97,13 @@ public abstract class PdfUtils
         return pdfReader.IsOpenedWithFullPermission();
     }
 
-    public static void WriteEncryptedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
+    public static void WriteLockedPdf(string inputFileName, string outputFileName, WriterProperties writerProperties,
         string? watermarkText, float? watermarkOpacity = null, bool overwrite = true)
     {
         WritePdf(inputFileName, outputFileName, overwrite, writerProperties, null, watermarkText, watermarkOpacity);
     }
 
-    public static void WriteDecryptedPdf(string inputFileName, string outputFileName, string readPassword,
+    public static void WriteUnlockedPdf(string inputFileName, string outputFileName, string readPassword,
         bool overwrite = true)
     {
         WritePdf(inputFileName, outputFileName, overwrite, new WriterProperties(), readPassword, null,
@@ -143,12 +143,12 @@ public abstract class PdfUtils
             inputDocument.SetCloseReader(false);
             if (password is not null && !inputReader.IsEncrypted())
             {
-                throw new PdfInputException("The input PDF is unencrypted. Provide an encrypted PDF to decrypt.");
+                throw new PdfInputException("The input PDF is unlocked. Provide a locked PDF to unlock.");
             }
 
             if (password is null && inputReader.IsEncrypted())
             {
-                throw new PdfInputException("The input PDF is encrypted. Decrypt it before encrypting or watermarking it.");
+                throw new PdfInputException("The input PDF is locked. Unlock it before locking or watermarking it.");
             }
 
             if (!allowRestrictedAccess && !inputReader.IsOpenedWithFullPermission())
@@ -308,9 +308,9 @@ public abstract class PdfUtils
 
 public sealed class PdfInputException(string message) : Exception(message);
 
-public enum PdfEncryptionStatus
+public enum PdfLockStatus
 {
-    Unencrypted,
-    EncryptedWithoutOpenPassword,
+    Unlocked,
+    LockedWithoutOpenPassword,
     OpenPasswordRequired
 }

@@ -19,14 +19,14 @@ internal static class Program
 
     private const string HELP = """
         Usage:
-          pdfpassc encrypt -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
-          pdfpassc decrypt -i <input> -o <output> [--recovery] [--password <password> | --password-stdin] [--force]
+          pdfpassc lock -i <input> -o <output> [--user-password <password> | --user-password-stdin] [--owner-password <password> | --owner-password-stdin] [--watermark <text> [--opacity <percent>]] [--force]
+          pdfpassc unlock -i <input> -o <output> [--recovery] [--password <password> | --password-stdin] [--force]
           pdfpassc watermark -i <input> -o <output> --text <text> [--opacity <percent>] [--force]
           pdfpassc --help | --version
 
         -i and -o can also be written as --input and --output.
         Password fallbacks: PDFPASSC_USER_PASSWORD, PDFPASSC_OWNER_PASSWORD, PDFPASSC_PASSWORD.
-        Encrypt requires at least one password. Decrypt requires the owner password.
+        Lock requires at least one password. Unlock requires the owner password.
         With --recovery, use the open password or omit it if the PDF opens without one.
         Stdin options read one UTF-8 line from redirected input per password (user first, then owner).
         Each stdin option overrides its matching environment fallback and conflicts with its matching value flag.
@@ -39,7 +39,7 @@ internal static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length != 0 && (args[0] == "--help" ||
-            (args[0] is "encrypt" or "decrypt" or "watermark" &&
+            (args[0] is "lock" or "unlock" or "watermark" &&
              args.Skip(1).TakeWhile(argument => argument != "--").Contains("--help"))))
         {
             return ShowHelp();
@@ -47,8 +47,8 @@ internal static class Program
 
         // The parser's default diagnostics can include unrecognized arguments verbatim.
         using var parser = new Parser(settings => settings.HelpWriter = null);
-        return parser.ParseArguments<EncryptOptions, DecryptOptions, WatermarkOptions>(args)
-            .MapResult<EncryptOptions, DecryptOptions, WatermarkOptions, int>(Encrypt, Decrypt, Watermark, HandleParseErrors);
+        return parser.ParseArguments<LockOptions, UnlockOptions, WatermarkOptions>(args)
+            .MapResult<LockOptions, UnlockOptions, WatermarkOptions, int>(Lock, Unlock, Watermark, HandleParseErrors);
     }
 
     private static int HandleParseErrors(IEnumerable<Error> errors)
@@ -73,7 +73,7 @@ internal static class Program
         return 0;
     }
 
-    private static int Encrypt(EncryptOptions options)
+    private static int Lock(LockOptions options)
     {
         if ((options.UserPasswordStdin && options.UserPassword is not null) ||
             (options.OwnerPasswordStdin && options.OwnerPassword is not null))
@@ -109,7 +109,7 @@ internal static class Program
 
         if (options.OpacityPercent.HasValue && options.Watermark is null)
         {
-            return Error("--opacity requires --watermark when encrypting.", INVALID_ARGUMENTS);
+            return Error("--opacity requires --watermark when locking.", INVALID_ARGUMENTS);
         }
 
         if (options.OpacityPercent is < 0 or > 100)
@@ -117,13 +117,13 @@ internal static class Program
             return Error("--opacity must be a whole number from 0 to 100.", INVALID_ARGUMENTS);
         }
 
-        var writer = PdfUtils.CreateEncryptionWriterProperties(user, owner, 0, EncryptionConstants.ENCRYPTION_AES_256);
+        var writer = PdfUtils.CreateLockWriterProperties(user, owner, 0, EncryptionConstants.ENCRYPTION_AES_256);
         return WriteOutput(options, (input, output) =>
-            PdfUtils.WriteEncryptedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
+            PdfUtils.WriteLockedPdf(input, output, writer, options.Watermark, options.OpacityPercent / 100f,
                 options.Force));
     }
 
-    private static int Decrypt(DecryptOptions options)
+    private static int Unlock(UnlockOptions options)
     {
         var password = options.Password ?? Environment.GetEnvironmentVariable("PDFPASSC_PASSWORD");
         if (options.PasswordStdin)
@@ -155,7 +155,7 @@ internal static class Program
             return Error("Supply a non-blank owner password via --password or PDFPASSC_PASSWORD.", INVALID_ARGUMENTS);
         }
 
-        return WriteOutput(options, (input, output) => PdfUtils.WriteDecryptedPdf(input, output, password, options.Force));
+        return WriteOutput(options, (input, output) => PdfUtils.WriteUnlockedPdf(input, output, password, options.Force));
     }
 
     private static string[]? ReadStdinPasswords(int count, bool allowBlank = false)
@@ -258,14 +258,14 @@ internal static class Program
         {
             return Error(options switch
             {
-                DecryptOptions { Recovery: true, PasswordStdin: true } =>
+                UnlockOptions { Recovery: true, PasswordStdin: true } =>
                     "The PDF requires its correct open password. Check the password supplied on standard input.",
-                DecryptOptions { Recovery: true } =>
+                UnlockOptions { Recovery: true } =>
                     "The PDF requires its correct open password. Check --password or PDFPASSC_PASSWORD.",
-                DecryptOptions { PasswordStdin: true } =>
+                UnlockOptions { PasswordStdin: true } =>
                     "The PDF requires its correct owner password. Check the password supplied on standard input.",
-                DecryptOptions => "The PDF requires its correct owner password. Check --password or PDFPASSC_PASSWORD.",
-                _ => "The input PDF is encrypted. Decrypt it before encrypting or watermarking it."
+                UnlockOptions => "The PDF requires its correct owner password. Check --password or PDFPASSC_PASSWORD.",
+                _ => "The input PDF is locked. Unlock it before locking or watermarking it."
             });
         }
         catch (PdfInputException ex)

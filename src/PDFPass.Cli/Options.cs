@@ -14,8 +14,8 @@ internal abstract class FileOptions
     public bool Force { get; set; }
 }
 
-[Verb("encrypt")]
-internal sealed class EncryptOptions : FileOptions
+[Verb("lock")]
+internal sealed class LockOptions : FileOptions
 {
     [Option("user-password")]
     public string? UserPassword { get; set; }
@@ -36,8 +36,8 @@ internal sealed class EncryptOptions : FileOptions
     public int? OpacityPercent { get; set; }
 }
 
-[Verb("decrypt")]
-internal sealed class DecryptOptions : FileOptions
+[Verb("unlock")]
+internal sealed class UnlockOptions : FileOptions
 {
     [Option("password")]
     public string? Password { get; set; }

@@ -74,20 +74,20 @@
     <data name="InputFile" xml:space="preserve">
     <value>Zdrojový soubor</value>
   </data>
-    <data name="SelectFileForEncryption" xml:space="preserve">
-    <value>Vybrat soubor pro zašifrování:</value>
+    <data name="SelectFileToLock" xml:space="preserve">
+    <value>Vyberte soubor k uzamčení:</value>
   </data>
-    <data name="SelectFileForDecryption" xml:space="preserve">
-    <value>Vybrat soubor k dešifrování:</value>
+    <data name="SelectFileToUnlock" xml:space="preserve">
+    <value>Vyberte soubor k odemčení:</value>
   </data>
     <data name="OutputFile" xml:space="preserve">
     <value>Výstupní soubor</value>
   </data>
-    <data name="SelectPathForEncryptedFile" xml:space="preserve">
-    <value>Vybrat cestu pro zašifrovaný soubor:</value>
+    <data name="SelectPathForLockedFile" xml:space="preserve">
+    <value>Vyberte umístění uzamčeného souboru:</value>
   </data>
-    <data name="SelectPathForDecryptedFile" xml:space="preserve">
-    <value>Vybrat cestu pro dešifrovaný soubor:</value>
+    <data name="SelectPathForUnlockedFile" xml:space="preserve">
+    <value>Vyberte umístění odemčeného souboru:</value>
   </data>
     <data name="Passwords" xml:space="preserve">
     <value>Hesla</value>
@@ -125,11 +125,11 @@
     <data name="Copy" xml:space="preserve">
     <value>Kopírovat</value>
   </data>
-    <data name="Decrypt" xml:space="preserve">
-      <value>Odhesli</value>
+    <data name="Unlock" xml:space="preserve">
+      <value>Odemknout</value>
     </data>
-    <data name="Encrypt" xml:space="preserve">
-      <value>Zaheslit</value>
+    <data name="Lock" xml:space="preserve">
+      <value>Uzamknout</value>
     </data>
     <data name="Close" xml:space="preserve">
     <value>Zavřít</value>
@@ -177,11 +177,11 @@
     <data name="StatusReady" xml:space="preserve">
         <value>Připraveno</value>
     </data>
-    <data name="StatusEncrypting" xml:space="preserve">
-        <value>Šifrování...</value>
+    <data name="StatusLocking" xml:space="preserve">
+        <value>Zamykání…</value>
     </data>
-    <data name="StatusDecrypting" xml:space="preserve">
-        <value>Dešifrování...</value>
+    <data name="StatusUnlocking" xml:space="preserve">
+        <value>Odemykání…</value>
     </data>
     <data name="StatusCompleted" xml:space="preserve">
         <value>Operace byla dokončena.</value>
@@ -216,7 +216,7 @@
     <value>Nebylo zadáno heslo pro čtení dokumentu! Pokračovat?</value>
   </data>
     <data name="MatchingPasswordsWarning" xml:space="preserve">
-    <value>Uživatelské heslo a heslo vlastníka jsou stejná. Každý, kdo toto heslo zná, může otevřít PDF s plnými oprávněními. Přesto zašifrovat?</value>
+    <value>Uživatelské heslo a heslo vlastníka jsou stejná. Každý, kdo toto heslo zná, může otevřít PDF s plnými oprávněními. Přesto uzamknout?</value>
   </data>
     <data name="Warning" xml:space="preserve">
     <value>Upozornění</value>
@@ -268,11 +268,11 @@
   </data>
 
     <!-- Settings form resources -->
-    <data name="OpenEncryptionSuccessDialog" xml:space="preserve">
-        <value>Zobrazit dialog úspěšného šifrování</value>
+    <data name="ShowLockSuccessDialog" xml:space="preserve">
+        <value>Zobrazit potvrzení o uzamčení</value>
     </data>
-    <data name="EncryptionSuccessful" xml:space="preserve">
-        <value>Šifrování bylo úspěšné!</value>
+    <data name="LockSuccessful" xml:space="preserve">
+        <value>PDF bylo uzamčeno.</value>
     </data>
     <data name="SettingsTitle" xml:space="preserve">
     <value>Nastavení</value>
@@ -286,8 +286,8 @@
     <data name="Cancel" xml:space="preserve">
     <value>Zrušit</value>
   </data>
-    <data name="AfterSuccessfulEncryption" xml:space="preserve">
-    <value>Po úspěšném šifrování</value>
+    <data name="AfterLocking" xml:space="preserve">
+    <value>Po uzamčení</value>
   </data>
     <data name="OutputFilePathAdded" xml:space="preserve">
     <value>(Cesta k výstupnímu souboru bude přidána jako poslední parametr)</value>
@@ -313,8 +313,8 @@
     <data name="ProgramPathPlaceholder" xml:space="preserve">
     <value>(cesta k programu)</value>
   </data>
-    <data name="EncryptionOptions" xml:space="preserve">
-    <value>Možnosti šifrování</value>
+    <data name="LockOptions" xml:space="preserve">
+    <value>Možnosti uzamčení</value>
   </data>
     <data name="SetAutomatically" xml:space="preserve">
     <value>Nastavit automaticky</value>
@@ -364,8 +364,8 @@
     <data name="AllowPrintingHighRes" xml:space="preserve">
     <value>Povolit tisk (vysoké rozlišení)</value>
   </data>
-    <data name="EncryptMetadata" xml:space="preserve">
-    <value>Šifrovat metadata</value>
+    <data name="LockMetadata" xml:space="preserve">
+    <value>Uzamknout metadata</value>
   </data>
     <data name="Algorithm" xml:space="preserve">
     <value>Algoritmus:</value>
@@ -402,13 +402,13 @@
     <value>Zadejte uživatelské heslo</value>
   </data>
     <data name="InputFileOption" xml:space="preserve">
-    <value>Zadejte PDF soubor k zašifrování</value>
+    <value>Zadejte PDF soubor k uzamčení</value>
   </data>
     <data name="OutputFileOption" xml:space="preserve">
-    <value>Zadejte výstupní zašifrovaný soubor</value>
+    <value>Zadejte výstupní uzamčený soubor</value>
   </data>
     <data name="RunImmediatelyOption" xml:space="preserve">
-    <value>Spustit šifrování okamžitě (bez kliknutí na tlačítko Zabezpečit heslem)</value>
+    <value>Uzamknout ihned bez kliknutí na tlačítko Uzamknout</value>
   </data>
     <data name="CommandLineError" xml:space="preserve">
     <value>Chyba parametrů příkazového řádku: </value>
@@ -418,11 +418,11 @@
     </data>
 
     <!-- File handling -->
-    <data name="Encrypted" xml:space="preserve">
-    <value>zašifrovaný</value>
+    <data name="Locked" xml:space="preserve">
+    <value>uzamčený</value>
   </data>
-    <data name="Decrypted" xml:space="preserve">
-    <value>dešifrovaný</value>
+    <data name="Unlocked" xml:space="preserve">
+    <value>odemčený</value>
   </data>
     <data name="FileNotExist" xml:space="preserve">
       <value>Soubor neexistuje!</value>
@@ -430,8 +430,8 @@
   <data name="Password" xml:space="preserve">
     <value>Heslo</value>
   </data>
-  <data name="DecryptionMode" xml:space="preserve">
-    <value>Režim dešifrování</value>
+  <data name="UnlockMode" xml:space="preserve">
+    <value>Režim odemčení</value>
   </data>
   <data name="StandardMode" xml:space="preserve">
     <value>Standardní</value>

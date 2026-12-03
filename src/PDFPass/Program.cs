@@ -89,7 +89,7 @@ namespace PDFPass
                 view.OwnerPassword = opts.OwnerPass;
             }
 
-            view.EncryptOnStart = opts.Immediate;
+            view.LockOnStart = opts.Immediate;
 
             view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings));
             Application.Run(view);

@@ -38,9 +38,9 @@ public sealed class CliTests : IDisposable
     public async Task RunAfterCommandPassesOutputPdfAsOneArgument()
     {
         var source = CreatePdf("desktop output.pdf");
-        var encrypted = FilePath("command output.pdf");
+        var locked = FilePath("command output.pdf");
         var arguments =
-            $"encrypt -o \"{encrypted}\" --user-password \"{USER_PASSWORD}\" --owner-password \"{OWNER_PASSWORD}\" -i";
+            $"lock -o \"{locked}\" --user-password \"{USER_PASSWORD}\" --owner-password \"{OWNER_PASSWORD}\" -i";
         using var process = WindowsOutputShell.StartRunAfterCommand(GetExecutablePath(), arguments, source);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
@@ -59,26 +59,26 @@ public sealed class CliTests : IDisposable
         }
 
         Assert.Equal(0, process.ExitCode);
-        Assert.True(File.Exists(encrypted));
-        AssertProtectedPdf(encrypted, OWNER_PASSWORD, fullPermissions: true);
+        Assert.True(File.Exists(locked));
+        AssertProtectedPdf(locked, OWNER_PASSWORD, fullPermissions: true);
     }
 
     [Fact]
-    public async Task EncryptAndDecryptPreserveContentAndSetRequestedProtection()
+    public async Task LockAndUnlockPreserveContentAndSetRequestedProtection()
     {
         var input = CreatePdf();
-        var encrypted = FilePath("zašifrovaný dokument.pdf");
-        var decrypted = FilePath("odšifrovaný dokument.pdf");
+        var locked = FilePath("uzamknutý dokument.pdf");
+        var unlocked = FilePath("odomknutý dokument.pdf");
 
-        AssertSuccess(await RunAsync("encrypt", "-i", input, "-o", encrypted,
-            "--user-password", USER_PASSWORD, "--owner-password", OWNER_PASSWORD), encrypted);
-        AssertProtectedPdf(encrypted, OWNER_PASSWORD, fullPermissions: true);
-        AssertProtectedPdf(encrypted, USER_PASSWORD, fullPermissions: false);
-        AssertBadPassword(encrypted, null);
+        AssertSuccess(await RunAsync("lock", "-i", input, "-o", locked,
+            "--user-password", USER_PASSWORD, "--owner-password", OWNER_PASSWORD), locked);
+        AssertProtectedPdf(locked, OWNER_PASSWORD, fullPermissions: true);
+        AssertProtectedPdf(locked, USER_PASSWORD, fullPermissions: false);
+        AssertBadPassword(locked, null);
 
-        AssertSuccess(await RunAsync("decrypt", "--input", encrypted, "--output", decrypted,
-            "--password", OWNER_PASSWORD), decrypted);
-        AssertPlainPdf(decrypted);
+        AssertSuccess(await RunAsync("unlock", "--input", locked, "--output", unlocked,
+            "--password", OWNER_PASSWORD), unlocked);
+        AssertPlainPdf(unlocked);
         AssertPlainPdf(input);
     }
 
@@ -87,45 +87,45 @@ public sealed class CliTests : IDisposable
     [InlineData("--owner-password", false)]
     [InlineData("--user-password-stdin", true)]
     [InlineData("--owner-password-stdin", false)]
-    public async Task EitherSinglePasswordCanDecryptAsOwner(string passwordFlag, bool requiresOpenPassword)
+    public async Task EitherSinglePasswordCanUnlockAsOwner(string passwordFlag, bool requiresOpenPassword)
     {
         var input = CreatePdf();
-        var encrypted = FilePath("single-password.pdf");
-        var decrypted = FilePath("single-password-plain.pdf");
+        var locked = FilePath("single-password.pdf");
+        var unlocked = FilePath("single-password-plain.pdf");
 
-        var encryptArguments = new[] { "encrypt", "-i", input, "-o", encrypted, passwordFlag };
+        var lockArguments = new[] { "lock", "-i", input, "-o", locked, passwordFlag };
         var result = passwordFlag.EndsWith("-stdin", StringComparison.Ordinal)
-            ? await RunAsync(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD), encryptArguments)
-            : await RunAsync([.. encryptArguments, OWNER_PASSWORD]);
-        AssertSuccess(result, encrypted);
-        AssertProtectedPdf(encrypted, OWNER_PASSWORD, fullPermissions: true);
+            ? await RunAsync(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD), lockArguments)
+            : await RunAsync([.. lockArguments, OWNER_PASSWORD]);
+        AssertSuccess(result, locked);
+        AssertProtectedPdf(locked, OWNER_PASSWORD, fullPermissions: true);
         if (requiresOpenPassword)
         {
-            AssertBadPassword(encrypted, null);
+            AssertBadPassword(locked, null);
         }
         else
         {
-            AssertProtectedPdf(encrypted, null, fullPermissions: false);
+            AssertProtectedPdf(locked, null, fullPermissions: false);
         }
 
-        AssertSuccess(await RunAsync("decrypt", "-i", encrypted, "-o", decrypted, "--password", OWNER_PASSWORD),
-            decrypted);
-        AssertPlainPdf(decrypted);
+        AssertSuccess(await RunAsync("unlock", "-i", locked, "-o", unlocked, "--password", OWNER_PASSWORD),
+            unlocked);
+        AssertPlainPdf(unlocked);
     }
 
     [Fact]
-    public async Task WrongPasswordLimitedPasswordAndPlainInputFailDecryption()
+    public async Task WrongPasswordLimitedPasswordAndPlainInputFailUnlocking()
     {
         var plain = CreatePdf();
         var protectedPdf = CreateProtectedPdf(USER_PASSWORD);
-        var output = FilePath("failed-decryption.pdf");
+        var output = FilePath("failed-unlocking.pdf");
 
-        AssertError(await RunAsync("decrypt", "-i", protectedPdf, "-o", output, "--password", WRONG_PASSWORD), 1,
+        AssertError(await RunAsync("unlock", "-i", protectedPdf, "-o", output, "--password", WRONG_PASSWORD), 1,
             "password");
-        AssertError(await RunAsync("decrypt", "-i", protectedPdf, "-o", output, "--password", USER_PASSWORD), 1,
+        AssertError(await RunAsync("unlock", "-i", protectedPdf, "-o", output, "--password", USER_PASSWORD), 1,
             "owner");
-        AssertError(await RunAsync("decrypt", "-i", plain, "-o", output, "--password", OWNER_PASSWORD), 1,
-            "encrypt");
+        AssertError(await RunAsync("unlock", "-i", plain, "-o", output, "--password", OWNER_PASSWORD), 1,
+            "lock");
         Assert.False(File.Exists(output));
     }
 
@@ -137,14 +137,14 @@ public sealed class CliTests : IDisposable
         var output = FilePath("recovered.pdf");
         var existingPlainPdf = CreatePdf();
         await File.WriteAllTextAsync(output, "existing output");
-        string[] args = ["decrypt", "--recovery", "-i", source, "-o", output];
+        string[] args = ["unlock", "--recovery", "-i", source, "-o", output];
 
         AssertError(await RunAsync([.. args, "--password", USER_PASSWORD]), 1, "--force");
         AssertError(await RunAsync([.. args, "--password", WRONG_PASSWORD, "--force"]), 1, "open password");
         AssertError(await RunAsync([.. args, "--force"]), 1, "open password");
-        AssertError(await RunAsync("decrypt", "--recovery", "-i", source, "-o", source, "--force"), 2, "different");
-        AssertError(await RunAsync("decrypt", "--recovery", "-i", existingPlainPdf, "-o", output, "--force"),
-            1, "unencrypted");
+        AssertError(await RunAsync("unlock", "--recovery", "-i", source, "-o", source, "--force"), 2, "different");
+        AssertError(await RunAsync("unlock", "--recovery", "-i", existingPlainPdf, "-o", output, "--force"),
+            1, "unlocked");
         Assert.Equal("existing output", await File.ReadAllTextAsync(output));
 
         var environment = new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = WRONG_PASSWORD };
@@ -162,7 +162,7 @@ public sealed class CliTests : IDisposable
     {
         var input = CreateProtectedPdf(openPassword);
         var output = FilePath("recovered.pdf");
-        string[] args = ["decrypt", "--recovery", "-i", input, "-o", output];
+        string[] args = ["unlock", "--recovery", "-i", input, "-o", output];
         var result = passwordSource switch
         {
             "stdin" => await RunAsync(new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = WRONG_PASSWORD },
@@ -182,7 +182,7 @@ public sealed class CliTests : IDisposable
     {
         var input = CreateProtectedPdf(null);
         var output = FilePath("failed-recovery.pdf");
-        string[] args = ["decrypt", "--recovery", "-i", input, "-o", output, "--password-stdin"];
+        string[] args = ["unlock", "--recovery", "-i", input, "-o", output, "--password-stdin"];
 
         AssertError(await RunAsync(args), 2, "standard input");
         AssertError(await RunAsync(null, [0xff, 0x0a], args), 2, "standard input");
@@ -195,42 +195,42 @@ public sealed class CliTests : IDisposable
     public async Task PasswordFlagsOverrideTheCorrespondingEnvironmentVariables()
     {
         var input = CreatePdf();
-        var envOutput = FilePath("encrypted-with-env.pdf");
-        var flagOutput = FilePath("encrypted-with-flags.pdf");
-        var envDecrypted = FilePath("decrypted-with-env.pdf");
-        var flagDecrypted = FilePath("decrypted-with-flag.pdf");
-        var encryptionEnvironment = new Dictionary<string, string>
+        var envOutput = FilePath("locked-with-env.pdf");
+        var flagOutput = FilePath("locked-with-flags.pdf");
+        var envUnlocked = FilePath("unlocked-with-env.pdf");
+        var flagUnlocked = FilePath("unlocked-with-flag.pdf");
+        var lockingEnvironment = new Dictionary<string, string>
         {
             ["PDFPASSC_USER_PASSWORD"] = ENV_USER_PASSWORD,
             ["PDFPASSC_OWNER_PASSWORD"] = ENV_OWNER_PASSWORD
         };
 
-        AssertSuccess(await RunAsync(encryptionEnvironment, "encrypt", "-i", input, "-o", envOutput), envOutput);
+        AssertSuccess(await RunAsync(lockingEnvironment, "lock", "-i", input, "-o", envOutput), envOutput);
         AssertProtectedPdf(envOutput, ENV_USER_PASSWORD, fullPermissions: false);
         AssertProtectedPdf(envOutput, ENV_OWNER_PASSWORD, fullPermissions: true);
 
-        AssertSuccess(await RunAsync(encryptionEnvironment, "encrypt", "-i", input, "-o", flagOutput,
+        AssertSuccess(await RunAsync(lockingEnvironment, "lock", "-i", input, "-o", flagOutput,
             "--user-password", USER_PASSWORD, "--owner-password", OWNER_PASSWORD), flagOutput);
         AssertProtectedPdf(flagOutput, USER_PASSWORD, fullPermissions: false);
         AssertProtectedPdf(flagOutput, OWNER_PASSWORD, fullPermissions: true);
         AssertBadPassword(flagOutput, ENV_USER_PASSWORD);
         AssertBadPassword(flagOutput, ENV_OWNER_PASSWORD);
 
-        var decryptionEnvironment = new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = ENV_OWNER_PASSWORD };
-        AssertSuccess(await RunAsync(decryptionEnvironment, "decrypt", "-i", envOutput, "-o", envDecrypted),
-            envDecrypted);
-        AssertSuccess(await RunAsync(decryptionEnvironment, "decrypt", "-i", flagOutput, "-o", flagDecrypted,
-            "--password", OWNER_PASSWORD), flagDecrypted);
-        AssertPlainPdf(envDecrypted);
-        AssertPlainPdf(flagDecrypted);
+        var unlockingEnvironment = new Dictionary<string, string> { ["PDFPASSC_PASSWORD"] = ENV_OWNER_PASSWORD };
+        AssertSuccess(await RunAsync(unlockingEnvironment, "unlock", "-i", envOutput, "-o", envUnlocked),
+            envUnlocked);
+        AssertSuccess(await RunAsync(unlockingEnvironment, "unlock", "-i", flagOutput, "-o", flagUnlocked,
+            "--password", OWNER_PASSWORD), flagUnlocked);
+        AssertPlainPdf(envUnlocked);
+        AssertPlainPdf(flagUnlocked);
     }
 
     [Fact]
     public async Task StdinPasswordsOverrideEnvironmentAndPreserveUnicodeAndSpaces()
     {
         var input = CreatePdf();
-        var encrypted = FilePath("encrypted-with-stdin.pdf");
-        var decrypted = FilePath("decrypted-with-stdin.pdf");
+        var locked = FilePath("locked-with-stdin.pdf");
+        var unlocked = FilePath("unlocked-with-stdin.pdf");
         var user = $" Ž {USER_PASSWORD} ";
         var owner = $" {OWNER_PASSWORD} ľ ";
         var environment = new Dictionary<string, string>
@@ -241,17 +241,17 @@ public sealed class CliTests : IDisposable
         };
 
         AssertSuccess(await RunAsync(environment, Encoding.UTF8.GetBytes($"{user}\r\n{owner}\n"),
-            "encrypt", "-i", input, "-o", encrypted, "--owner-password-stdin", "--user-password-stdin"), encrypted);
-        AssertProtectedPdf(encrypted, user, fullPermissions: false);
-        AssertProtectedPdf(encrypted, owner, fullPermissions: true);
-        AssertBadPassword(encrypted, user.Trim());
-        AssertBadPassword(encrypted, owner.Trim());
-        AssertBadPassword(encrypted, ENV_USER_PASSWORD);
-        AssertBadPassword(encrypted, ENV_OWNER_PASSWORD);
+            "lock", "-i", input, "-o", locked, "--owner-password-stdin", "--user-password-stdin"), locked);
+        AssertProtectedPdf(locked, user, fullPermissions: false);
+        AssertProtectedPdf(locked, owner, fullPermissions: true);
+        AssertBadPassword(locked, user.Trim());
+        AssertBadPassword(locked, owner.Trim());
+        AssertBadPassword(locked, ENV_USER_PASSWORD);
+        AssertBadPassword(locked, ENV_OWNER_PASSWORD);
 
         AssertSuccess(await RunAsync(environment, Encoding.UTF8.GetBytes(owner),
-            "decrypt", "-i", encrypted, "-o", decrypted, "--password-stdin"), decrypted);
-        AssertPlainPdf(decrypted);
+            "unlock", "-i", locked, "-o", unlocked, "--password-stdin"), unlocked);
+        AssertPlainPdf(unlocked);
     }
 
     [Fact]
@@ -266,22 +266,22 @@ public sealed class CliTests : IDisposable
             ["PDFPASSC_PASSWORD"] = OWNER_PASSWORD
         };
 
-        AssertError(await RunAsync(environment, "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"),
+        AssertError(await RunAsync(environment, "unlock", "-i", protectedPdf, "-o", output, "--password-stdin"),
             2, "standard input");
         AssertError(await RunAsync(environment, Encoding.UTF8.GetBytes(" \t\n"),
-            "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
+            "unlock", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
         AssertError(await RunAsync(environment, [0xff, 0x0a],
-            "decrypt", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
+            "unlock", "-i", protectedPdf, "-o", output, "--password-stdin"), 2, "standard input");
         AssertError(await RunAsync(environment, Encoding.UTF8.GetBytes($"{USER_PASSWORD}\n"),
-            "encrypt", "-i", input, "-o", output, "--user-password-stdin", "--owner-password-stdin"),
+            "lock", "-i", input, "-o", output, "--user-password-stdin", "--owner-password-stdin"),
             2, "standard input");
         Assert.False(File.Exists(output));
     }
 
     [Theory]
-    [InlineData("encrypt", "--user-password")]
-    [InlineData("encrypt", "--owner-password")]
-    [InlineData("decrypt", "--password")]
+    [InlineData("lock", "--user-password")]
+    [InlineData("lock", "--owner-password")]
+    [InlineData("unlock", "--password")]
     public async Task StdinAndValueFlagsForTheSamePasswordConflict(string command, string flag)
     {
         var input = CreatePdf();
@@ -293,9 +293,9 @@ public sealed class CliTests : IDisposable
     }
 
     [Theory]
-    [InlineData("encrypt", "--user-password", "PDFPASSC_USER_PASSWORD", "")]
-    [InlineData("encrypt", "--owner-password", "PDFPASSC_OWNER_PASSWORD", "  ")]
-    [InlineData("decrypt", "--password", "PDFPASSC_PASSWORD", "  ")]
+    [InlineData("lock", "--user-password", "PDFPASSC_USER_PASSWORD", "")]
+    [InlineData("lock", "--owner-password", "PDFPASSC_OWNER_PASSWORD", "  ")]
+    [InlineData("unlock", "--password", "PDFPASSC_PASSWORD", "  ")]
     public async Task BlankPasswordFlagsAndEnvironmentValuesAreInvalid(string command, string option,
         string variable, string blank)
     {
@@ -314,14 +314,14 @@ public sealed class CliTests : IDisposable
     {
         var help = await RunAsync("--help");
         Assert.Equal(0, help.ExitCode);
-        Assert.Contains("encrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("decrypt", help.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("lock", help.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("unlock", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--recovery", help.Stdout);
         Assert.Contains("watermark", help.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--opacity", help.Stdout);
         Assert.Empty(help.Stderr);
 
-        var commandHelp = await RunAsync("encrypt", "--owner-password", OWNER_PASSWORD, "--help");
+        var commandHelp = await RunAsync("lock", "--owner-password", OWNER_PASSWORD, "--help");
         Assert.Equal(0, commandHelp.ExitCode);
         Assert.Contains("--owner-password", commandHelp.Stdout);
         Assert.Empty(commandHelp.Stderr);
@@ -334,11 +334,11 @@ public sealed class CliTests : IDisposable
         Assert.Equal(expected, Version.Parse(version.Stdout.Trim()));
         Assert.Empty(version.Stderr);
 
-        AssertError(await RunAsync("encrypt", "--owner-password", OWNER_PASSWORD, "--user-password", USER_PASSWORD), 2,
+        AssertError(await RunAsync("lock", "--owner-password", OWNER_PASSWORD, "--user-password", USER_PASSWORD), 2,
             "--help");
-        AssertError(await RunAsync("encrypt", "-i", "input.pdf", "-o", "output.pdf"), 2, "password");
-        AssertError(await RunAsync("decrypt", "-i", "input.pdf", "-o", "output.pdf"), 2, "password");
-        AssertError(await RunAsync("encrypt", "--unknown", WRONG_PASSWORD), 2, "--help");
+        AssertError(await RunAsync("lock", "-i", "input.pdf", "-o", "output.pdf"), 2, "password");
+        AssertError(await RunAsync("unlock", "-i", "input.pdf", "-o", "output.pdf"), 2, "password");
+        AssertError(await RunAsync("lock", "--unknown", WRONG_PASSWORD), 2, "--help");
     }
 
     [Theory]
@@ -348,13 +348,13 @@ public sealed class CliTests : IDisposable
     [InlineData(true, 65)]
     [InlineData(false, 0)]
     [InlineData(true, 100)]
-    public async Task WatermarkIsDiagonalOnAllPagesAndPreservesOriginalContent(bool encrypt, int? opacityPercent)
+    public async Task WatermarkIsDiagonalOnAllPagesAndPreservesOriginalContent(bool lockOutput, int? opacityPercent)
     {
         var input = CreatePdf();
         var output = FilePath("dôverný dokument.pdf");
 
-        string[] arguments = encrypt
-            ? ["encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD, "--watermark", WATERMARK]
+        string[] arguments = lockOutput
+            ? ["lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD, "--watermark", WATERMARK]
             : ["watermark", "-i", input, "-o", output, "--text", WATERMARK];
         if (opacityPercent is int percent)
         {
@@ -362,21 +362,21 @@ public sealed class CliTests : IDisposable
         }
 
         AssertSuccess(await RunAsync(arguments), output);
-        AssertWatermark(output, encrypt ? OWNER_PASSWORD : null, WATERMARK, (opacityPercent ?? 20) / 100f);
+        AssertWatermark(output, lockOutput ? OWNER_PASSWORD : null, WATERMARK, (opacityPercent ?? 20) / 100f);
         AssertPlainPdf(input);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task WatermarkAndEncryptRejectEncryptedInputEvenWhenItOpensWithoutPassword(bool hasUserPassword)
+    public async Task WatermarkAndLockRejectLockedInputEvenWhenItOpensWithoutPassword(bool hasUserPassword)
     {
         var input = CreateProtectedPdf(hasUserPassword ? USER_PASSWORD : null);
         var output = FilePath("unexpected-output.pdf");
 
-        AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", WATERMARK), 1, "encrypt");
-        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD), 1,
-            "encrypt");
+        AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", WATERMARK), 1, "lock");
+        AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD), 1,
+            "lock");
         Assert.False(File.Exists(output));
     }
 
@@ -387,18 +387,18 @@ public sealed class CliTests : IDisposable
         var output = FilePath("blank-watermark.pdf");
 
         AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", ""), 2, "text");
-        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+        AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--watermark", "  "), 2, "watermark");
         Assert.False(File.Exists(output));
     }
 
     [Fact]
-    public async Task EncryptRejectsOpacityWithoutWatermark()
+    public async Task LockRejectsOpacityWithoutWatermark()
     {
         var input = CreatePdf();
         var output = FilePath("opacity-without-watermark.pdf");
 
-        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+        AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--opacity", "35"), 2, "--opacity requires --watermark");
         Assert.False(File.Exists(output));
     }
@@ -413,7 +413,7 @@ public sealed class CliTests : IDisposable
         var output = FilePath("invalid-opacity.pdf");
 
         AssertError(await RunAsync("watermark", "-i", input, "-o", output, "--text", WATERMARK, "--opacity", opacity), 2);
-        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+        AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--watermark", WATERMARK, "--opacity", opacity), 2);
         Assert.False(File.Exists(output));
     }
@@ -450,12 +450,12 @@ public sealed class CliTests : IDisposable
     }
 
     [Theory]
-    [InlineData("encrypt", "--owner-password", OWNER_PASSWORD)]
-    [InlineData("decrypt", "--password", OWNER_PASSWORD)]
+    [InlineData("lock", "--owner-password", OWNER_PASSWORD)]
+    [InlineData("unlock", "--password", OWNER_PASSWORD)]
     [InlineData("watermark", "--text", WATERMARK)]
     public async Task ExistingOutputRequiresForce(string command, string option, string value)
     {
-        var input = command == "decrypt" ? CreateProtectedPdf(USER_PASSWORD) : CreatePdf();
+        var input = command == "unlock" ? CreateProtectedPdf(USER_PASSWORD) : CreatePdf();
         var output = FilePath("existing.pdf");
         byte[] previous = [1, 2, 3];
         File.WriteAllBytes(output, previous);
@@ -464,7 +464,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(previous, File.ReadAllBytes(output));
         AssertSuccess(await RunAsync(command, "-i", input, "-o", output, option, value, "--force"), output);
 
-        if (command == "encrypt")
+        if (command == "lock")
         {
             AssertProtectedPdf(output, OWNER_PASSWORD, fullPermissions: true);
         }
@@ -477,7 +477,7 @@ public sealed class CliTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ForcedDecryptionPreservesTheDestinationAccessList(bool protectedAccessList)
+    public async Task ForcedUnlockingPreservesTheDestinationAccessList(bool protectedAccessList)
     {
         var input = CreateProtectedPdf(USER_PASSWORD);
         var original = File.ReadAllBytes(input);
@@ -493,7 +493,7 @@ public sealed class CliTests : IDisposable
         output.SetAccessControl(security);
         var expectedAccessList = GetAccessRules(output.GetAccessControl(AccessControlSections.Access)).ToArray();
 
-        AssertSuccess(await RunAsync("decrypt", "-i", input, "-o", output.FullName, "--password", OWNER_PASSWORD,
+        AssertSuccess(await RunAsync("unlock", "-i", input, "-o", output.FullName, "--password", OWNER_PASSWORD,
             "--force"), output.FullName);
 
         AssertPlainPdf(output.FullName);
@@ -520,7 +520,7 @@ public sealed class CliTests : IDisposable
         File.WriteAllBytes(output, previous);
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-        AssertError(await RunAsync("encrypt", "-i", malformed, "-o", output, "--owner-password", OWNER_PASSWORD,
+        AssertError(await RunAsync("lock", "-i", malformed, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--force"), 1);
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
@@ -537,7 +537,7 @@ public sealed class CliTests : IDisposable
         var original = File.ReadAllBytes(input);
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-        AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+        AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
             "--force"), 1, "Could not read the input or write the output");
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
@@ -558,7 +558,7 @@ public sealed class CliTests : IDisposable
         File.SetAttributes(output, attributes | FileAttributes.ReadOnly);
         try
         {
-            AssertError(await RunAsync("encrypt", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
+            AssertError(await RunAsync("lock", "-i", input, "-o", output, "--owner-password", OWNER_PASSWORD,
                 "--force"), 1, "Could not read the input or write the output");
             Assert.Equal(previous, File.ReadAllBytes(output));
             Assert.Equal(original, File.ReadAllBytes(input));

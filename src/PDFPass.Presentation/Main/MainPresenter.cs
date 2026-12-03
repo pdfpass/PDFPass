@@ -40,9 +40,9 @@ namespace PDFPass.Main
 
         public Task ShowSettingsAsync() => RunExclusiveAsync(ShowSettingsCoreAsync);
 
-        public Task DecryptAsync(bool recovery = false) => RunExclusiveAsync(basePath => DecryptCoreAsync(basePath, recovery));
+        public Task UnlockAsync(bool recovery = false) => RunExclusiveAsync(basePath => UnlockCoreAsync(basePath, recovery));
 
-        public Task EncryptAsync() => RunExclusiveAsync(EncryptCoreAsync);
+        public Task LockAsync() => RunExclusiveAsync(LockCoreAsync);
 
         private async Task RunExclusiveAsync(Func<string, Task> operation)
         {
@@ -80,16 +80,16 @@ namespace PDFPass.Main
 
             await RefreshViewAsync(basePath, suggestOutputFile: true);
 
-            if (_view.EncryptOnStart)
+            if (_view.LockOnStart)
             {
-                await EncryptCoreAsync(basePath);
+                await LockCoreAsync(basePath);
             }
         }
 
         private async Task InputFileChangedCoreAsync(string basePath)
         {
             var input = _model.InputFile = _view.InputFile;
-            if (await GetInputEncryptionAsync(input, basePath) is not bool isEncrypted)
+            if (await GetInputLockStatusAsync(input, basePath) is not bool isLocked)
             {
                 return;
             }
@@ -98,10 +98,10 @@ namespace PDFPass.Main
                 || string.Equals(_view.OutputFile, _lastGeneratedOutputFile, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(_view.OutputFile, input, StringComparison.OrdinalIgnoreCase))
             {
-                SetSuggestedOutputFile(input, isEncrypted);
+                SetSuggestedOutputFile(input, isLocked);
             }
 
-            _view.UpdateView(isEncrypted);
+            _view.UpdateView(isLocked);
         }
 
         public void GeneratePassword()
@@ -126,7 +126,7 @@ namespace PDFPass.Main
             await RefreshViewAsync(basePath);
         }
 
-        private async Task DecryptCoreAsync(string basePath, bool recovery)
+        private async Task UnlockCoreAsync(string basePath, bool recovery)
         {
             var settings = _settings.Snapshot();
             var userPassword = _view.UserPassword;
@@ -159,9 +159,9 @@ namespace PDFPass.Main
                     return;
                 }
 
-                _view.SetStatus(recovery ? Strings.StatusRecovering : Strings.StatusDecrypting);
+                _view.SetStatus(recovery ? Strings.StatusRecovering : Strings.StatusUnlocking);
                 await Task.Run(() =>
-                    _pdfOperations.Decrypt(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
+                    _pdfOperations.Unlock(paths.InputFile, paths.OutputFile, userPassword, recovery, paths.Overwrite));
             }
             catch (Exception ex)
             {
@@ -173,7 +173,7 @@ namespace PDFPass.Main
             await ExecuteAfterStepsAsync(paths.OutputFile, settings);
         }
 
-        private async Task EncryptCoreAsync(string basePath)
+        private async Task LockCoreAsync(string basePath)
         {
             var settings = _settings.Snapshot();
             var userPassword = _view.UserPassword;
@@ -235,9 +235,9 @@ namespace PDFPass.Main
 
             try
             {
-                _view.SetStatus(Strings.StatusEncrypting);
-                var options = DesktopEncryption.GetOptions(settings);
-                await Task.Run(() => _pdfOperations.Encrypt(paths.InputFile, paths.OutputFile, userPassword,
+                _view.SetStatus(Strings.StatusLocking);
+                var options = DesktopLock.GetOptions(settings);
+                await Task.Run(() => _pdfOperations.Lock(paths.InputFile, paths.OutputFile, userPassword,
                     ownerPassword, options, watermarkText, watermarkOpacity, paths.Overwrite));
             }
             catch (Exception ex)
@@ -249,7 +249,7 @@ namespace PDFPass.Main
             _view.SetStatus(Strings.StatusCompleted);
             if (settings.confirmation_dialog_after)
             {
-                await _dialogs.ShowInfoAsync(Strings.EncryptionSuccessful);
+                await _dialogs.ShowInfoAsync(Strings.LockSuccessful);
             }
 
             await ExecuteAfterStepsAsync(paths.OutputFile, settings);
@@ -369,14 +369,15 @@ namespace PDFPass.Main
             }
         }
 
-        private void SetSuggestedOutputFile(string fileName, bool isInputEncrypted)
+        private void SetSuggestedOutputFile(string fileName, bool isInputLocked)
         {
             var name = Path.GetFileNameWithoutExtension(fileName);
-            var newFileName = isInputEncrypted
-                ? name.EndsWith(Strings.Encrypted, StringComparison.OrdinalIgnoreCase)
-                    ? $"{name[..^Strings.Encrypted.Length]}{Strings.Decrypted}.pdf"
-                    : $"{name}-{Strings.Decrypted}.pdf"
-                : $"{name}-{Strings.Encrypted}.pdf";
+            var lockedSuffix = $"-{Strings.Locked}";
+            if (isInputLocked && name.EndsWith(lockedSuffix, StringComparison.OrdinalIgnoreCase))
+                name = name[..^lockedSuffix.Length];
+
+            var suffix = isInputLocked ? $"-{Strings.Unlocked}" : lockedSuffix;
+            var newFileName = $"{name}{suffix}.pdf";
             _lastGeneratedOutputFile = Path.Combine(Path.GetDirectoryName(fileName)!, newFileName);
             _view.OutputFile = _lastGeneratedOutputFile;
         }
@@ -384,29 +385,29 @@ namespace PDFPass.Main
         private async Task RefreshViewAsync(string basePath, bool suggestOutputFile = false)
         {
             var input = _view.InputFile;
-            if (await GetInputEncryptionAsync(input, basePath) is not bool isEncrypted)
+            if (await GetInputLockStatusAsync(input, basePath) is not bool isLocked)
             {
                 return;
             }
 
             if (suggestOutputFile && IsNullOrEmpty(_view.OutputFile))
             {
-                SetSuggestedOutputFile(input, isEncrypted);
+                SetSuggestedOutputFile(input, isLocked);
             }
 
-            _view.UpdateView(isEncrypted);
+            _view.UpdateView(isLocked);
         }
 
-        private async Task<bool?> GetInputEncryptionAsync(string input, string basePath)
+        private async Task<bool?> GetInputLockStatusAsync(string input, string basePath)
         {
-            bool? isEncrypted;
+            bool? isLocked;
             try
             {
-                isEncrypted = await Task.Run<bool?>(() =>
+                isLocked = await Task.Run<bool?>(() =>
                 {
                     var inputPath = ResolveInputPath(input, basePath);
                     return inputPath is not null && _pdfOperations.FileExists(inputPath)
-                        ? _pdfOperations.IsEncrypted(inputPath)
+                        ? _pdfOperations.IsLocked(inputPath)
                         : null;
                 });
             }
@@ -426,12 +427,12 @@ namespace PDFPass.Main
                 return null;
             }
 
-            if (isEncrypted == null)
+            if (isLocked == null)
             {
                 _view.UpdateView(false);
             }
 
-            return isEncrypted;
+            return isLocked;
         }
     }
 }

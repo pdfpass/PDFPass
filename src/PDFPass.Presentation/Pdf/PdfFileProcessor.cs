@@ -15,7 +15,7 @@ namespace PDFPass.Pdf
             _settings = settings;
         }
 
-        public ProcessResult Encrypt(string inputFile, string outputFile, string userPassword, string ownerPassword, bool applyWatermark, string watermarkText)
+        public ProcessResult Lock(string inputFile, string outputFile, string userPassword, string ownerPassword, bool applyWatermark, string watermarkText)
         {
             // Clean up text
             inputFile = inputFile.Trim();
@@ -40,13 +40,13 @@ namespace PDFPass.Pdf
                     return new ProcessResult(false, Strings.SourceAndDestinationSame);
                 }
 
-                var options = DesktopEncryption.GetOptions(_settings);
-                var writerProperties = PdfUtils.CreateEncryptionWriterProperties(userPassword, ownerPassword,
-                    options.Permissions, options.EncryptionFlags);
+                var options = DesktopLock.GetOptions(_settings);
+                var writerProperties = PdfUtils.CreateLockWriterProperties(userPassword, ownerPassword,
+                    options.Permissions, options.LockFlags);
 
                 var waterMark = applyWatermark ? watermarkText : string.Empty;
 
-                PdfUtils.WriteEncryptedPdf(inputFile, outputFile, writerProperties, waterMark);
+                PdfUtils.WriteLockedPdf(inputFile, outputFile, writerProperties, waterMark);
             }
             catch (Exception ex)
             {
@@ -56,7 +56,7 @@ namespace PDFPass.Pdf
             return new ProcessResult(true);
         }
 
-        public ProcessResult Decrypt(string inputFile, string outputFile, string password)
+        public ProcessResult Unlock(string inputFile, string outputFile, string password)
         {
             // Clean up text
             inputFile = inputFile.Trim();
@@ -91,7 +91,7 @@ namespace PDFPass.Pdf
                     return new ProcessResult(false, Strings.OwnerPasswordRequired);
                 }
 
-                PdfUtils.WriteDecryptedPdf(inputFile, outputFile, password);
+                PdfUtils.WriteUnlockedPdf(inputFile, outputFile, password);
             }
             catch (Exception exception)
             {

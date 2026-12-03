@@ -74,20 +74,20 @@
     <data name="InputFile" xml:space="preserve">
     <value>Source File</value>
   </data>
-    <data name="SelectFileForEncryption" xml:space="preserve">
-    <value>Select a file to encrypt:</value>
+    <data name="SelectFileToLock" xml:space="preserve">
+    <value>Select a file to lock:</value>
   </data>
-    <data name="SelectFileForDecryption" xml:space="preserve">
-    <value>Select a file to decrypt:</value>
+    <data name="SelectFileToUnlock" xml:space="preserve">
+    <value>Select a file to unlock:</value>
   </data>
     <data name="OutputFile" xml:space="preserve">
     <value>Destination File</value>
   </data>
-    <data name="SelectPathForEncryptedFile" xml:space="preserve">
-    <value>Select destination for encrypted file:</value>
+    <data name="SelectPathForLockedFile" xml:space="preserve">
+    <value>Select a destination for the locked file:</value>
   </data>
-    <data name="SelectPathForDecryptedFile" xml:space="preserve">
-    <value>Select destination for decrypted file:</value>
+    <data name="SelectPathForUnlockedFile" xml:space="preserve">
+    <value>Select a destination for the unlocked file:</value>
   </data>
     <data name="Passwords" xml:space="preserve">
     <value>Passwords</value>
@@ -125,11 +125,11 @@
     <data name="Copy" xml:space="preserve">
     <value>Copy</value>
   </data>
-    <data name="Decrypt" xml:space="preserve">
-      <value>Decrypt</value>
+    <data name="Unlock" xml:space="preserve">
+      <value>Unlock</value>
     </data>
-    <data name="Encrypt" xml:space="preserve">
-      <value>Encrypt</value>
+    <data name="Lock" xml:space="preserve">
+      <value>Lock</value>
     </data>
     <data name="Close" xml:space="preserve">
     <value>Close</value>
@@ -177,11 +177,11 @@
     <data name="StatusReady" xml:space="preserve">
         <value>Ready</value>
     </data>
-    <data name="StatusEncrypting" xml:space="preserve">
-        <value>Encrypting...</value>
+    <data name="StatusLocking" xml:space="preserve">
+        <value>Locking…</value>
     </data>
-    <data name="StatusDecrypting" xml:space="preserve">
-        <value>Decrypting...</value>
+    <data name="StatusUnlocking" xml:space="preserve">
+        <value>Unlocking…</value>
     </data>
     <data name="StatusCompleted" xml:space="preserve">
         <value>Operation completed.</value>
@@ -216,7 +216,7 @@
     <value>No document password entered! Continue anyway?</value>
   </data>
     <data name="MatchingPasswordsWarning" xml:space="preserve">
-    <value>The user and owner passwords are the same. Anyone who knows this password can open the PDF with full permissions. Encrypt anyway?</value>
+    <value>The user and owner passwords are the same. Anyone who knows this password can open the PDF with full permissions. Lock anyway?</value>
   </data>
     <data name="Warning" xml:space="preserve">
     <value>Warning</value>
@@ -268,11 +268,11 @@
   </data>
 
     <!-- Settings form resources -->
-    <data name="OpenEncryptionSuccessDialog" xml:space="preserve">
-        <value>Open Encryption Success Dialog</value>
+    <data name="ShowLockSuccessDialog" xml:space="preserve">
+        <value>Show confirmation after locking</value>
     </data>
-    <data name="EncryptionSuccessful" xml:space="preserve">
-        <value>Encryption succesfull!</value>
+    <data name="LockSuccessful" xml:space="preserve">
+        <value>PDF locked successfully.</value>
     </data>
     <data name="SettingsTitle" xml:space="preserve">
     <value>Settings</value>
@@ -286,8 +286,8 @@
     <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-    <data name="AfterSuccessfulEncryption" xml:space="preserve">
-    <value>After Successful Encryption</value>
+    <data name="AfterLocking" xml:space="preserve">
+    <value>After Locking</value>
   </data>
     <data name="OutputFilePathAdded" xml:space="preserve">
     <value>(Output file path will be added as the last parameter)</value>
@@ -313,8 +313,8 @@
     <data name="ProgramPathPlaceholder" xml:space="preserve">
     <value>(path to program)</value>
   </data>
-    <data name="EncryptionOptions" xml:space="preserve">
-    <value>Encryption Options</value>
+    <data name="LockOptions" xml:space="preserve">
+    <value>Lock Options</value>
   </data>
     <data name="SetAutomatically" xml:space="preserve">
     <value>Set automatically</value>
@@ -364,8 +364,8 @@
     <data name="AllowPrintingHighRes" xml:space="preserve">
     <value>Allow printing (high resolution)</value>
   </data>
-    <data name="EncryptMetadata" xml:space="preserve">
-    <value>Encrypt metadata</value>
+    <data name="LockMetadata" xml:space="preserve">
+    <value>Lock metadata</value>
   </data>
     <data name="Algorithm" xml:space="preserve">
     <value>Algorithm:</value>
@@ -402,13 +402,13 @@
     <value>Specify the user password</value>
   </data>
     <data name="InputFileOption" xml:space="preserve">
-    <value>Specify the PDF file to encrypt</value>
+    <value>Specify the PDF file to lock</value>
   </data>
     <data name="OutputFileOption" xml:space="preserve">
-    <value>Specify the encrypted output file</value>
+    <value>Specify the locked output file</value>
   </data>
     <data name="RunImmediatelyOption" xml:space="preserve">
-    <value>Start encryption immediately (without clicking the Add Password button)</value>
+    <value>Lock immediately without clicking the Lock button</value>
   </data>
     <data name="CommandLineError" xml:space="preserve">
     <value>Command line parameter error: </value>
@@ -418,11 +418,11 @@
     </data>
 
     <!-- File handling -->
-    <data name="Encrypted" xml:space="preserve">
-    <value>encrypted</value>
+    <data name="Locked" xml:space="preserve">
+    <value>locked</value>
   </data>
-    <data name="Decrypted" xml:space="preserve">
-    <value>decrypted</value>
+    <data name="Unlocked" xml:space="preserve">
+    <value>unlocked</value>
   </data>
     <data name="FileNotExist" xml:space="preserve">
       <value>File doesn't exist!</value>
@@ -430,8 +430,8 @@
   <data name="Password" xml:space="preserve">
     <value>Password</value>
   </data>
-  <data name="DecryptionMode" xml:space="preserve">
-    <value>Decryption mode</value>
+  <data name="UnlockMode" xml:space="preserve">
+    <value>Unlock mode</value>
   </data>
   <data name="StandardMode" xml:space="preserve">
     <value>Standard</value>

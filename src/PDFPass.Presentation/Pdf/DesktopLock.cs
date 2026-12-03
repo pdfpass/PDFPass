@@ -3,14 +3,14 @@ using PDFPass.Preferences;
 
 namespace PDFPass.Pdf;
 
-internal static class DesktopEncryption
+internal static class DesktopLock
 {
-    internal static PdfEncryptionOptions GetOptions(SettingsState settings)
+    internal static PdfLockOptions GetOptions(SettingsState settings)
     {
-        var encryptionProperties = (int)settings.encryption_type;
-        if (!settings.encrypt_metadata)
+        var lockFlags = (int)settings.lock_algorithm;
+        if (!settings.lock_metadata)
         {
-            encryptionProperties |= EncryptionConstants.DO_NOT_ENCRYPT_METADATA;
+            lockFlags |= EncryptionConstants.DO_NOT_ENCRYPT_METADATA;
         }
 
         var documentOptions = 0;
@@ -23,6 +23,6 @@ internal static class DesktopEncryption
         if (settings.allow_assembly) documentOptions |= EncryptionConstants.ALLOW_ASSEMBLY;
         if (settings.allow_screenreaders) documentOptions |= EncryptionConstants.ALLOW_SCREENREADERS;
 
-        return new PdfEncryptionOptions(documentOptions, encryptionProperties);
+        return new PdfLockOptions(documentOptions, lockFlags);
     }
 }

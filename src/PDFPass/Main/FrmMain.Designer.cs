@@ -42,11 +42,11 @@ namespace PDFPass.Main
 	        btnOutputBrowse = new RoundedButton();
 	        txtOutputFile = new GreyOutlineTextBox();
 	        groupBox3 = new System.Windows.Forms.GroupBox();
-	        gbDecryptionMode = new System.Windows.Forms.GroupBox();
-	        decryptionOptions = new System.Windows.Forms.FlowLayoutPanel();
+	        gbUnlockMode = new System.Windows.Forms.GroupBox();
+	        unlockOptions = new System.Windows.Forms.FlowLayoutPanel();
 	        rbStandard = new System.Windows.Forms.RadioButton();
 	        rbRecovery = new System.Windows.Forms.RadioButton();
-	        lblDecryptionMode = new System.Windows.Forms.Label();
+	        lblUnlockMode = new System.Windows.Forms.Label();
 	        linkPasswordHelp = new System.Windows.Forms.LinkLabel();
 	        labelOwnerPassword = new System.Windows.Forms.Label();
 	        txtOwnerPassword = new PasswordTextBox();
@@ -61,8 +61,8 @@ namespace PDFPass.Main
 	        lblPasswordLength = new System.Windows.Forms.Label();
 	        btnPaste = new RoundedButton();
 	        btnCopy = new RoundedButton();
-	        btnDecrypt = new RoundedButton();
-	        btnEncrypt = new RoundedButton();
+	        btnUnlock = new RoundedButton();
+	        btnLock = new RoundedButton();
 	        btnClose = new RoundedButton();
 	        dlgOpen = new System.Windows.Forms.OpenFileDialog();
 	        dlgSave = new System.Windows.Forms.SaveFileDialog();
@@ -112,7 +112,7 @@ namespace PDFPass.Main
 	        label4.Name = "label4";
 	        label4.Size = new System.Drawing.Size(219, 21);
 	        label4.TabIndex = 11;
-	        label4.Text = "Vybrať súbor pre zašifrovanie:";
+	        label4.Text = "Vyberte súbor na uzamknutie:";
 	        label4.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 	        // 
 	        // btnInputBrowse
@@ -159,7 +159,7 @@ namespace PDFPass.Main
 	        label2.Name = "label2";
 	        label2.Size = new System.Drawing.Size(255, 21);
 	        label2.TabIndex = 11;
-	        label2.Text = "Vybrať cestu pre zašifrovaný súbor:";
+	        label2.Text = "Vyberte umiestnenie uzamknutého súboru:";
 	        label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 	        // 
 	        // btnOutputBrowse
@@ -379,26 +379,26 @@ namespace PDFPass.Main
 	        btnCopy.UseVisualStyleBackColor = true;
 	        btnCopy.Click += btnCopy_Click;
 	        // 
-	        // gbDecryptionMode
+	        // gbUnlockMode
 	        //
-	        gbDecryptionMode.Controls.Add(decryptionOptions);
-	        gbDecryptionMode.Controls.Add(lblDecryptionMode);
-	        gbDecryptionMode.Location = new System.Drawing.Point(12, 405);
-	        gbDecryptionMode.Name = "gbDecryptionMode";
-	        gbDecryptionMode.Size = new System.Drawing.Size(541, 108);
-	        gbDecryptionMode.TabIndex = 14;
-	        gbDecryptionMode.TabStop = false;
-	        gbDecryptionMode.Text = "Decryption mode";
-	        gbDecryptionMode.Visible = false;
+	        gbUnlockMode.Controls.Add(unlockOptions);
+	        gbUnlockMode.Controls.Add(lblUnlockMode);
+	        gbUnlockMode.Location = new System.Drawing.Point(12, 405);
+	        gbUnlockMode.Name = "gbUnlockMode";
+	        gbUnlockMode.Size = new System.Drawing.Size(541, 108);
+	        gbUnlockMode.TabIndex = 14;
+	        gbUnlockMode.TabStop = false;
+	        gbUnlockMode.Text = "Unlocking mode";
+	        gbUnlockMode.Visible = false;
 	        //
-	        // decryptionOptions
+	        // unlockOptions
 	        //
-	        decryptionOptions.Controls.Add(rbStandard);
-	        decryptionOptions.Controls.Add(rbRecovery);
-	        decryptionOptions.Location = new System.Drawing.Point(21, 21);
-	        decryptionOptions.Name = "decryptionOptions";
-	        decryptionOptions.Size = new System.Drawing.Size(507, 32);
-	        decryptionOptions.WrapContents = false;
+	        unlockOptions.Controls.Add(rbStandard);
+	        unlockOptions.Controls.Add(rbRecovery);
+	        unlockOptions.Location = new System.Drawing.Point(21, 21);
+	        unlockOptions.Name = "unlockOptions";
+	        unlockOptions.Size = new System.Drawing.Size(507, 32);
+	        unlockOptions.WrapContents = false;
 	        //
 	        // rbStandard
 	        //
@@ -420,43 +420,43 @@ namespace PDFPass.Main
 	        rbRecovery.Text = "Recovery";
 	        rbRecovery.CheckedChanged += RecoveryModeChanged;
 	        //
-	        // lblDecryptionMode
+	        // lblUnlockMode
 	        //
-	        lblDecryptionMode.Font = new System.Drawing.Font("Segoe UI", 10F);
-	        lblDecryptionMode.Location = new System.Drawing.Point(24, 57);
-	        lblDecryptionMode.Name = "lblDecryptionMode";
-	        lblDecryptionMode.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
-	        lblDecryptionMode.Size = new System.Drawing.Size(504, 42);
-	        lblDecryptionMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+	        lblUnlockMode.Font = new System.Drawing.Font("Segoe UI", 10F);
+	        lblUnlockMode.Location = new System.Drawing.Point(24, 57);
+	        lblUnlockMode.Name = "lblUnlockMode";
+	        lblUnlockMode.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+	        lblUnlockMode.Size = new System.Drawing.Size(504, 42);
+	        lblUnlockMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 	        //
-	        // btnDecrypt
-	        // 
-	        btnDecrypt.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        btnDecrypt.Image = ((System.Drawing.Image)resources.GetObject("btnDecrypt.Image"));
-	        btnDecrypt.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-	        btnDecrypt.Location = new System.Drawing.Point(417, 468);
-	        btnDecrypt.Margin = new System.Windows.Forms.Padding(2);
-	        btnDecrypt.Name = "btnDecrypt";
-	        btnDecrypt.Size = new System.Drawing.Size(130, 37);
-	        btnDecrypt.TabIndex = 17;
-	        btnDecrypt.Text = "Odomknúť";
-	        btnDecrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-	        btnDecrypt.UseVisualStyleBackColor = true;
-	        btnDecrypt.Click += BtnDecryptClick;
-	        // 
-	        // btnEncrypt
-	        // 
-	        btnEncrypt.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
-	        btnEncrypt.Image = ((System.Drawing.Image)resources.GetObject("btnEncrypt.Image"));
-	        btnEncrypt.Location = new System.Drawing.Point(417, 468);
-	        btnEncrypt.Margin = new System.Windows.Forms.Padding(2);
-	        btnEncrypt.Name = "btnEncrypt";
-	        btnEncrypt.Size = new System.Drawing.Size(130, 37);
-	        btnEncrypt.TabIndex = 14;
-	        btnEncrypt.Text = "Uzamknúť";
-	        btnEncrypt.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-	        btnEncrypt.UseVisualStyleBackColor = true;
-	        btnEncrypt.Click += BtnEncryptClick;
+	        // btnUnlock
+	        //
+	        btnUnlock.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        btnUnlock.Image = ((System.Drawing.Image)resources.GetObject("btnUnlock.Image"));
+	        btnUnlock.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
+	        btnUnlock.Location = new System.Drawing.Point(417, 468);
+	        btnUnlock.Margin = new System.Windows.Forms.Padding(2);
+	        btnUnlock.Name = "btnUnlock";
+	        btnUnlock.Size = new System.Drawing.Size(130, 37);
+	        btnUnlock.TabIndex = 17;
+	        btnUnlock.Text = "Odomknúť";
+	        btnUnlock.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+	        btnUnlock.UseVisualStyleBackColor = true;
+	        btnUnlock.Click += BtnUnlockClick;
+	        //
+	        // btnLock
+	        //
+	        btnLock.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)0));
+	        btnLock.Image = ((System.Drawing.Image)resources.GetObject("btnLock.Image"));
+	        btnLock.Location = new System.Drawing.Point(417, 468);
+	        btnLock.Margin = new System.Windows.Forms.Padding(2);
+	        btnLock.Name = "btnLock";
+	        btnLock.Size = new System.Drawing.Size(130, 37);
+	        btnLock.TabIndex = 14;
+	        btnLock.Text = "Uzamknúť";
+	        btnLock.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+	        btnLock.UseVisualStyleBackColor = true;
+	        btnLock.Click += BtnLockClick;
 	        // 
 	        // btnClose
 	        // 
@@ -599,7 +599,7 @@ namespace PDFPass.Main
 	        // 
 	        // FrmMain
 	        // 
-	        AcceptButton = btnEncrypt;
+	        AcceptButton = btnLock;
 	        AllowDrop = true;
 	        AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
 	        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -609,11 +609,11 @@ namespace PDFPass.Main
 	        Controls.Add(statusStrip);
 	        Controls.Add(languagePanel);
 	        Controls.Add(gbWatermark);
-	        Controls.Add(gbDecryptionMode);
+	        Controls.Add(gbUnlockMode);
 	        Controls.Add(btnSettings);
 	        Controls.Add(btnClose);
-	        Controls.Add(btnEncrypt);
-	        Controls.Add(btnDecrypt);
+	        Controls.Add(btnLock);
+	        Controls.Add(btnUnlock);
 	        Controls.Add(groupBox3);
 	        Controls.Add(groupBox2);
 	        Controls.Add(groupBox1);
@@ -672,8 +672,8 @@ namespace PDFPass.Main
         public System.Windows.Forms.TextBox txtInputFile;
         public System.Windows.Forms.TextBox txtOutputFile;
         public System.Windows.Forms.TextBox txtPassword;
-        private System.Windows.Forms.Button btnEncrypt;
-        private System.Windows.Forms.Button btnDecrypt;
+        private System.Windows.Forms.Button btnLock;
+        private System.Windows.Forms.Button btnUnlock;
         private System.Windows.Forms.ToolStripStatusLabel lblVersion;
         private System.Windows.Forms.Label labelOwnerPassword;
         private PasswordTextBox txtOwnerPassword;
@@ -682,11 +682,11 @@ namespace PDFPass.Main
         private System.Windows.Forms.PictureBox pbPasswordLock;
         private System.Windows.Forms.PictureBox pbOwnerPasswordKey;
         private System.Windows.Forms.GroupBox gbWatermark;
-        private System.Windows.Forms.GroupBox gbDecryptionMode;
-        private System.Windows.Forms.FlowLayoutPanel decryptionOptions;
+        private System.Windows.Forms.GroupBox gbUnlockMode;
+        private System.Windows.Forms.FlowLayoutPanel unlockOptions;
         private System.Windows.Forms.RadioButton rbStandard;
         private System.Windows.Forms.RadioButton rbRecovery;
-        private System.Windows.Forms.Label lblDecryptionMode;
+        private System.Windows.Forms.Label lblUnlockMode;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cmbWatermark;
         private System.Windows.Forms.CheckBox cbWatermark;

@@ -20,52 +20,52 @@ public sealed class PdfUtilsTests : IDisposable
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("pdfpass core skúška ");
 
     [Fact]
-    public void EncryptDecryptAndRecoverPreserveContentAndSource()
+    public void LockUnlockAndRecoverPreserveContentAndSource()
     {
         var input = CreatePdf();
         var original = File.ReadAllBytes(input);
-        var encrypted = FilePath("zašifrovaný.pdf");
-        var decrypted = FilePath("decrypted.pdf");
+        var locked = FilePath("uzamknutý.pdf");
+        var unlocked = FilePath("unlocked.pdf");
         var recovered = FilePath("recovered.pdf");
 
-        PdfUtils.WriteEncryptedPdf(input, encrypted, EncryptionProperties(USER_PASSWORD), null);
-        var protectedBytes = File.ReadAllBytes(encrypted);
-        Assert.Equal(PdfEncryptionStatus.OpenPasswordRequired, PdfUtils.GetEncryption(encrypted));
-        Assert.False(PdfUtils.IsPasswordWithFullPermissions(encrypted, USER_PASSWORD));
-        Assert.True(PdfUtils.IsPasswordWithFullPermissions(encrypted, OWNER_PASSWORD));
+        PdfUtils.WriteLockedPdf(input, locked, LockFlags(USER_PASSWORD), null);
+        var protectedBytes = File.ReadAllBytes(locked);
+        Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(locked));
+        Assert.False(PdfUtils.IsPasswordWithFullPermissions(locked, USER_PASSWORD));
+        Assert.True(PdfUtils.IsPasswordWithFullPermissions(locked, OWNER_PASSWORD));
 
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteDecryptedPdf(encrypted, decrypted, USER_PASSWORD));
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteRecoveredPdf(encrypted, recovered, WRONG_PASSWORD));
-        Assert.False(File.Exists(decrypted));
+        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteUnlockedPdf(locked, unlocked, USER_PASSWORD));
+        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteRecoveredPdf(locked, recovered, WRONG_PASSWORD));
+        Assert.False(File.Exists(unlocked));
         Assert.False(File.Exists(recovered));
 
-        PdfUtils.WriteDecryptedPdf(encrypted, decrypted, OWNER_PASSWORD);
-        PdfUtils.WriteRecoveredPdf(encrypted, recovered, USER_PASSWORD);
-        AssertPlainPdf(decrypted);
+        PdfUtils.WriteUnlockedPdf(locked, unlocked, OWNER_PASSWORD);
+        PdfUtils.WriteRecoveredPdf(locked, recovered, USER_PASSWORD);
+        AssertPlainPdf(unlocked);
         AssertPlainPdf(recovered);
         Assert.Equal(original, File.ReadAllBytes(input));
-        Assert.Equal(protectedBytes, File.ReadAllBytes(encrypted));
+        Assert.Equal(protectedBytes, File.ReadAllBytes(locked));
     }
 
     [Theory]
     [InlineData(false, null)]
     [InlineData(true, 0.65f)]
-    public void UnicodeWatermarkPreservesContentOnAllPages(bool encrypt, float? opacity)
+    public void UnicodeWatermarkPreservesContentOnAllPages(bool lockOutput, float? opacity)
     {
         var input = CreatePdf();
         var original = File.ReadAllBytes(input);
         var output = FilePath("dôverný.pdf");
 
-        if (encrypt)
+        if (lockOutput)
         {
-            PdfUtils.WriteEncryptedPdf(input, output, EncryptionProperties(null), WATERMARK, opacity);
+            PdfUtils.WriteLockedPdf(input, output, LockFlags(null), WATERMARK, opacity);
         }
         else
         {
             PdfUtils.WriteWatermarkedPdf(input, output, WATERMARK, opacity, overwrite: false);
         }
 
-        AssertWatermark(output, encrypt ? OWNER_PASSWORD : null, WATERMARK, opacity ?? 0.2f);
+        AssertWatermark(output, lockOutput ? OWNER_PASSWORD : null, WATERMARK, opacity ?? 0.2f);
         Assert.Equal(original, File.ReadAllBytes(input));
     }
 
@@ -100,7 +100,7 @@ public sealed class PdfUtilsTests : IDisposable
     }
 
     [Fact]
-    public void EncryptPreservesExistingOutputWhenInputIsMalformed()
+    public void LockPreservesExistingOutputWhenInputIsMalformed()
     {
         var input = FilePath("malformed.pdf");
         var output = FilePath("existing.pdf");
@@ -110,7 +110,7 @@ public sealed class PdfUtilsTests : IDisposable
         var original = File.ReadAllBytes(input);
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-        Assert.ThrowsAny<Exception>(() => PdfUtils.WriteEncryptedPdf(input, output, new WriterProperties(), ""));
+        Assert.ThrowsAny<Exception>(() => PdfUtils.WriteLockedPdf(input, output, new WriterProperties(), ""));
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
@@ -123,18 +123,18 @@ public sealed class PdfUtilsTests : IDisposable
         var ownerOnly = CreateProtectedPdf(userPassword: null);
         var output = FilePath(Path.Combine("missing", "output.pdf"));
 
-        Assert.Throws<PdfInputException>(() => PdfUtils.WriteDecryptedPdf(plain, output, OWNER_PASSWORD));
-        Assert.Throws<PdfInputException>(() => PdfUtils.WriteEncryptedPdf(ownerOnly, output, new WriterProperties(), ""));
-        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteDecryptedPdf(ownerOnly, output, WRONG_PASSWORD));
+        Assert.Throws<PdfInputException>(() => PdfUtils.WriteUnlockedPdf(plain, output, OWNER_PASSWORD));
+        Assert.Throws<PdfInputException>(() => PdfUtils.WriteLockedPdf(ownerOnly, output, new WriterProperties(), ""));
+        Assert.Throws<BadPasswordException>(() => PdfUtils.WriteUnlockedPdf(ownerOnly, output, WRONG_PASSWORD));
     }
 
     [Fact]
-    public void DistinguishesEncryptionFromAnOpenPasswordRequirement()
+    public void DistinguishesLockStatusFromAnOpenPasswordRequirement()
     {
-        Assert.Equal(PdfEncryptionStatus.Unencrypted, PdfUtils.GetEncryption(CreatePdf()));
-        Assert.Equal(PdfEncryptionStatus.EncryptedWithoutOpenPassword,
-            PdfUtils.GetEncryption(CreateProtectedPdf(userPassword: null)));
-        Assert.Equal(PdfEncryptionStatus.OpenPasswordRequired, PdfUtils.GetEncryption(CreateProtectedPdf(USER_PASSWORD)));
+        Assert.Equal(PdfLockStatus.Unlocked, PdfUtils.GetLockStatus(CreatePdf()));
+        Assert.Equal(PdfLockStatus.LockedWithoutOpenPassword,
+            PdfUtils.GetLockStatus(CreateProtectedPdf(userPassword: null)));
+        Assert.Equal(PdfLockStatus.OpenPasswordRequired, PdfUtils.GetLockStatus(CreateProtectedPdf(USER_PASSWORD)));
     }
 
     [Fact]
@@ -147,11 +147,11 @@ public sealed class PdfUtilsTests : IDisposable
         var original = File.ReadAllBytes(input);
         var filesBefore = Directory.GetFileSystemEntries(directory.FullName).Order().ToArray();
 
-        // iText rejects this setting when it initializes the encryption writer.
+        // iText rejects this setting when it initializes the locking writer.
         var properties = new WriterProperties().SetStandardEncryption(null, Encoding.UTF8.GetBytes(OWNER_PASSWORD),
             0, 7);
 
-        Assert.Throws<PdfException>(() => PdfUtils.WriteEncryptedPdf(input, output, properties, ""));
+        Assert.Throws<PdfException>(() => PdfUtils.WriteLockedPdf(input, output, properties, ""));
         Assert.Equal(previous, File.ReadAllBytes(output));
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(filesBefore, Directory.GetFileSystemEntries(directory.FullName).Order().ToArray());
@@ -170,10 +170,10 @@ public sealed class PdfUtilsTests : IDisposable
 
     private string CreateProtectedPdf(string? userPassword)
     {
-        return CreatePdf("protected.pdf", EncryptionProperties(userPassword));
+        return CreatePdf("protected.pdf", LockFlags(userPassword));
     }
 
-    private static WriterProperties EncryptionProperties(string? userPassword) =>
+    private static WriterProperties LockFlags(string? userPassword) =>
         new WriterProperties().SetStandardEncryption(
             userPassword is null ? null : Encoding.UTF8.GetBytes(userPassword), Encoding.UTF8.GetBytes(OWNER_PASSWORD),
             0, EncryptionConstants.ENCRYPTION_AES_256);

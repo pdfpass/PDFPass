@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json.Serialization;
 
 namespace PDFPass.Preferences;
 
@@ -16,8 +17,11 @@ public sealed record SettingsPreferences
     public bool show_folder_after { get; set; }
     public bool open_after { get; set; }
     public bool confirmation_dialog_after { get; set; }
-    public EncryptionType encryption_type { get; set; } = EncryptionType.AES_256;
-    public bool encrypt_metadata { get; set; }
+    [JsonPropertyName("encryption_type")]
+    public LockAlgorithm lock_algorithm { get; set; } = LockAlgorithm.AES_256;
+
+    [JsonPropertyName("encrypt_metadata")]
+    public bool lock_metadata { get; set; }
     public bool allow_printing { get; set; }
     public bool allow_degraded_printing { get; set; }
     public bool allow_modifying { get; set; }
@@ -29,8 +33,11 @@ public sealed record SettingsPreferences
     public bool always_default_owner_password { get; set; } = true;
     public string language { get; set; } = "sk-SK";
 
+    // JSON and Registry use the same persisted preference names.
     private static readonly Dictionary<string, PropertyInfo> Properties =
-        typeof(SettingsPreferences).GetProperties().ToDictionary(property => property.Name, StringComparer.Ordinal);
+        typeof(SettingsPreferences).GetProperties().ToDictionary(
+            property => property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? property.Name,
+            StringComparer.Ordinal);
 
     internal static SettingsPreferences ReadFrom(Func<string, object, object?> read)
     {
@@ -55,7 +62,7 @@ public sealed record SettingsPreferences
             switch (property.GetValue(this))
             {
                 case bool flag: store.Write(name, flag); break;
-                case EncryptionType encryption: store.Write(name, (int)encryption); break;
+                case LockAlgorithm locking: store.Write(name, (int)locking); break;
                 case string text: store.Write(name, text); break;
             }
         }
@@ -97,15 +104,15 @@ public sealed record SettingsPreferences
             else if (value is string text && int.TryParse(text, out var parsed))
                 property.SetValue(this, parsed == 1);
         }
-        else if (property.PropertyType == typeof(EncryptionType))
+        else if (property.PropertyType == typeof(LockAlgorithm))
         {
             if (value is string text && int.TryParse(text, out var parsed))
                 value = parsed;
 
             if (value is int number)
-                property.SetValue(this, Enum.IsDefined((EncryptionType)number)
-                    ? (EncryptionType)number
-                    : EncryptionType.AES_256);
+                property.SetValue(this, Enum.IsDefined((LockAlgorithm)number)
+                    ? (LockAlgorithm)number
+                    : LockAlgorithm.AES_256);
         }
         else if (value is string text)
         {
@@ -117,14 +124,14 @@ public sealed record SettingsPreferences
     {
         run_after_file = run_after_file ?? string.Empty,
         run_after_arguments = run_after_arguments ?? string.Empty,
-        encryption_type = Enum.IsDefined(encryption_type) ? encryption_type : EncryptionType.AES_256,
+        lock_algorithm = Enum.IsDefined(lock_algorithm) ? lock_algorithm : LockAlgorithm.AES_256,
         language = language ?? "sk-SK"
     };
 
     private static object ToStoreValue(object value) => value switch
     {
         bool flag => flag ? 1 : 0,
-        EncryptionType encryption => (int)encryption,
+        LockAlgorithm locking => (int)locking,
         _ => value
     };
 }

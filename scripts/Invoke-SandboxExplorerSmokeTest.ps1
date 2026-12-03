@@ -78,7 +78,7 @@ $folder = 'PDFPass Reveal Smoke ' + [guid]::NewGuid().ToString('N').Substring(0,
 $fileName = "R$([char]0xEA)veal, selected.pdf"
 $fixture = [IO.Path]::GetTempFileName()
 try {
-    # Minimal, unencrypted one-page PDF; ASCII keeps xref offsets equal to string lengths.
+    # Minimal, unlocked one-page PDF; ASCII keeps xref offsets equal to string lengths.
     $pdf = [Text.StringBuilder]::new("%PDF-1.4`n")
     $objects = @(
         '<< /Type /Catalog /Pages 2 0 R >>',
@@ -137,8 +137,8 @@ try {
     Invoke-WinApp ui set-value txtInputFile $transfer.targetPath -w $PdfPassHwnd --on sandbox | Out-Null
     Invoke-WinApp ui set-value txtOutputFile $destination -w $PdfPassHwnd --on sandbox | Out-Null
     Invoke-WinApp ui invoke btnPasswordGenerate -w $PdfPassHwnd --on sandbox | Out-Null
-    Invoke-WinApp ui wait-for btnEncrypt -w $PdfPassHwnd --property IsEnabled --value True --timeout 5000 --on sandbox | Out-Null
-    Invoke-WinApp ui invoke btnEncrypt -w $PdfPassHwnd --on sandbox | Out-Null
+    Invoke-WinApp ui wait-for btnLock -w $PdfPassHwnd --property IsEnabled --value True --timeout 5000 --on sandbox | Out-Null
+    Invoke-WinApp ui invoke btnLock -w $PdfPassHwnd --on sandbox | Out-Null
 
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     do {

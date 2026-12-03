@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 
 
 [assembly: AssemblyVersion("2026.40.0")]
-[assembly: AssemblyDescription("Free PDF Encryption Utility")]
+[assembly: AssemblyDescription("Free PDF Locking Utility")]
 [assembly: AssemblyProduct("PDFPass")]
 #if WINDOWS
 [assembly: SupportedOSPlatform("windows")]

@@ -31,6 +31,7 @@ public sealed class OwnerPasswordStoreTests : IDisposable
         Registry.SetValue(RegistryPath, ValueName, (object?)legacyBytes ?? password,
             protectedLegacyValue ? RegistryValueKind.Binary : RegistryValueKind.String);
         Registry.SetValue(RegistryPath, "encryption_type", 2, RegistryValueKind.DWord);
+        Registry.SetValue(RegistryPath, "encrypt_metadata", 1, RegistryValueKind.DWord);
         Registry.SetValue(RegistryPath, "SHOW_FOLDER_AFTER", 1, RegistryValueKind.DWord);
         Registry.SetValue(RegistryPath, "language", "cs-CZ", RegistryValueKind.String);
 
@@ -40,7 +41,8 @@ public sealed class OwnerPasswordStoreTests : IDisposable
         Assert.True(SettingsMigration.TryRun(settings, secrets, legacy.ReadPreferences, legacy.ReadOwnerPassword));
 
         var preferences = settings.ReadPreferences();
-        Assert.Equal(EncryptionType.AES_128, preferences.encryption_type);
+        Assert.Equal(LockAlgorithm.AES_128, preferences.lock_algorithm);
+        Assert.True(preferences.lock_metadata);
         Assert.True(preferences.show_folder_after);
         Assert.Equal("cs-CZ", preferences.language);
         Assert.Equal(password, secrets.ReadOwnerPassword());

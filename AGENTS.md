@@ -2,14 +2,14 @@
 
 ## Architecture and portability
 
-- **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF encryption, decryption, watermarking, password generation, and safe output writes in `PdfUtils.cs`. Core has no project references.
-- **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopEncryption.cs` for shared workflow and desktop encryption settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, `ISettingsStore`, and `ISecretStore`.
+- **Core** (`src/PDFPass.Core/`, `net10.0`) owns shared PDF locking, unlocking, watermarking, password generation, and safe output writes in `PdfUtils.cs`. Core has no project references.
+- **Presentation** (`src/PDFPass.Presentation/`, `net10.0`) references Core. It owns desktop workflows, output naming, dialog sequencing, localization, and preference defaults. Reuse `Main/MainPresenter.cs` and `Pdf/DesktopLock.cs` for shared workflow and desktop lock settings. Keep view, dialog, shell, and settings interactions behind `IMainView`, `IMainDialogs`, `IOutputShell`, `ISettingsStore`, and `ISecretStore`.
 - **WinForms host** (`src/PDFPass/`, `net10.0-windows`) references Presentation and Core. `Program.cs` wires `Main/FrmMain.cs` to the presenter and supplies Windows adapters. Keep GUI framework dependencies and desktop OS integration here, including controls, native dialogs, clipboard, the Windows shell, Registry, and DPAPI.
 - **CLI** (`src/PDFPass.Cli/`, `net10.0`) references only Core and links the shared `Properties/AssemblyInfo.cs` source for version metadata. Keep command parsing, password input, output, and exit codes in the CLI. Keep CLI operations noninteractive and independent of the desktop runtime.
 
 Keep Core, Presentation, and CLI on platform-neutral targets with portable dependencies. The `win-x64` RID is used for release packaging. Put GUI framework references and OS-specific integrations in the desktop host. Preserve the existing guarded filesystem code in Core for shared path comparison and safe PDF replacement, including Windows ACLs and EFS and Unix file modes. Reuse Core for PDF operations across entry points and Presentation for workflow rules across desktop hosts.
 
-Create and load a `SettingsState` for each desktop host. Pass it explicitly to `MainPresenter`, the preferences UI, and `PdfFileProcessor` when using the synchronous processor. Keep the preference names, defaults, and persisted numeric values of `EncryptionType` compatible with existing JSON settings and Registry migration.
+Create and load a `SettingsState` for each desktop host. Pass it explicitly to `MainPresenter`, the preferences UI, and `PdfFileProcessor` when using the synchronous processor. Keep the preference names, defaults, and persisted numeric values of `LockAlgorithm` compatible with existing JSON settings and Registry migration.
 
 ### Dialog contracts
 

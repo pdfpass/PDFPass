@@ -10,15 +10,15 @@ namespace PDFPass.Resources
         // Main form resources
         public static string ApplicationTitle => LocalizationManager.GetString(nameof(ApplicationTitle));
         public static string InputFile => LocalizationManager.GetString(nameof(InputFile));
-        public static string SelectFileForEncryption => LocalizationManager.GetString(nameof(SelectFileForEncryption));
-        public static string SelectFileForDecryption => LocalizationManager.GetString(nameof(SelectFileForDecryption));
+        public static string SelectFileToLock => LocalizationManager.GetString(nameof(SelectFileToLock));
+        public static string SelectFileToUnlock => LocalizationManager.GetString(nameof(SelectFileToUnlock));
         public static string OutputFile => LocalizationManager.GetString(nameof(OutputFile));
 
-        public static string SelectPathForEncryptedFile =>
-            LocalizationManager.GetString(nameof(SelectPathForEncryptedFile));
+        public static string SelectPathForLockedFile =>
+            LocalizationManager.GetString(nameof(SelectPathForLockedFile));
 
-        public static string SelectPathForDecryptedFile =>
-            LocalizationManager.GetString(nameof(SelectPathForDecryptedFile));
+        public static string SelectPathForUnlockedFile =>
+            LocalizationManager.GetString(nameof(SelectPathForUnlockedFile));
 
         public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
         public static string Password => LocalizationManager.GetString(nameof(Password));
@@ -35,14 +35,14 @@ namespace PDFPass.Resources
         public static string PasswordLengthWarning => LocalizationManager.GetString(nameof(PasswordLengthWarning));
         public static string Paste => LocalizationManager.GetString(nameof(Paste));
         public static string Copy => LocalizationManager.GetString(nameof(Copy));
-        public static string Decrypt => LocalizationManager.GetString(nameof(Decrypt));
-        public static string DecryptionMode => LocalizationManager.GetString(nameof(DecryptionMode));
+        public static string Unlock => LocalizationManager.GetString(nameof(Unlock));
+        public static string UnlockMode => LocalizationManager.GetString(nameof(UnlockMode));
         public static string StandardMode => LocalizationManager.GetString(nameof(StandardMode));
         public static string RecoveryMode => LocalizationManager.GetString(nameof(RecoveryMode));
         public static string StandardModeDescription => LocalizationManager.GetString(nameof(StandardModeDescription));
         public static string RecoveryModeDescription => LocalizationManager.GetString(nameof(RecoveryModeDescription));
         public static string Recover => LocalizationManager.GetString(nameof(Recover));
-        public static string Encrypt => LocalizationManager.GetString(nameof(Encrypt));
+        public static string Lock => LocalizationManager.GetString(nameof(Lock));
         public static string Close => LocalizationManager.GetString(nameof(Close));
         public static string PDFFiles => LocalizationManager.GetString(nameof(PDFFiles));
         public static string AllFiles => LocalizationManager.GetString(nameof(AllFiles));
@@ -59,8 +59,8 @@ namespace PDFPass.Resources
         public static string Draft => LocalizationManager.GetString(nameof(Draft));
         public static string ClipboardValuePrefix => LocalizationManager.GetString(nameof(ClipboardValuePrefix));
         public static string StatusReady => LocalizationManager.GetString(nameof(StatusReady));
-        public static string StatusEncrypting => LocalizationManager.GetString(nameof(StatusEncrypting));
-        public static string StatusDecrypting => LocalizationManager.GetString(nameof(StatusDecrypting));
+        public static string StatusLocking => LocalizationManager.GetString(nameof(StatusLocking));
+        public static string StatusUnlocking => LocalizationManager.GetString(nameof(StatusUnlocking));
         public static string StatusRecovering => LocalizationManager.GetString(nameof(StatusRecovering));
         public static string StatusReadyOriginalPreserved => LocalizationManager.GetString(nameof(StatusReadyOriginalPreserved));
         public static string StatusCompleted => LocalizationManager.GetString(nameof(StatusCompleted));
@@ -114,21 +114,21 @@ namespace PDFPass.Resources
         public static string Confirm => LocalizationManager.GetString(nameof(Confirm));
         public static string Cancel => LocalizationManager.GetString(nameof(Cancel));
 
-        public static string AfterSuccessfulEncryption =>
-            LocalizationManager.GetString(nameof(AfterSuccessfulEncryption));
+        public static string AfterLocking =>
+            LocalizationManager.GetString(nameof(AfterLocking));
 
         public static string OutputFilePathAdded => LocalizationManager.GetString(nameof(OutputFilePathAdded));
         public static string Parameters => LocalizationManager.GetString(nameof(Parameters));
         public static string ParametersPlaceholder => LocalizationManager.GetString(nameof(ParametersPlaceholder));
         public static string OpenOutputFile => LocalizationManager.GetString(nameof(OpenOutputFile));
-        public static string OpenEncryptionSuccessDialog =>
-            LocalizationManager.GetString(nameof(OpenEncryptionSuccessDialog));
-        public static string EncryptionSuccessful => LocalizationManager.GetString(nameof(EncryptionSuccessful));
+        public static string ShowLockSuccessDialog =>
+            LocalizationManager.GetString(nameof(ShowLockSuccessDialog));
+        public static string LockSuccessful => LocalizationManager.GetString(nameof(LockSuccessful));
         public static string OpenFileInExplorer => LocalizationManager.GetString(nameof(OpenFileInExplorer));
         public static string ClosePDFPass => LocalizationManager.GetString(nameof(ClosePDFPass));
         public static string RunProgram => LocalizationManager.GetString(nameof(RunProgram));
         public static string ProgramPathPlaceholder => LocalizationManager.GetString(nameof(ProgramPathPlaceholder));
-        public static string EncryptionOptions => LocalizationManager.GetString(nameof(EncryptionOptions));
+        public static string LockOptions => LocalizationManager.GetString(nameof(LockOptions));
         public static string SetAutomatically => LocalizationManager.GetString(nameof(SetAutomatically));
         public static string OwnerPassword => LocalizationManager.GetString(nameof(OwnerPassword));
         public static string PermanentOwnerPassword => LocalizationManager.GetString(nameof(PermanentOwnerPassword));
@@ -152,7 +152,7 @@ namespace PDFPass.Resources
         public static string Permissions => LocalizationManager.GetString(nameof(Permissions));
 
         public static string AllowPrintingHighRes => LocalizationManager.GetString(nameof(AllowPrintingHighRes));
-        public static string EncryptMetadata => LocalizationManager.GetString(nameof(EncryptMetadata));
+        public static string LockMetadata => LocalizationManager.GetString(nameof(LockMetadata));
         public static string Algorithm => LocalizationManager.GetString(nameof(Algorithm));
         public static string ConfirmPassword => LocalizationManager.GetString(nameof(ConfirmPassword));
         public static string ExecutableFiles => LocalizationManager.GetString(nameof(ExecutableFiles));
@@ -176,7 +176,7 @@ namespace PDFPass.Resources
         public static string SettingsChanged => LocalizationManager.GetString(nameof(SettingsChanged));
 
         // File handling
-        public static string Encrypted => LocalizationManager.GetString(nameof(Encrypted));
-        public static string Decrypted => LocalizationManager.GetString(nameof(Decrypted));
+        public static string Locked => LocalizationManager.GetString(nameof(Locked));
+        public static string Unlocked => LocalizationManager.GetString(nameof(Unlocked));
     }
 }

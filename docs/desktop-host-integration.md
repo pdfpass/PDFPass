@@ -2,7 +2,7 @@
 
 Compose one `MainPresenter` per main window with its own view, dialogs, model, and settings state. Load ordinary preferences into a `SettingsState` through `ISettingsStore` and load the owner password independently through `ISecretStore`. Share that state instance with the presenter and preferences UI. Apply the startup paths, passwords, and immediate-run flag before awaiting `InitializeAsync`. WinForms composes these dependencies in `Program` and starts the presenter from the form's Load event.
 
-Pass the owning host's `SettingsState` to `MainPresenter` and to `PdfFileProcessor` when using the synchronous processor. Each processor reads encryption options from its supplied state when an encryption operation starts.
+Pass the owning host's `SettingsState` to `MainPresenter` and to `PdfFileProcessor` when using the synchronous processor. Each processor reads lock options from its supplied state when locking starts.
 
 | Contract | Responsibility |
 | --- | --- |
@@ -17,7 +17,7 @@ Pass the owning host's `SettingsState` to `MainPresenter` and to `PdfFileProcess
 
 WinForms stores `settings.json` under `LocalApplicationData/PDFPass`. Its schema uses `schema_version` and a typed `preferences` object with the existing preference names. The JSON file contains ordinary preferences only. The store writes and flushes a temporary file in the same directory, then replaces the destination under a cross-process file lock. Missing, invalid, or inaccessible JSON loads defaults. An explicit save can repair invalid JSON. A file with an unsupported schema version is preserved.
 
-The `encryption_type` preference uses the numeric values of `PDFPass.Preferences.EncryptionType` in JSON and during Registry migration. RC4-128 is 1, AES-128 is 2, and AES-256 is 3.
+The `lock_algorithm` and `lock_metadata` properties use the existing `encryption_type` and `encrypt_metadata` keys in JSON and during Registry migration. `PDFPass.Preferences.LockAlgorithm` defines the persisted algorithm values. RC4-128 is 1, AES-128 is 2, and AES-256 is 3.
 
 The Windows secret adapter stores the owner password in `owner-password.bin` under the same directory, protected with current-user DPAPI. The adapter serializes password updates independently of preferences. A missing or empty password gets a generated default after migration. If secure storage is unavailable, the host can continue with ordinary preferences and credentials supplied for the current operation.
 
@@ -27,7 +27,7 @@ New hosts can reuse `JsonSettingsStore` with a host-selected path and provide th
 
 ## Threading and window lifetime
 
-Call and await presenter methods on the owning UI thread with the host's UI synchronization context active. The presenter captures paths, passwords, watermark inputs, and settings before asynchronous decisions. It uses worker threads for filesystem checks, PDF inspection, password verification, encryption, decryption, and recovery. Worker adapters receive operation data and must avoid accessing the UI or live host settings. View, dialog, and shell callbacks resume on the calling UI context. Headless adapters can use the same workflows with thread-agnostic test doubles.
+Call and await presenter methods on the owning UI thread with the host's UI synchronization context active. The presenter captures paths, passwords, watermark inputs, and settings before asynchronous decisions. It uses worker threads for filesystem checks, PDF inspection, password verification, locking, unlocking, and recovery. Worker adapters receive operation data and must avoid accessing the UI or live host settings. View, dialog, and shell callbacks resume on the calling UI context. Headless adapters can use the same workflows with thread-agnostic test doubles.
 
 The presenter accepts one workflow at a time per window, from initialization, input inspection or validation through dialogs, writing, and post-processing. Calls made while busy complete without starting another workflow. The host should disable commands and path editing while busy and report input changes after a user selection, excluding presenter-driven text updates. `SetBusy` is an optional view callback for existing adapters. WinForms also rejects drag-and-drop and ordinary close requests while busy. Keep the view and its dispatcher alive until the workflow finishes. A configured close-after action runs after the final busy-state update, so the host can dispose the window in `Close`. PDF writes run to completion once started, allowing Core to finish publishing or cleaning up its staged output.
 
@@ -36,7 +36,7 @@ Expected filesystem and PDF errors go through the existing dialogs and skip succ
 ## Output safety and retained coupling
 
 - The presenter carries the captured destination and its overwrite decision into Core. An output that appears after the absent-file check is preserved. Approval for an existing output applies to the destination path. The default writer retains Core's staging and replacement rules, same-path check, and platform-specific output protection. Custom PDF adapters must enforce the same overwrite contract at write time. See the [output safety audit](engineering-hardening-audit.md).
-- Desktop workflows use local filesystem paths and existing localized filename suggestions. Each accepted workflow captures the process working directory once. Relative input and output paths resolve against that directory, including during startup inspection followed by immediate encryption. PDF adapters and output shell callbacks receive the resolved absolute paths. The view keeps its existing path text and localized suggestions. The presenter serializes each window's workflow, while the filesystem and Core govern separate windows or processes targeting the same path.
+- Desktop workflows use local filesystem paths and existing localized filename suggestions. Each accepted workflow captures the process working directory once. Relative input and output paths resolve against that directory, including during startup inspection followed by immediate locking. PDF adapters and output shell callbacks receive the resolved absolute paths. The view keeps its existing path text and localized suggestions. The presenter serializes each window's workflow, while the filesystem and Core govern separate windows or processes targeting the same path.
 - Localization still uses the shared `LocalizationManager` to preserve the existing string lookup and language switching. Windows in one process share the selected language. Language change events run on the calling thread, so subscribers on another UI thread must dispatch updates to their own thread. WinForms removes its language handler on disposal. Output naming and post-processing order remain shared workflow policy.
 
 Presentation targets portable .NET and depends on Core. Toolkit controls, native dialogs, clipboard access, shell launching, and password protection live in host adapters.
