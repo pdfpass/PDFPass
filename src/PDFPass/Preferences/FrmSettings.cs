@@ -8,7 +8,6 @@ using System.Windows.Forms;
 using PDFPass.Controls;
 using PDFPass.Localization;
 using PDFPass.Main;
-using PDFPass.Resources;
 
 namespace PDFPass.Preferences
 {
@@ -16,11 +15,13 @@ namespace PDFPass.Preferences
     {
         private readonly SettingsState _settings;
         private readonly WindowsSettings _persistence;
+        private readonly LocalizationService _localization;
 
-        internal FrmSettings(SettingsState settings, WindowsSettings persistence)
+        internal FrmSettings(SettingsState settings, WindowsSettings persistence, LocalizationService localization)
         {
             _settings = settings;
             _persistence = persistence;
+            _localization = localization;
             InitializeComponent();
             ApplyColors();
 
@@ -100,72 +101,75 @@ namespace PDFPass.Preferences
 
         private void UpdateUiText()
         {
+            var strings = _localization.Strings;
+            var culture = _localization.Culture;
+
             // Update form title
-            this.Text = Strings.SettingsTitle;
+            this.Text = strings.SettingsTitle;
 
             // Update labels
-            label1.Text = Strings.Copyright;
-            label3.Text = Strings.Algorithm;
-            var permissionsWarning = Strings.PermissionsIgnoredWarning;
-            var learnMore = Strings.LearnMore;
+            label1.Text = strings.Copyright;
+            label3.Text = strings.Algorithm;
+            var permissionsWarning = strings.PermissionsIgnoredWarning;
+            var learnMore = strings.LearnMore;
             label4.Text = $"{permissionsWarning} {learnMore}";
             label4.Links.Clear();
             label4.Links.Add(permissionsWarning.Length + 1, learnMore.Length);
-            label5.Text = Strings.Parameters;
-            label6.Text = Strings.OutputFilePathAdded;
-            lblOwnerPassword.Text = Strings.OwnerPassword;
-            txtOwnerPassword.UpdateRevealText();
+            label5.Text = strings.Parameters;
+            label6.Text = strings.OutputFilePathAdded;
+            lblOwnerPassword.Text = strings.OwnerPassword;
+            txtOwnerPassword.SetRevealLabels(strings.ShowPassword, strings.HidePassword);
 
             // Update buttons
-            btnOK.Text = Strings.Confirm;
-            btnCancel.Text = Strings.Cancel;
+            btnOK.Text = strings.Confirm;
+            btnCancel.Text = strings.Cancel;
             // ReSharper disable once LocalizableElement
             btnRunBrowse.Text = "..."; // This is not a text to localize
 
             // Update group boxes
-            groupBox1.Text = Strings.AfterLocking.ToUpper();
-            groupBox2.Text = Strings.LockOptions.ToUpper();
-            grpPermissions.Text = Strings.Permissions.ToUpper();
+            groupBox1.Text = strings.AfterLocking.ToUpper(culture);
+            groupBox2.Text = strings.LockOptions.ToUpper(culture);
+            grpPermissions.Text = strings.Permissions.ToUpper(culture);
 
             // Update checkboxes
-            chkOpen.Text = Strings.OpenOutputFile;
-            chkShowFolder.Text = Strings.OpenFileInExplorer;
-            chkCloseAfterCompletion.Text = Strings.ClosePDFPass;
-            chkConfirmationDialog.Text = Strings.ShowLockSuccessDialog;
-            chkRun.Text = Strings.RunProgram;
-            chkAlwaysDefaultOwnerPassword.Text = Strings.SetAutomatically;
-            chkDegradedPrinting.Text = Strings.AllowPrintingLowRes;
-            chkAssembly.Text = Strings.AllowPageArrangement;
-            chkScreenreaders.Text = Strings.AllowAccessTechnologies;
-            chkForms.Text = Strings.AllowFillForm;
-            chkNotations.Text = Strings.AllowAddAnnotations;
-            chkModifying.Text = Strings.AllowDocumentModification;
-            chkCopying.Text = Strings.AllowContentCopy;
-            chkPrinting.Text = Strings.AllowPrintingHighRes;
-            chkLockMetadata.Text = Strings.LockMetadata;
-            chkPasswordConfirmation.Text = Strings.ConfirmPassword;
+            chkOpen.Text = strings.OpenOutputFile;
+            chkShowFolder.Text = strings.OpenFileInExplorer;
+            chkCloseAfterCompletion.Text = strings.ClosePDFPass;
+            chkConfirmationDialog.Text = strings.ShowLockSuccessDialog;
+            chkRun.Text = strings.RunProgram;
+            chkAlwaysDefaultOwnerPassword.Text = strings.SetAutomatically;
+            chkDegradedPrinting.Text = strings.AllowPrintingLowRes;
+            chkAssembly.Text = strings.AllowPageArrangement;
+            chkScreenreaders.Text = strings.AllowAccessTechnologies;
+            chkForms.Text = strings.AllowFillForm;
+            chkNotations.Text = strings.AllowAddAnnotations;
+            chkModifying.Text = strings.AllowDocumentModification;
+            chkCopying.Text = strings.AllowContentCopy;
+            chkPrinting.Text = strings.AllowPrintingHighRes;
+            chkLockMetadata.Text = strings.LockMetadata;
+            chkPasswordConfirmation.Text = strings.ConfirmPassword;
 
             // Update placeholders and tooltips
-            txtArguments.PlaceholderText = Strings.ParametersPlaceholder;
-            txtRun.PlaceholderText = Strings.ProgramPathPlaceholder;
-            txtOwnerPassword.PlaceholderText = Strings.PermanentOwnerPassword;
+            txtArguments.PlaceholderText = strings.ParametersPlaceholder;
+            txtRun.PlaceholderText = strings.ProgramPathPlaceholder;
+            txtOwnerPassword.PlaceholderText = strings.PermanentOwnerPassword;
 
             // Update link label
-            linkDonate.Text = Strings.SupportDeveloper;
+            linkDonate.Text = strings.SupportDeveloper;
 
             // Update dialog filter
-            dlgOpen.Filter = new StringBuilder().Append(Strings.ExecutableFiles)
+            dlgOpen.Filter = new StringBuilder().Append(strings.ExecutableFiles)
                 .Append("|*.exe;*.bat;*.com|")
-                .Append(Strings.AllFiles)
+                .Append(strings.AllFiles)
                 .Append("|*.*")
                 .ToString();
 
             // Load locking types with localized descriptions
             var lockAlgorithms = new Dictionary<int, string>
             {
-                { (int)LockAlgorithm.AES_256, Strings.AES256Recommended },
-                { (int)LockAlgorithm.AES_128, Strings.AES128 },
-                { (int)LockAlgorithm.RC4_128, Strings.RC4128 }
+                { (int)LockAlgorithm.AES_256, strings.AES256Recommended },
+                { (int)LockAlgorithm.AES_128, strings.AES128 },
+                { (int)LockAlgorithm.RC4_128, strings.RC4128 }
             };
 
             // Attach datasource to combo box.
@@ -224,7 +228,7 @@ namespace PDFPass.Preferences
             {
                 if (!File.Exists(txtRun.Text))
                 {
-                    MessageBox.Show(Strings.RunFileNotExists, Strings.ErrorTitle,
+                    MessageBox.Show(_localization.Strings.RunFileNotExists, _localization.Strings.ErrorTitle,
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                     txtRun.Focus();
                     txtRun.SelectAll();
@@ -258,7 +262,7 @@ namespace PDFPass.Preferences
 
             if (!_persistence.TrySavePreferences(_settings, edited))
             {
-                MessageBox.Show(this, Strings.PreferencesSaveFailed, Strings.ErrorTitle,
+                MessageBox.Show(this, _localization.Strings.PreferencesSaveFailed, _localization.Strings.ErrorTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -268,7 +272,7 @@ namespace PDFPass.Preferences
 
             if (!passwordSaved)
             {
-                MessageBox.Show(this, Strings.OwnerPasswordStorageUnavailable, Strings.ErrorTitle,
+                MessageBox.Show(this, _localization.Strings.OwnerPasswordStorageUnavailable, _localization.Strings.ErrorTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -289,7 +293,7 @@ namespace PDFPass.Preferences
 
         private void label4_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            LanguageHelper.OpenDocumentation("permissions");
+            LanguageHelper.OpenDocumentation("permissions", _localization.Culture);
         }
 
         private static void OpenWebSite(string urlToOpen)

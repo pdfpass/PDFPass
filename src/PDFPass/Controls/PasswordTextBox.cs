@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Windows.Forms;
-using PDFPass.Resources;
 
 namespace PDFPass.Controls;
 
@@ -17,6 +16,8 @@ internal sealed class PasswordTextBox : UserControl
     private readonly ToolTip _toolTip = new();
     private readonly Button _revealButton;
     private bool _allowReveal = true;
+    private string _showPasswordLabel = string.Empty;
+    private string _hidePasswordLabel = string.Empty;
 
     public PasswordTextBox()
     {
@@ -42,7 +43,6 @@ internal sealed class PasswordTextBox : UserControl
         Layout += (_, _) => LayoutField();
         Enter += (_, _) => Invalidate();
         Leave += (_, _) => Invalidate();
-        UpdateRevealText();
         LayoutField();
     }
 
@@ -81,9 +81,16 @@ internal sealed class PasswordTextBox : UserControl
 
     internal void SetInputAccessibleName(string name) => _input.AccessibleName = name;
 
-    internal void UpdateRevealText()
+    internal void SetRevealLabels(string showPassword, string hidePassword)
     {
-        var label = _input.PasswordChar == '*' ? Strings.ShowPassword : Strings.HidePassword;
+        _showPasswordLabel = showPassword;
+        _hidePasswordLabel = hidePassword;
+        UpdateRevealText();
+    }
+
+    private void UpdateRevealText()
+    {
+        var label = _input.PasswordChar == '*' ? _showPasswordLabel : _hidePasswordLabel;
         _revealButton.AccessibleName = label;
         _toolTip.SetToolTip(_revealButton, label);
     }

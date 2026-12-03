@@ -5,178 +5,182 @@ namespace PDFPass.Resources
     /// <summary>
     /// Provides strongly-typed access to localized resources
     /// </summary>
-    public static class Strings
+    public sealed class Strings
     {
+        private readonly LocalizationService _localization;
+
+        internal Strings(LocalizationService localization) => _localization = localization;
+
         // Main form resources
-        public static string ApplicationTitle => LocalizationManager.GetString(nameof(ApplicationTitle));
-        public static string InputFile => LocalizationManager.GetString(nameof(InputFile));
-        public static string SelectFileToLock => LocalizationManager.GetString(nameof(SelectFileToLock));
-        public static string SelectFileToUnlock => LocalizationManager.GetString(nameof(SelectFileToUnlock));
-        public static string OutputFile => LocalizationManager.GetString(nameof(OutputFile));
+        public string ApplicationTitle => _localization.GetString(nameof(ApplicationTitle));
+        public string InputFile => _localization.GetString(nameof(InputFile));
+        public string SelectFileToLock => _localization.GetString(nameof(SelectFileToLock));
+        public string SelectFileToUnlock => _localization.GetString(nameof(SelectFileToUnlock));
+        public string OutputFile => _localization.GetString(nameof(OutputFile));
 
-        public static string SelectPathForLockedFile =>
-            LocalizationManager.GetString(nameof(SelectPathForLockedFile));
+        public string SelectPathForLockedFile =>
+            _localization.GetString(nameof(SelectPathForLockedFile));
 
-        public static string SelectPathForUnlockedFile =>
-            LocalizationManager.GetString(nameof(SelectPathForUnlockedFile));
+        public string SelectPathForUnlockedFile =>
+            _localization.GetString(nameof(SelectPathForUnlockedFile));
 
-        public static string Passwords => LocalizationManager.GetString(nameof(Passwords));
-        public static string Password => LocalizationManager.GetString(nameof(Password));
-        public static string ShowPassword => LocalizationManager.GetString(nameof(ShowPassword));
-        public static string HidePassword => LocalizationManager.GetString(nameof(HidePassword));
-        public static string CopiedToClipboard => LocalizationManager.GetString(nameof(CopiedToClipboard));
-        public static string UserPassword => LocalizationManager.GetString(nameof(UserPassword));
-        public static string DefaultPassword => LocalizationManager.GetString(nameof(DefaultPassword));
-        public static string ClearPassword => LocalizationManager.GetString(nameof(ClearPassword));
-        public static string Generate => LocalizationManager.GetString(nameof(Generate));
-        public static string EnterPassword => LocalizationManager.GetString(nameof(EnterPassword));
-        public static string EnterUserPassword => LocalizationManager.GetString(nameof(EnterUserPassword));
-        public static string EnterOwnerPassword => LocalizationManager.GetString(nameof(EnterOwnerPassword));
-        public static string PasswordLengthWarning => LocalizationManager.GetString(nameof(PasswordLengthWarning));
-        public static string Paste => LocalizationManager.GetString(nameof(Paste));
-        public static string Copy => LocalizationManager.GetString(nameof(Copy));
-        public static string Unlock => LocalizationManager.GetString(nameof(Unlock));
-        public static string UnlockMode => LocalizationManager.GetString(nameof(UnlockMode));
-        public static string StandardMode => LocalizationManager.GetString(nameof(StandardMode));
-        public static string RecoveryMode => LocalizationManager.GetString(nameof(RecoveryMode));
-        public static string StandardModeDescription => LocalizationManager.GetString(nameof(StandardModeDescription));
-        public static string RecoveryModeDescription => LocalizationManager.GetString(nameof(RecoveryModeDescription));
-        public static string Recover => LocalizationManager.GetString(nameof(Recover));
-        public static string Lock => LocalizationManager.GetString(nameof(Lock));
-        public static string Close => LocalizationManager.GetString(nameof(Close));
-        public static string PDFFiles => LocalizationManager.GetString(nameof(PDFFiles));
-        public static string AllFiles => LocalizationManager.GetString(nameof(AllFiles));
-        public static string Settings => LocalizationManager.GetString(nameof(Settings));
-        public static string Version => LocalizationManager.GetString(nameof(Version));
-        public static string Watermark => LocalizationManager.GetString(nameof(Watermark));
-        public static string Text => LocalizationManager.GetString(nameof(Text));
-        public static string UseWatermark => LocalizationManager.GetString(nameof(UseWatermark));
-        public static string WatermarkOpacity => LocalizationManager.GetString(nameof(WatermarkOpacity));
-        public static string Opacity => LocalizationManager.GetString(nameof(Opacity));
-        public static string Sample => LocalizationManager.GetString(nameof(Sample));
-        public static string WCopy => LocalizationManager.GetString(nameof(WCopy));
-        public static string Confidential => LocalizationManager.GetString(nameof(Confidential));
-        public static string Draft => LocalizationManager.GetString(nameof(Draft));
-        public static string ClipboardValuePrefix => LocalizationManager.GetString(nameof(ClipboardValuePrefix));
-        public static string StatusReady => LocalizationManager.GetString(nameof(StatusReady));
-        public static string StatusLocking => LocalizationManager.GetString(nameof(StatusLocking));
-        public static string StatusUnlocking => LocalizationManager.GetString(nameof(StatusUnlocking));
-        public static string StatusRecovering => LocalizationManager.GetString(nameof(StatusRecovering));
-        public static string StatusReadyOriginalPreserved => LocalizationManager.GetString(nameof(StatusReadyOriginalPreserved));
-        public static string StatusCompleted => LocalizationManager.GetString(nameof(StatusCompleted));
+        public string Passwords => _localization.GetString(nameof(Passwords));
+        public string Password => _localization.GetString(nameof(Password));
+        public string ShowPassword => _localization.GetString(nameof(ShowPassword));
+        public string HidePassword => _localization.GetString(nameof(HidePassword));
+        public string CopiedToClipboard => _localization.GetString(nameof(CopiedToClipboard));
+        public string UserPassword => _localization.GetString(nameof(UserPassword));
+        public string DefaultPassword => _localization.GetString(nameof(DefaultPassword));
+        public string ClearPassword => _localization.GetString(nameof(ClearPassword));
+        public string Generate => _localization.GetString(nameof(Generate));
+        public string EnterPassword => _localization.GetString(nameof(EnterPassword));
+        public string EnterUserPassword => _localization.GetString(nameof(EnterUserPassword));
+        public string EnterOwnerPassword => _localization.GetString(nameof(EnterOwnerPassword));
+        public string PasswordLengthWarning => _localization.GetString(nameof(PasswordLengthWarning));
+        public string Paste => _localization.GetString(nameof(Paste));
+        public string Copy => _localization.GetString(nameof(Copy));
+        public string Unlock => _localization.GetString(nameof(Unlock));
+        public string UnlockMode => _localization.GetString(nameof(UnlockMode));
+        public string StandardMode => _localization.GetString(nameof(StandardMode));
+        public string RecoveryMode => _localization.GetString(nameof(RecoveryMode));
+        public string StandardModeDescription => _localization.GetString(nameof(StandardModeDescription));
+        public string RecoveryModeDescription => _localization.GetString(nameof(RecoveryModeDescription));
+        public string Recover => _localization.GetString(nameof(Recover));
+        public string Lock => _localization.GetString(nameof(Lock));
+        public string Close => _localization.GetString(nameof(Close));
+        public string PDFFiles => _localization.GetString(nameof(PDFFiles));
+        public string AllFiles => _localization.GetString(nameof(AllFiles));
+        public string Settings => _localization.GetString(nameof(Settings));
+        public string Version => _localization.GetString(nameof(Version));
+        public string Watermark => _localization.GetString(nameof(Watermark));
+        public string Text => _localization.GetString(nameof(Text));
+        public string UseWatermark => _localization.GetString(nameof(UseWatermark));
+        public string WatermarkOpacity => _localization.GetString(nameof(WatermarkOpacity));
+        public string Opacity => _localization.GetString(nameof(Opacity));
+        public string Sample => _localization.GetString(nameof(Sample));
+        public string WCopy => _localization.GetString(nameof(WCopy));
+        public string Confidential => _localization.GetString(nameof(Confidential));
+        public string Draft => _localization.GetString(nameof(Draft));
+        public string ClipboardValuePrefix => _localization.GetString(nameof(ClipboardValuePrefix));
+        public string StatusReady => _localization.GetString(nameof(StatusReady));
+        public string StatusLocking => _localization.GetString(nameof(StatusLocking));
+        public string StatusUnlocking => _localization.GetString(nameof(StatusUnlocking));
+        public string StatusRecovering => _localization.GetString(nameof(StatusRecovering));
+        public string StatusReadyOriginalPreserved => _localization.GetString(nameof(StatusReadyOriginalPreserved));
+        public string StatusCompleted => _localization.GetString(nameof(StatusCompleted));
 
         // Error messages
-        public static string FileNotPdfOrDamaged => LocalizationManager.GetString(nameof(FileNotPdfOrDamaged));
-        public static string FileNotExist => LocalizationManager.GetString(nameof(FileNotExist));
-        public static string ErrorTitle => LocalizationManager.GetString(nameof(ErrorTitle));
+        public string FileNotPdfOrDamaged => _localization.GetString(nameof(FileNotPdfOrDamaged));
+        public string FileNotExist => _localization.GetString(nameof(FileNotExist));
+        public string ErrorTitle => _localization.GetString(nameof(ErrorTitle));
 
-        public static string SourceAndDestinationSame =>
-            LocalizationManager.GetString(nameof(SourceAndDestinationSame));
+        public string SourceAndDestinationSame =>
+            _localization.GetString(nameof(SourceAndDestinationSame));
 
-        public static string SourceDestinationError => LocalizationManager.GetString(nameof(SourceDestinationError));
-        public static string SourceFileDoesNotExist => LocalizationManager.GetString(nameof(SourceFileDoesNotExist));
-        public static string ConfirmOverwriteFile => LocalizationManager.GetString(nameof(ConfirmOverwriteFile));
-        public static string OverwriteFile => LocalizationManager.GetString(nameof(OverwriteFile));
-        public static string NoPasswordEntered => LocalizationManager.GetString(nameof(NoPasswordEntered));
+        public string SourceDestinationError => _localization.GetString(nameof(SourceDestinationError));
+        public string SourceFileDoesNotExist => _localization.GetString(nameof(SourceFileDoesNotExist));
+        public string ConfirmOverwriteFile => _localization.GetString(nameof(ConfirmOverwriteFile));
+        public string OverwriteFile => _localization.GetString(nameof(OverwriteFile));
+        public string NoPasswordEntered => _localization.GetString(nameof(NoPasswordEntered));
 
-        public static string NoReadingPasswordWarning =>
-            LocalizationManager.GetString(nameof(NoReadingPasswordWarning));
+        public string NoReadingPasswordWarning =>
+            _localization.GetString(nameof(NoReadingPasswordWarning));
 
-        public static string MatchingPasswordsWarning =>
-            LocalizationManager.GetString(nameof(MatchingPasswordsWarning));
+        public string MatchingPasswordsWarning =>
+            _localization.GetString(nameof(MatchingPasswordsWarning));
 
-        public static string Warning => LocalizationManager.GetString(nameof(Warning));
-        public static string ConfirmReadingPassword => LocalizationManager.GetString(nameof(ConfirmReadingPassword));
+        public string Warning => _localization.GetString(nameof(Warning));
+        public string ConfirmReadingPassword => _localization.GetString(nameof(ConfirmReadingPassword));
 
-        public static string ConfirmReadingPasswordTitle =>
-            LocalizationManager.GetString(nameof(ConfirmReadingPasswordTitle));
+        public string ConfirmReadingPasswordTitle =>
+            _localization.GetString(nameof(ConfirmReadingPasswordTitle));
 
-        public static string PasswordsMismatch => LocalizationManager.GetString(nameof(PasswordsMismatch));
-        public static string OwnerPasswordSetConfirm => LocalizationManager.GetString(nameof(OwnerPasswordSetConfirm));
+        public string PasswordsMismatch => _localization.GetString(nameof(PasswordsMismatch));
+        public string OwnerPasswordSetConfirm => _localization.GetString(nameof(OwnerPasswordSetConfirm));
 
-        public static string ConfirmOwnerPasswordTitle =>
-            LocalizationManager.GetString(nameof(ConfirmOwnerPasswordTitle));
+        public string ConfirmOwnerPasswordTitle =>
+            _localization.GetString(nameof(ConfirmOwnerPasswordTitle));
 
-        public static string OwnerPasswordMismatch => LocalizationManager.GetString(nameof(OwnerPasswordMismatch));
-        public static string UnknownError => LocalizationManager.GetString(nameof(UnknownError));
-        public static string IncorrectPassword => LocalizationManager.GetString(nameof(IncorrectPassword));
-        public static string OwnerPasswordRequired => LocalizationManager.GetString(nameof(OwnerPasswordRequired));
-        public static string Information => LocalizationManager.GetString(nameof(Information));
-        public static string PreferencesSaveFailed => LocalizationManager.GetString(nameof(PreferencesSaveFailed));
-        public static string OwnerPasswordStorageUnavailable => LocalizationManager.GetString(nameof(OwnerPasswordStorageUnavailable));
-        public static string SettingsMigrationPending => LocalizationManager.GetString(nameof(SettingsMigrationPending));
-        public static string UnknownErrorShort => LocalizationManager.GetString(nameof(UnknownErrorShort));
-        public static string CannotRunCommand => LocalizationManager.GetString(nameof(CannotRunCommand));
+        public string OwnerPasswordMismatch => _localization.GetString(nameof(OwnerPasswordMismatch));
+        public string UnknownError => _localization.GetString(nameof(UnknownError));
+        public string IncorrectPassword => _localization.GetString(nameof(IncorrectPassword));
+        public string OwnerPasswordRequired => _localization.GetString(nameof(OwnerPasswordRequired));
+        public string Information => _localization.GetString(nameof(Information));
+        public string PreferencesSaveFailed => _localization.GetString(nameof(PreferencesSaveFailed));
+        public string OwnerPasswordStorageUnavailable => _localization.GetString(nameof(OwnerPasswordStorageUnavailable));
+        public string SettingsMigrationPending => _localization.GetString(nameof(SettingsMigrationPending));
+        public string UnknownErrorShort => _localization.GetString(nameof(UnknownErrorShort));
+        public string CannotRunCommand => _localization.GetString(nameof(CannotRunCommand));
 
         // Settings form resources
-        public static string SettingsTitle => LocalizationManager.GetString(nameof(SettingsTitle));
-        public static string Copyright => LocalizationManager.GetString(nameof(Copyright));
-        public static string Confirm => LocalizationManager.GetString(nameof(Confirm));
-        public static string Cancel => LocalizationManager.GetString(nameof(Cancel));
+        public string SettingsTitle => _localization.GetString(nameof(SettingsTitle));
+        public string Copyright => _localization.GetString(nameof(Copyright));
+        public string Confirm => _localization.GetString(nameof(Confirm));
+        public string Cancel => _localization.GetString(nameof(Cancel));
 
-        public static string AfterLocking =>
-            LocalizationManager.GetString(nameof(AfterLocking));
+        public string AfterLocking =>
+            _localization.GetString(nameof(AfterLocking));
 
-        public static string OutputFilePathAdded => LocalizationManager.GetString(nameof(OutputFilePathAdded));
-        public static string Parameters => LocalizationManager.GetString(nameof(Parameters));
-        public static string ParametersPlaceholder => LocalizationManager.GetString(nameof(ParametersPlaceholder));
-        public static string OpenOutputFile => LocalizationManager.GetString(nameof(OpenOutputFile));
-        public static string ShowLockSuccessDialog =>
-            LocalizationManager.GetString(nameof(ShowLockSuccessDialog));
-        public static string LockSuccessful => LocalizationManager.GetString(nameof(LockSuccessful));
-        public static string OpenFileInExplorer => LocalizationManager.GetString(nameof(OpenFileInExplorer));
-        public static string ClosePDFPass => LocalizationManager.GetString(nameof(ClosePDFPass));
-        public static string RunProgram => LocalizationManager.GetString(nameof(RunProgram));
-        public static string ProgramPathPlaceholder => LocalizationManager.GetString(nameof(ProgramPathPlaceholder));
-        public static string LockOptions => LocalizationManager.GetString(nameof(LockOptions));
-        public static string SetAutomatically => LocalizationManager.GetString(nameof(SetAutomatically));
-        public static string OwnerPassword => LocalizationManager.GetString(nameof(OwnerPassword));
-        public static string PermanentOwnerPassword => LocalizationManager.GetString(nameof(PermanentOwnerPassword));
+        public string OutputFilePathAdded => _localization.GetString(nameof(OutputFilePathAdded));
+        public string Parameters => _localization.GetString(nameof(Parameters));
+        public string ParametersPlaceholder => _localization.GetString(nameof(ParametersPlaceholder));
+        public string OpenOutputFile => _localization.GetString(nameof(OpenOutputFile));
+        public string ShowLockSuccessDialog =>
+            _localization.GetString(nameof(ShowLockSuccessDialog));
+        public string LockSuccessful => _localization.GetString(nameof(LockSuccessful));
+        public string OpenFileInExplorer => _localization.GetString(nameof(OpenFileInExplorer));
+        public string ClosePDFPass => _localization.GetString(nameof(ClosePDFPass));
+        public string RunProgram => _localization.GetString(nameof(RunProgram));
+        public string ProgramPathPlaceholder => _localization.GetString(nameof(ProgramPathPlaceholder));
+        public string LockOptions => _localization.GetString(nameof(LockOptions));
+        public string SetAutomatically => _localization.GetString(nameof(SetAutomatically));
+        public string OwnerPassword => _localization.GetString(nameof(OwnerPassword));
+        public string PermanentOwnerPassword => _localization.GetString(nameof(PermanentOwnerPassword));
 
-        public static string PermissionsIgnoredWarning =>
-            LocalizationManager.GetString(nameof(PermissionsIgnoredWarning));
+        public string PermissionsIgnoredWarning =>
+            _localization.GetString(nameof(PermissionsIgnoredWarning));
 
-        public static string LearnMore => LocalizationManager.GetString(nameof(LearnMore));
+        public string LearnMore => _localization.GetString(nameof(LearnMore));
 
-        public static string AllowPrintingLowRes => LocalizationManager.GetString(nameof(AllowPrintingLowRes));
-        public static string AllowPageArrangement => LocalizationManager.GetString(nameof(AllowPageArrangement));
-        public static string AllowAccessTechnologies => LocalizationManager.GetString(nameof(AllowAccessTechnologies));
-        public static string AllowFillForm => LocalizationManager.GetString(nameof(AllowFillForm));
-        public static string AllowAddAnnotations => LocalizationManager.GetString(nameof(AllowAddAnnotations));
+        public string AllowPrintingLowRes => _localization.GetString(nameof(AllowPrintingLowRes));
+        public string AllowPageArrangement => _localization.GetString(nameof(AllowPageArrangement));
+        public string AllowAccessTechnologies => _localization.GetString(nameof(AllowAccessTechnologies));
+        public string AllowFillForm => _localization.GetString(nameof(AllowFillForm));
+        public string AllowAddAnnotations => _localization.GetString(nameof(AllowAddAnnotations));
 
-        public static string AllowDocumentModification =>
-            LocalizationManager.GetString(nameof(AllowDocumentModification));
+        public string AllowDocumentModification =>
+            _localization.GetString(nameof(AllowDocumentModification));
 
-        public static string AllowContentCopy => LocalizationManager.GetString(nameof(AllowContentCopy));
+        public string AllowContentCopy => _localization.GetString(nameof(AllowContentCopy));
 
-        public static string Permissions => LocalizationManager.GetString(nameof(Permissions));
+        public string Permissions => _localization.GetString(nameof(Permissions));
 
-        public static string AllowPrintingHighRes => LocalizationManager.GetString(nameof(AllowPrintingHighRes));
-        public static string LockMetadata => LocalizationManager.GetString(nameof(LockMetadata));
-        public static string Algorithm => LocalizationManager.GetString(nameof(Algorithm));
-        public static string ConfirmPassword => LocalizationManager.GetString(nameof(ConfirmPassword));
-        public static string ExecutableFiles => LocalizationManager.GetString(nameof(ExecutableFiles));
-        public static string SupportDeveloper => LocalizationManager.GetString(nameof(SupportDeveloper));
-        public static string AES256Recommended => LocalizationManager.GetString(nameof(AES256Recommended));
-        public static string AES128 => LocalizationManager.GetString(nameof(AES128));
-        public static string RC4128 => LocalizationManager.GetString(nameof(RC4128));
-        public static string RunFileNotExists => LocalizationManager.GetString(nameof(RunFileNotExists));
+        public string AllowPrintingHighRes => _localization.GetString(nameof(AllowPrintingHighRes));
+        public string LockMetadata => _localization.GetString(nameof(LockMetadata));
+        public string Algorithm => _localization.GetString(nameof(Algorithm));
+        public string ConfirmPassword => _localization.GetString(nameof(ConfirmPassword));
+        public string ExecutableFiles => _localization.GetString(nameof(ExecutableFiles));
+        public string SupportDeveloper => _localization.GetString(nameof(SupportDeveloper));
+        public string AES256Recommended => _localization.GetString(nameof(AES256Recommended));
+        public string AES128 => _localization.GetString(nameof(AES128));
+        public string RC4128 => _localization.GetString(nameof(RC4128));
+        public string RunFileNotExists => _localization.GetString(nameof(RunFileNotExists));
 
         // Input box resources
 
 
 
         // Command-line options
-        public static string OwnerPassOption => LocalizationManager.GetString(nameof(OwnerPassOption));
-        public static string UserPassOption => LocalizationManager.GetString(nameof(UserPassOption));
-        public static string InputFileOption => LocalizationManager.GetString(nameof(InputFileOption));
-        public static string OutputFileOption => LocalizationManager.GetString(nameof(OutputFileOption));
-        public static string RunImmediatelyOption => LocalizationManager.GetString(nameof(RunImmediatelyOption));
-        public static string CommandLineError => LocalizationManager.GetString(nameof(CommandLineError));
-        public static string SettingsChanged => LocalizationManager.GetString(nameof(SettingsChanged));
+        public string OwnerPassOption => _localization.GetString(nameof(OwnerPassOption));
+        public string UserPassOption => _localization.GetString(nameof(UserPassOption));
+        public string InputFileOption => _localization.GetString(nameof(InputFileOption));
+        public string OutputFileOption => _localization.GetString(nameof(OutputFileOption));
+        public string RunImmediatelyOption => _localization.GetString(nameof(RunImmediatelyOption));
+        public string CommandLineError => _localization.GetString(nameof(CommandLineError));
+        public string SettingsChanged => _localization.GetString(nameof(SettingsChanged));
 
         // File handling
-        public static string Locked => LocalizationManager.GetString(nameof(Locked));
-        public static string Unlocked => LocalizationManager.GetString(nameof(Unlocked));
+        public string Locked => _localization.GetString(nameof(Locked));
+        public string Unlocked => _localization.GetString(nameof(Unlocked));
     }
 }

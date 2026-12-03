@@ -43,7 +43,8 @@ namespace PDFPass
             var persistence = WindowsSettings.Create();
             var migrated = persistence.TryMigrate();
             var passwordLoaded = persistence.Load(settings);
-            LocalizationManager.SetLanguage(settings.language);
+            var localization = new LocalizationService(settings.language);
+            var strings = localization.Strings;
 
             // Application settings
             Application.EnableVisualStyles();
@@ -55,19 +56,20 @@ namespace PDFPass
                 {
                     if (!opts.Immediate && (!migrated || !passwordLoaded))
                     {
-                        MessageBox.Show(!migrated ? Strings.SettingsMigrationPending : Strings.OwnerPasswordStorageUnavailable,
-                            Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(!migrated ? strings.SettingsMigrationPending : strings.OwnerPasswordStorageUnavailable,
+                            strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
 
-                    HandleParsed(opts, settings, persistence);
+                    HandleParsed(opts, settings, persistence, localization);
                 })
-                .WithNotParsed(HandleParseError);
+                .WithNotParsed(errors => HandleParseError(errors, strings));
         }
 
-        private static void HandleParsed(Options opts, SettingsState settings, WindowsSettings persistence)
+        private static void HandleParsed(Options opts, SettingsState settings, WindowsSettings persistence,
+            LocalizationService localization)
         {
             // 1. Create an instance of the View (your form).
-            using var view = new FrmMain(settings, persistence);
+            using var view = new FrmMain(settings, persistence, localization);
 
             if (opts.InputFile != null)
             {
@@ -91,17 +93,17 @@ namespace PDFPass
 
             view.LockOnStart = opts.Immediate;
 
-            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings));
+            view.SetPresenter(new MainPresenter(view, new MainModel(), view, new WindowsOutputShell(), settings, localization));
             Application.Run(view);
         }
 
-        static void HandleParseError(IEnumerable<Error> errors)
+        static void HandleParseError(IEnumerable<Error> errors, Strings strings)
             // This function is called if the CommandLine.Parser fails to parse some command line options
             // It should output error messages to CLI and/or desktop.
         {
-            var errorMessage = $"{Strings.CommandLineError}{errors}";
+            var errorMessage = $"{strings.CommandLineError}{errors}";
             Console.WriteLine(errorMessage);
-            MessageBox.Show(errorMessage, Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(errorMessage, strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

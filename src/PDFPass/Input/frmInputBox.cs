@@ -2,30 +2,27 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using PDFPass.Localization;
-using PDFPass.Resources;
 
 namespace PDFPass.Input
 {
     public partial class FrmInputBox : Form
     {
+        private readonly LocalizationService _localization;
+
         public string Result => txtInput.Text;
         public string? Prompt; // Prompt to be displayed.
         public string? Title; // Title of box
         public bool Password; // Is the input a password?
         public bool AllowPasswordReveal;
 
-        public FrmInputBox()
+        public FrmInputBox(LocalizationService localization)
         {
+            _localization = localization;
             InitializeComponent();
             ApplyColors();
 
-            // Update UI text from resources
             UpdateUiText();
-
-            // Subscribe to language change events
-            EventHandler languageChanged = (_, _) => UpdateUiText();
-            LocalizationManager.LanguageChanged += languageChanged;
-            Disposed += (_, _) => LocalizationManager.LanguageChanged -= languageChanged;
+            LanguageHelper.RefreshOnLanguageChanged(this, _localization, UpdateUiText);
         }
 
         private void ApplyColors()
@@ -49,15 +46,11 @@ namespace PDFPass.Input
 
         private void UpdateUiText()
         {
-            // Update buttons
-            btnOK.Text = Strings.Confirm;
-            btnCancel.Text = Strings.Cancel;
-            txtInput.UpdateRevealText();
-
-            // Update placeholders
-            txtInput.PlaceholderText = Strings.EnterPassword;
-
-            // Note: Don't update Title and Prompt here as they are set dynamically
+            var strings = _localization.Strings;
+            btnOK.Text = strings.Confirm;
+            btnCancel.Text = strings.Cancel;
+            txtInput.SetRevealLabels(strings.ShowPassword, strings.HidePassword);
+            txtInput.PlaceholderText = strings.EnterPassword;
         }
 
         protected override void OnLoad(EventArgs e)
