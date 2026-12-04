@@ -34,36 +34,19 @@ bash tests/PDFPass.Credentials.NativeTests/macos.sh
 
 ## Linux Secret Service
 
-Use GNOME Keyring and D-Bus. Run the commands in an isolated shell with a private data directory and session bus. Export an absolute path to the SDK directory in `PATH` if your SDK installation depends on `HOME`.
+The Ubuntu 24.04 CI job runs this check on every Linux matrix run. A provisioning, build, or test failure fails the job. To run it locally, complete the harness build above and install the same packages. If your SDK is installed under your home directory, add its absolute binary directory to `PATH` before running the script.
 
 ```bash
-(
-  set -eu
-  fixture=$(mktemp -d)
-  id=$(tr -d '-' < /proc/sys/kernel/random/uuid)
-  harness="$PWD/tests/PDFPass.Credentials.NativeTests/bin/Release/net10.0/PDFPass.Credentials.NativeTests.dll"
-  mkdir -m 700 "$fixture/home" "$fixture/runtime"
-  export fixture id harness
-  export HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime" XDG_DATA_HOME="$fixture/home/.local/share"
-  env -u DBUS_SESSION_BUS_ADDRESS -u XDG_RUNTIME_DIR dotnet "$harness" failure "$fixture" "$id"
-  dbus-run-session -- bash -eu <<'NATIVE'
-gnome-keyring-daemon --foreground --unlock --components=secrets <<< pdfpass-disposable-fixture-password &
-daemon_pid=$!
-trap 'kill "$daemon_pid" 2>/dev/null || true' EXIT
-service() {
-  local method=$1
-  shift
-  gdbus call --session --dest org.freedesktop.secrets --object-path /org/freedesktop/secrets \
-    --method "org.freedesktop.Secret.Service.$method" "$@"
-}
-collection=/org/freedesktop/secrets/collection/login
-for i in $(seq 1 50); do
-  if service SetAlias default "$collection" 2>/dev/null; then break; fi
-  sleep .1
-done
-dotnet "$harness" roundtrip "$fixture" "$id"
-service Lock "['$collection']"
-dotnet "$harness" failure "$fixture" "$id"
-NATIVE
-)
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring libglib2.0-bin
+bash tests/PDFPass.Credentials.NativeTests/linux.sh
 ```
+
+Each run gets private home, configuration, data, and runtime directories and a D-Bus session with service activation disabled. The harness checks failure when the bus address is missing and when a reachable bus has no Secret Service owner. It then uses GNOME Keyring's persistent login collection for round trips and four concurrent updates from separate processes. The script confirms the same collection stays locked during the failure check, then restarts Keyring and verifies the final value from a fresh process. The script stops and reaps Keyring, lets `dbus-run-session` stop the bus, and removes the fixture on exit.
+
+### Verification
+
+- Ubuntu 24.04.4 under WSL2 passed locked restore, the Release build, and three consecutive Linux script runs using .NET SDK 10.0.404, D-Bus 1.14.10, and Ubuntu's GNOME Keyring 46.1 package. `bash -n`, ShellCheck, and `actionlint` passed.
+- A forced harness failure propagated exit code 42. A separate run with four deliberately stalled workers returned a nonzero exit code and reaped all four workers. Both failure paths removed the Keyring daemon, D-Bus session, and temporary fixture.
+- Windows locked restore and the Release solution build passed. The three suites reported 145 passes and one Unix-only skip. The standalone DPAPI harness passed its round trip, separate-process verification, and corrupt-blob failure check.
+- The updated workflow still needs its first GitHub-hosted run. The existing macOS Keychain step passed on the preceding credential-storage workflow run. [macOS CI job](https://github.com/pdfpass/PDFPass/actions/runs/47294535656/job/144910729401)

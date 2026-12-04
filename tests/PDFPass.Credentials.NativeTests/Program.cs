@@ -86,7 +86,25 @@ internal static class Program
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Failed to start credential test child.");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        await process.WaitForExitAsync(timeout.Token);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                process.Kill();
+            }
+            catch (InvalidOperationException) when (process.HasExited)
+            {
+                // The worker exited while the timeout was being handled.
+            }
+
+            await process.WaitForExitAsync();
+            throw;
+        }
+
         Check(process.ExitCode == 0, "child update succeeded");
     }
 
