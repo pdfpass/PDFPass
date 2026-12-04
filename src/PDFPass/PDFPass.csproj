@@ -38,6 +38,7 @@
         <PackageReference Include="CommandLineParser" Version="2.9.1"/>
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4"/>
         <ProjectReference Include="../PDFPass.Core/PDFPass.Core.csproj"/>
+        <ProjectReference Include="../PDFPass.Credentials/PDFPass.Credentials.csproj"/>
         <ProjectReference Include="../PDFPass.Infrastructure/PDFPass.Infrastructure.csproj"/>
         <ProjectReference Include="../PDFPass.Presentation/PDFPass.Presentation.csproj"/>
     </ItemGroup>

@@ -25,6 +25,7 @@ namespace PDFPass.Main
         private readonly WindowsSettings _persistence;
         private readonly LocalizationService _localization;
         private bool _isInputLocked;
+        private bool _initializingSettings;
         private readonly Image _passwordLockImage;
         private readonly Image _passwordUnlockImage;
 
@@ -297,7 +298,7 @@ namespace PDFPass.Main
         private void UpdatePasswordButtons()
         {
             btnClearOwnerPassword.Enabled = !IsNullOrEmpty(OwnerPassword);
-            btnLock.Enabled = _presenter?.IsBusy != true
+            btnLock.Enabled = !_initializingSettings && _presenter?.IsBusy != true
                 && !IsNullOrWhiteSpace(InputFile) && !IsNullOrWhiteSpace(OutputFile)
                 && (!IsNullOrWhiteSpace(UserPassword) || !IsNullOrWhiteSpace(OwnerPassword));
         }
@@ -459,6 +460,22 @@ namespace PDFPass.Main
                 throw new InvalidOperationException("Presenter is not set.");
             }
 
+            _initializingSettings = true;
+            ((IMainView)this).SetBusy(true);
+            var (migrated, passwordLoaded) = await _persistence.InitializeAsync(_settings);
+            if (IsDisposed)
+                return;
+
+            _localization.SetLanguage(_settings.language);
+            if (!LockOnStart && (!migrated || !passwordLoaded))
+            {
+                var strings = _localization.Strings;
+                MessageBox.Show(this, !migrated ? strings.SettingsMigrationPending : strings.OwnerPasswordStorageUnavailable,
+                    strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            _initializingSettings = false;
+            ((IMainView)this).SetBusy(false);
             await _presenter.InitializeAsync();
         }
 
@@ -565,7 +582,7 @@ namespace PDFPass.Main
 
         private async void FrmMain_DragDrop(object? sender, DragEventArgs e)
         {
-            if (_presenter?.IsBusy == true) return;
+            if (_initializingSettings || _presenter?.IsBusy == true) return;
 
             if (e.Data is ITypedDataObject data &&
                 data.TryGetData(DataFormats.FileDrop, out string[]? files) &&
@@ -578,7 +595,7 @@ namespace PDFPass.Main
 
         private void FrmMain_DragEnter(object? sender, DragEventArgs e)
         {
-            if (_presenter?.IsBusy == true)
+            if (_initializingSettings || _presenter?.IsBusy == true)
             {
                 e.Effect = DragDropEffects.None;
                 return;

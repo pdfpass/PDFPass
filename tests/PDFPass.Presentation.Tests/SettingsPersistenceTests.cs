@@ -361,6 +361,46 @@ public sealed class SettingsPersistenceTests : IDisposable
         Assert.Equal(first.owner_password, second.owner_password);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CredentialOperationReturnsControlWhileStoreIsUnresponsive(bool save)
+    {
+        using var release = new ManualResetEventSlim();
+        var store = new UnresponsiveSecretStore(release);
+        var state = new SettingsState { owner_password = "existing-fixture" };
+        var start = Task.Factory.StartNew(
+            () => save ? state.TrySaveOwnerPasswordAsync(store, "new-fixture") : state.TryLoadOwnerPasswordAsync(store),
+            CancellationToken.None, TaskCreationOptions.None, TaskScheduler.Default);
+
+        Task<bool> pending;
+        try
+        {
+            pending = await start.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(pending.IsCompleted);
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        Assert.False(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("existing-fixture", state.owner_password);
+    }
+
+    private sealed class UnresponsiveSecretStore(ManualResetEventSlim release) : ISecretStore
+    {
+        public string? ReadOwnerPassword() => FailAfterRelease();
+        public string UpdateOwnerPassword(Func<string?, string> update) => FailAfterRelease();
+
+        private string FailAfterRelease()
+        {
+            if (!release.Wait(TimeSpan.FromSeconds(10)))
+                throw new TimeoutException();
+            throw new IOException("Credential store unavailable.");
+        }
+    }
+
     private static T Unexpected<T>() => throw new InvalidOperationException("The legacy source should not be read.");
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);

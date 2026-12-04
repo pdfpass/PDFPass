@@ -105,11 +105,23 @@
         "resolved": "5.0.0",
         "contentHash": "cI/VWn9G1fghXrNDagX9nYaaB/nokkZn0HYAawGaELQrl8InSezfe9OnfPZLcJq3esXxygh3hkq2c3qoV3SDyQ=="
       },
+      "Tmds.DBus.Protocol": {
+        "type": "Transitive",
+        "resolved": "0.95.2",
+        "contentHash": "4zlJSYYZGCKnF5xE1L5VEm5YsfjLTz5jlWBgvBxHA7yk8Lnys/6WWpeD+CWmNm4QmawR+x0xIbGGZNcMxcy8nQ=="
+      },
       "pdfpass.core": {
         "type": "Project",
         "dependencies": {
           "itext": "[9.8.1.1, )",
           "itext.bouncy-castle-adapter": "[9.8.1.1, )"
+        }
+      },
+      "pdfpass.credentials": {
+        "type": "Project",
+        "dependencies": {
+          "PDFPass.Presentation": "[1.0.0, )",
+          "Tmds.DBus.Protocol": "[0.95.2, )"
         }
       },
       "pdfpass.infrastructure": {

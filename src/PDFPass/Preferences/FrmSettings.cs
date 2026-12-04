@@ -16,6 +16,7 @@ namespace PDFPass.Preferences
         private readonly SettingsState _settings;
         private readonly WindowsSettings _persistence;
         private readonly LocalizationService _localization;
+        private bool _credentialOperationPending;
 
         internal FrmSettings(SettingsState settings, WindowsSettings persistence, LocalizationService localization)
         {
@@ -182,9 +183,17 @@ namespace PDFPass.Preferences
                 cboLockAlgorithm.FindStringExact(lockAlgorithms[(int)_settings.lock_algorithm]);
         }
 
-        private void frmSettings_Load(object sender, EventArgs e)
+        private async void frmSettings_Load(object sender, EventArgs e)
         {
-            _persistence.Load(_settings);
+            SetCredentialOperationPending(true);
+            try
+            {
+                await _persistence.LoadAsync(_settings);
+            }
+            finally
+            {
+                SetCredentialOperationPending(false);
+            }
 
             // Populate settings to form controls
             chkRun.Checked = _settings.run_after;
@@ -221,7 +230,7 @@ namespace PDFPass.Preferences
             txtRun.Text = dlgOpen.FileName;
         }
 
-        private void btnOK_Click(object sender, EventArgs e)
+        private async void btnOK_Click(object sender, EventArgs e)
         {
             // Validate RUN file
             if (chkRun.Checked)
@@ -267,8 +276,20 @@ namespace PDFPass.Preferences
                 return;
             }
 
-            var passwordSaved = txtOwnerPassword.Text == _settings.owner_password ||
-                _persistence.TrySaveOwnerPassword(_settings, txtOwnerPassword.Text);
+            var passwordSaved = true;
+            var password = txtOwnerPassword.Text;
+            if (password != _settings.owner_password)
+            {
+                SetCredentialOperationPending(true);
+                try
+                {
+                    passwordSaved = await _persistence.TrySaveOwnerPasswordAsync(_settings, password);
+                }
+                finally
+                {
+                    SetCredentialOperationPending(false);
+                }
+            }
 
             if (!passwordSaved)
             {
@@ -279,6 +300,21 @@ namespace PDFPass.Preferences
 
             // Close settings window
             Close();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (_credentialOperationPending && e.CloseReason == CloseReason.UserClosing)
+                e.Cancel = true;
+
+            base.OnFormClosing(e);
+        }
+
+        private void SetCredentialOperationPending(bool pending)
+        {
+            _credentialOperationPending = pending;
+            UseWaitCursor = pending;
+            Enabled = !pending;
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
