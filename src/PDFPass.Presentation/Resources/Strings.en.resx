@@ -204,8 +204,14 @@
     <value>Source file does not exist.</value>
   </data>
     <data name="ConfirmOverwriteFile" xml:space="preserve">
-    <value>The destination file already exists. Do you want to overwrite it?</value>
+    <value>The destination file already exists. Replacing it will overwrite the current file.</value>
   </data>
+ <data name="DialogCancel" xml:space="preserve">
+   <value>&amp;Cancel</value>
+ </data>
+ <data name="DialogReplace" xml:space="preserve">
+   <value>&amp;Replace</value>
+ </data>
     <data name="OverwriteFile" xml:space="preserve">
     <value>Overwrite file?</value>
   </data>
@@ -248,6 +254,12 @@
     <data name="OwnerPasswordRequired" xml:space="preserve">
     <value>This PDF is also protected with an owner password. You need to enter that password.</value>
   </data>
+  <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+    <value>This PDF is also protected with an owner password.</value>
+  </data>
+  <data name="InvalidFilePathsStatus" xml:space="preserve">
+    <value>Different source and destination files are required.</value>
+  </data>
     <data name="Information" xml:space="preserve">
     <value>Information</value>
   </data>
@@ -282,6 +294,15 @@
     </data>
     <data name="Confirm" xml:space="preserve">
     <value>Save</value>
+  </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>&amp;Yes</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>&amp;No</value>
   </data>
     <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>

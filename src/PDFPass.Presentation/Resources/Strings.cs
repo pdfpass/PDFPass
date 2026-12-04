@@ -80,6 +80,8 @@ namespace PDFPass.Resources
         public string SourceDestinationError => _localization.GetString(nameof(SourceDestinationError));
         public string SourceFileDoesNotExist => _localization.GetString(nameof(SourceFileDoesNotExist));
         public string ConfirmOverwriteFile => _localization.GetString(nameof(ConfirmOverwriteFile));
+        public string DialogCancel => _localization.GetString(nameof(DialogCancel));
+        public string DialogReplace => _localization.GetString(nameof(DialogReplace));
         public string OverwriteFile => _localization.GetString(nameof(OverwriteFile));
         public string NoPasswordEntered => _localization.GetString(nameof(NoPasswordEntered));
 
@@ -105,6 +107,8 @@ namespace PDFPass.Resources
         public string UnknownError => _localization.GetString(nameof(UnknownError));
         public string IncorrectPassword => _localization.GetString(nameof(IncorrectPassword));
         public string OwnerPasswordRequired => _localization.GetString(nameof(OwnerPasswordRequired));
+        public string OwnerPasswordRequiredStatus => _localization.GetString(nameof(OwnerPasswordRequiredStatus));
+        public string InvalidFilePathsStatus => _localization.GetString(nameof(InvalidFilePathsStatus));
         public string Information => _localization.GetString(nameof(Information));
         public string PreferencesSaveFailed => _localization.GetString(nameof(PreferencesSaveFailed));
         public string OwnerPasswordStorageUnavailable => _localization.GetString(nameof(OwnerPasswordStorageUnavailable));
@@ -117,6 +121,9 @@ namespace PDFPass.Resources
         public string Copyright => _localization.GetString(nameof(Copyright));
         public string Confirm => _localization.GetString(nameof(Confirm));
         public string Cancel => _localization.GetString(nameof(Cancel));
+        public string DialogOk => _localization.GetString(nameof(DialogOk));
+        public string DialogYes => _localization.GetString(nameof(DialogYes));
+        public string DialogNo => _localization.GetString(nameof(DialogNo));
 
         public string AfterLocking =>
             _localization.GetString(nameof(AfterLocking));

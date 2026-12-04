@@ -204,8 +204,14 @@
         <value>Lähdetiedostoa ei löydy.</value>
     </data>
     <data name="ConfirmOverwriteFile" xml:space="preserve">
-        <value>Kohdetiedosto on jo olemassa. Haluatko korvata sen?</value>
+        <value>Kohdetiedosto on jo olemassa. Korvaaminen kirjoittaa nykyisen tiedoston päälle.</value>
     </data>
+   <data name="DialogCancel" xml:space="preserve">
+       <value>&amp;Peruuta</value>
+   </data>
+   <data name="DialogReplace" xml:space="preserve">
+       <value>&amp;Korvaa</value>
+   </data>
     <data name="OverwriteFile" xml:space="preserve">
         <value>Korvataanko tiedosto?</value>
     </data>
@@ -248,6 +254,12 @@
     <data name="OwnerPasswordRequired" xml:space="preserve">
         <value>Tämä PDF-tiedosto on suojattu myös omistajan salasanalla. Anna omistajan salasana.</value>
     </data>
+    <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+        <value>Tämä PDF-tiedosto on suojattu myös omistajan salasanalla.</value>
+    </data>
+    <data name="InvalidFilePathsStatus" xml:space="preserve">
+        <value>Valitse eri lähde- ja kohdetiedostot.</value>
+    </data>
     <data name="Information" xml:space="preserve">
         <value>Ilmoitus</value>
     </data>
@@ -283,6 +295,15 @@
     <data name="Confirm" xml:space="preserve">
         <value>Tallenna</value>
     </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>&amp;Kyllä</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>&amp;Ei</value>
+  </data>
     <data name="Cancel" xml:space="preserve">
         <value>Peruuta</value>
     </data>

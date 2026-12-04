@@ -7,13 +7,13 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using PDFPass.Dialogs;
 using PDFPass.Controls;
 using PDFPass.Input;
 using PDFPass.Localization;
 using PDFPass.Preferences;
 using static System.String;
 using Clipboard = System.Windows.Forms.Clipboard;
-using MessageBox = System.Windows.Forms.MessageBox;
 using Point = System.Drawing.Point;
 
 namespace PDFPass.Main
@@ -60,13 +60,12 @@ namespace PDFPass.Main
 
         private void ApplyColors()
         {
-            var background = ColorTranslator.FromHtml("#f5f4f0");
-            var surface = ColorTranslator.FromHtml("#e8e6e1");
-            var foreground = ColorTranslator.FromHtml("#15130f");
-            var brass = ColorTranslator.FromHtml("#f2b829");
-            var brassText = ColorTranslator.FromHtml("#7a5800");
+            var surface = ActionButtonStyle.Surface;
+            var foreground = ActionButtonStyle.Foreground;
+            var brass = ActionButtonStyle.Brass;
+            var brassText = ActionButtonStyle.BrassText;
 
-            BackColor = background;
+            BackColor = ActionButtonStyle.WindowBackground;
             ForeColor = foreground;
             var legendFont = CreateLegendFont();
             foreach (var group in new[] { groupBox1, groupBox2, groupBox3, gbWatermark, gbUnlockMode })
@@ -117,8 +116,7 @@ namespace PDFPass.Main
             foreach (var button in new[]
                      {
                          btnInputBrowse, btnOutputBrowse, btnDefaultOwnerPassword, btnClearOwnerPassword,
-                         btnPasswordGenerate, btnPaste, btnCopy,
-                         btnClose, btnSettings, btnLock, btnUnlock
+                         btnPasswordGenerate, btnPaste, btnCopy
                      })
             {
                 button.UseVisualStyleBackColor = false;
@@ -126,14 +124,10 @@ namespace PDFPass.Main
                 button.ForeColor = foreground;
             }
 
-            var borderColor = ColorTranslator.FromHtml("#795037");
-            btnSettings.FlatAppearance.BorderColor = borderColor;
-            btnClose.FlatAppearance.BorderColor = borderColor;
-            btnLock.FlatAppearance.BorderColor = borderColor;
-            btnUnlock.FlatAppearance.BorderColor = borderColor;
-
-            btnLock.BackColor = brass;
-            btnUnlock.BackColor = brass;
+            ActionButtonStyle.Apply(btnSettings, primary: false);
+            ActionButtonStyle.Apply(btnClose, primary: false);
+            ActionButtonStyle.Apply(btnLock, primary: true);
+            ActionButtonStyle.Apply(btnUnlock, primary: true);
             lblCopied.ForeColor = brassText;
             lblPasswordLength.ForeColor = brassText;
             linkPasswordHelp.BackColor = surface;
@@ -215,23 +209,25 @@ namespace PDFPass.Main
 
         #region Methods
 
-        public Task ShowErrorAsync(string message)
+        public Task ShowErrorAsync(string message, string? statusMessage = null)
         {
-            SetStatus(message);
-            MessageBox.Show(message, _localization.Strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus(statusMessage ?? message);
+            FrmMessageDialog.ShowNotice(this, _localization.Strings, _localization.Strings.ErrorTitle,
+                message, MessageBoxIcon.Error);
             return Task.CompletedTask;
         }
 
         public Task<bool> ShowWarningAsync(string message)
         {
-            return Task.FromResult(MessageBox.Show(message, _localization.Strings.Warning, MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning) == DialogResult.Yes);
+            return Task.FromResult(FrmMessageDialog.Confirm(this, _localization.Strings,
+                _localization.Strings.Warning, message, MessageBoxIcon.Warning));
         }
 
-        public Task ShowInfoAsync(string message)
+        public Task ShowInfoAsync(string message, string? statusMessage = null)
         {
-            SetStatus(message);
-            MessageBox.Show(message, _localization.Strings.Information, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            SetStatus(statusMessage ?? message);
+            FrmMessageDialog.ShowNotice(this, _localization.Strings, _localization.Strings.Information,
+                message, MessageBoxIcon.Information);
             return Task.CompletedTask;
         }
 
@@ -369,8 +365,7 @@ namespace PDFPass.Main
 
         public Task<bool> ConfirmOverwriteAsync()
         {
-            return Task.FromResult(MessageBox.Show(this, _localization.Strings.ConfirmOverwriteFile, _localization.Strings.OverwriteFile,
-                MessageBoxButtons.YesNo) == DialogResult.Yes);
+            return Task.FromResult(FrmMessageDialog.ConfirmOverwrite(this, _localization.Strings));
         }
 
         public Task<string?> PromptForPasswordAsync(string title, string prompt, bool allowPasswordReveal = false)
@@ -470,8 +465,8 @@ namespace PDFPass.Main
             if (!LockOnStart && (!migrated || !passwordLoaded))
             {
                 var strings = _localization.Strings;
-                MessageBox.Show(this, !migrated ? strings.SettingsMigrationPending : strings.OwnerPasswordStorageUnavailable,
-                    strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                FrmMessageDialog.ShowNotice(this, strings, strings.ErrorTitle,
+                    !migrated ? strings.SettingsMigrationPending : strings.OwnerPasswordStorageUnavailable, MessageBoxIcon.Warning);
             }
 
             _initializingSettings = false;
@@ -685,8 +680,9 @@ namespace PDFPass.Main
                     _localization.SetLanguage(code);
                     if (!saved)
                     {
-                        MessageBox.Show(this, _localization.Strings.PreferencesSaveFailed, _localization.Strings.ErrorTitle,
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        var strings = _localization.Strings;
+                        FrmMessageDialog.ShowNotice(this, strings, strings.ErrorTitle, strings.PreferencesSaveFailed,
+                            MessageBoxIcon.Warning);
                     }
                 };
                 languageToolTip.SetToolTip(button, name);

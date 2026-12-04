@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using CommandLine;
+using PDFPass.Dialogs;
 using PDFPass.Infrastructure;
 using PDFPass.Localization;
 using PDFPass.Main;
@@ -47,6 +48,7 @@ namespace PDFPass
             var strings = localization.Strings;
 
             // Application settings
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -96,7 +98,7 @@ namespace PDFPass
         {
             var errorMessage = $"{strings.CommandLineError}{errors}";
             Console.WriteLine(errorMessage);
-            MessageBox.Show(errorMessage, strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            FrmMessageDialog.ShowNotice(null, strings, strings.ErrorTitle, errorMessage, MessageBoxIcon.Error);
         }
     }
 }

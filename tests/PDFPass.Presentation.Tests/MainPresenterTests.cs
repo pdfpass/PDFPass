@@ -310,6 +310,7 @@ public sealed class MainPresenterTests : IDisposable
             _ => Localized.NoPasswordEntered
         };
         Assert.Equal([$"error:{expected}"], calls);
+        Assert.Equal(invalidInput == "same" ? Localized.InvalidFilePathsStatus : null, view.LastDialogStatus);
         Assert.Equal(input, view.InputFile);
         Assert.False(File.Exists(output));
         if (invalidInput != "missing")
@@ -584,6 +585,7 @@ public sealed class MainPresenterTests : IDisposable
         view.UserPassword = readerPassword;
         await presenter.UnlockAsync();
         Assert.Equal([$"info:{Localized.OwnerPasswordRequired}"], calls);
+        Assert.Equal(Localized.OwnerPasswordRequiredStatus, view.LastDialogStatus);
         Assert.False(File.Exists(unlocked));
 
         calls.Clear();
@@ -918,8 +920,11 @@ public sealed class MainPresenterTests : IDisposable
             calls.Add(call);
         }
 
-        public Task ShowErrorAsync(string message)
+        public string? LastDialogStatus { get; private set; }
+
+        public Task ShowErrorAsync(string message, string? statusMessage = null)
         {
+            LastDialogStatus = statusMessage;
             Record($"error:{message}");
             return Task.CompletedTask;
         }
@@ -928,8 +933,9 @@ public sealed class MainPresenterTests : IDisposable
             Record($"warning:{message}");
             return Task.FromResult(WarningReply ?? throw new InvalidOperationException("Unexpected warning."));
         }
-        public Task ShowInfoAsync(string message)
+        public Task ShowInfoAsync(string message, string? statusMessage = null)
         {
+            LastDialogStatus = statusMessage;
             Record($"info:{message}");
             return Task.CompletedTask;
         }

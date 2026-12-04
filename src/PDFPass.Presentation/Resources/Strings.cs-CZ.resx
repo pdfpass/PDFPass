@@ -204,8 +204,14 @@
     <value>Zdrojový soubor neexistuje.</value>
   </data>
     <data name="ConfirmOverwriteFile" xml:space="preserve">
-    <value>Výstupní soubor již existuje. Chcete ho přepsat?</value>
+    <value>Výstupní soubor již existuje. Nahrazením přepíšete stávající soubor.</value>
   </data>
+ <data name="DialogCancel" xml:space="preserve">
+   <value>&amp;Zrušit</value>
+ </data>
+ <data name="DialogReplace" xml:space="preserve">
+   <value>&amp;Nahradit</value>
+ </data>
     <data name="OverwriteFile" xml:space="preserve">
     <value>Přepsat soubor?</value>
   </data>
@@ -248,6 +254,12 @@
     <data name="OwnerPasswordRequired" xml:space="preserve">
     <value>Tento PDF je chráněn také heslem vlastníka. Musíte zadat toto heslo.</value>
   </data>
+  <data name="OwnerPasswordRequiredStatus" xml:space="preserve">
+    <value>Tento PDF je chráněn také heslem vlastníka.</value>
+  </data>
+  <data name="InvalidFilePathsStatus" xml:space="preserve">
+    <value>Zadejte různé zdrojové a výstupní soubory.</value>
+  </data>
     <data name="Information" xml:space="preserve">
     <value>Informace</value>
   </data>
@@ -282,6 +294,15 @@
     </data>
     <data name="Confirm" xml:space="preserve">
     <value>Uložit</value>
+  </data>
+    <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+    <data name="DialogYes" xml:space="preserve">
+    <value>&amp;Ano</value>
+  </data>
+    <data name="DialogNo" xml:space="preserve">
+    <value>&amp;Ne</value>
   </data>
     <data name="Cancel" xml:space="preserve">
     <value>Zrušit</value>

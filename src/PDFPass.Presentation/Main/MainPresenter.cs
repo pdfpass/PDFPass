@@ -159,7 +159,7 @@ namespace PDFPass.Main
 
                 if (!fullPermissions)
                 {
-                    await _dialogs.ShowInfoAsync(_strings.OwnerPasswordRequired);
+                    await _dialogs.ShowInfoAsync(_strings.OwnerPasswordRequired, _strings.OwnerPasswordRequiredStatus);
                     return;
                 }
 
@@ -169,7 +169,7 @@ namespace PDFPass.Main
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}", _strings.UnknownErrorShort);
                 return;
             }
 
@@ -246,7 +246,7 @@ namespace PDFPass.Main
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{_strings.UnknownError} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownError} {ex.Message}", _strings.UnknownErrorShort);
                 return;
             }
 
@@ -290,7 +290,7 @@ namespace PDFPass.Main
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{_strings.UnknownErrorShort} {ex.Message}", _strings.UnknownErrorShort);
                 return null;
             }
 
@@ -302,7 +302,7 @@ namespace PDFPass.Main
 
             if (paths.OutputPath is null)
             {
-                await _dialogs.ShowErrorAsync(_strings.SourceAndDestinationSame);
+                await _dialogs.ShowErrorAsync(_strings.SourceAndDestinationSame, _strings.InvalidFilePathsStatus);
                 return null;
             }
 
@@ -369,7 +369,7 @@ namespace PDFPass.Main
             }
             catch (Exception ex)
             {
-                await _dialogs.ShowErrorAsync($"{errorPrefix} {ex.Message}");
+                await _dialogs.ShowErrorAsync($"{errorPrefix} {ex.Message}", errorPrefix);
             }
         }
 

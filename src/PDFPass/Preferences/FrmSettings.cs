@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using PDFPass.Controls;
+using PDFPass.Dialogs;
 using PDFPass.Localization;
 using PDFPass.Main;
 
@@ -245,8 +246,8 @@ namespace PDFPass.Preferences
             {
                 if (!File.Exists(txtRun.Text))
                 {
-                    MessageBox.Show(_localization.Strings.RunFileNotExists, _localization.Strings.ErrorTitle,
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    var strings = _localization.Strings;
+                    FrmMessageDialog.ShowNotice(this, strings, strings.ErrorTitle, strings.RunFileNotExists, MessageBoxIcon.Error);
                     txtRun.Focus();
                     txtRun.SelectAll();
                     return;
@@ -279,8 +280,8 @@ namespace PDFPass.Preferences
 
             if (!_persistence.TrySavePreferences(_settings, edited))
             {
-                MessageBox.Show(this, _localization.Strings.PreferencesSaveFailed, _localization.Strings.ErrorTitle,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                var strings = _localization.Strings;
+                FrmMessageDialog.ShowNotice(this, strings, strings.ErrorTitle, strings.PreferencesSaveFailed, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -301,8 +302,9 @@ namespace PDFPass.Preferences
 
             if (!passwordSaved)
             {
-                MessageBox.Show(this, _localization.Strings.OwnerPasswordStorageUnavailable, _localization.Strings.ErrorTitle,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                var strings = _localization.Strings;
+                FrmMessageDialog.ShowNotice(this, strings, strings.ErrorTitle, strings.OwnerPasswordStorageUnavailable,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
