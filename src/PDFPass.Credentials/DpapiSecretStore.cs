@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace PDFPass.Preferences;
 
+[SupportedOSPlatform("windows")]
 internal sealed class DpapiSecretStore(string path) : ISecretStore
 {
     private readonly string _path = Path.GetFullPath(path);

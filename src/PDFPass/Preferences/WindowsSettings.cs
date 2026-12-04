@@ -1,5 +1,6 @@
 using System;
-using System.IO;
+using System.Threading.Tasks;
+using PDFPass.Credentials;
 
 namespace PDFPass.Preferences;
 
@@ -11,8 +12,7 @@ internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretSto
     {
         try
         {
-            return new WindowsSettings(JsonSettingsStore.ForCurrentUser(),
-                new DpapiSecretStore(Path.Combine(JsonSettingsStore.CurrentUserDirectory(), "owner-password.bin")));
+            return new WindowsSettings(JsonSettingsStore.ForCurrentUser(), SecretStores.ForCurrentUser());
         }
         catch (Exception exception) when (PersistenceErrors.IsUnavailable(exception))
         {
@@ -20,7 +20,7 @@ internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretSto
         }
     }
 
-    internal bool TryMigrate()
+    private bool TryMigrate()
     {
         var legacy = new LegacyRegistrySettings();
         _canCreateOwnerPassword = preferences is not null && secrets is not null &&
@@ -28,12 +28,34 @@ internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretSto
         return _canCreateOwnerPassword;
     }
 
-    internal bool Load(SettingsState state)
+    internal async Task<(bool Migrated, bool PasswordLoaded)> InitializeAsync(SettingsState state)
+    {
+        var loaded = new SettingsState();
+        var result = await Task.Run(() =>
+        {
+            var migrated = TryMigrate();
+            LoadPreferences(loaded);
+            var passwordLoaded = secrets is not null && loaded.TryLoadOwnerPassword(secrets, migrated);
+            return (migrated, passwordLoaded);
+        });
+
+        state.ApplyPreferences(loaded.SnapshotPreferences());
+        state.owner_password = loaded.owner_password;
+        return result;
+    }
+
+    internal void LoadPreferences(SettingsState state)
     {
         if (preferences is not null)
             state.Load(preferences);
+    }
 
-        return secrets is not null && state.TryLoadOwnerPassword(secrets, _canCreateOwnerPassword);
+    internal async Task LoadAsync(SettingsState state)
+    {
+        LoadPreferences(state);
+
+        if (secrets is not null)
+            await state.TryLoadOwnerPasswordAsync(secrets, _canCreateOwnerPassword);
     }
 
     internal bool TrySavePreferences(SettingsState state, SettingsState edited)
@@ -53,8 +75,8 @@ internal sealed class WindowsSettings(JsonSettingsStore? preferences, ISecretSto
         }
     }
 
-    internal bool TrySaveOwnerPassword(SettingsState state, string password) =>
-        secrets is not null && state.TrySaveOwnerPassword(secrets, password);
+    internal Task<bool> TrySaveOwnerPasswordAsync(SettingsState state, string password) =>
+        secrets is null ? Task.FromResult(false) : state.TrySaveOwnerPasswordAsync(secrets, password);
 
     internal bool TrySaveLanguage(SettingsState state, string language)
     {

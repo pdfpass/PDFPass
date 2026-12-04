@@ -12,7 +12,7 @@ Create a `LocalizationService` from the saved language when composing a desktop 
 | `IMainDialogs` | Show host-owned dialogs. Complete the task when the dialog closes. Warnings and overwrite prompts return true for Yes. Password prompts return null on cancellation and honor `allowPasswordReveal`. A saved settings dialog updates the shared settings instance before returning. |
 | `IOutputShell` | Launch commands, open output, and reveal output in the host's file manager. In the three-argument `RunCommand` overload, preserve the configured argument string and append the supplied output path as one argument using the host's syntax. WinForms quotes the appended path. The default overload implementation preserves the previous raw concatenation for existing adapters. The presenter awaits `RevealFileAsync`; the default implementation calls the existing synchronous adapter method. WinForms resolves the shell item on a worker and asks Windows Explorer to select it on the UI thread. |
 | `ISettingsStore` | Load and save ordinary preferences. `JsonSettingsStore` persists a versioned `SettingsPreferences` snapshot. The preferences dialog merges edited fields into the latest snapshot, and language changes remain a separate update. |
-| `ISecretStore` | Read a host-protected owner password and support atomic read-modify-write. Return null for a missing password and surface access or protection errors to the caller. WinForms uses current-user DPAPI. |
+| `ISecretStore` | Read a host-protected owner password and support atomic read-modify-write. Return null for a missing password and surface access or protection errors to the caller. `PDFPass.Credentials` provides the native desktop adapters. |
 | `IPdfOperations` | Provide synchronous local-path validation, inspection, password checks, and PDF writes. `DesktopPdfOperations` uses Core for PDF work and the injected filesystem adapter for path equivalence and publication. Tests can pass a fake adapter to control results, timing, and failures. |
 
 ## Persistence and migration
@@ -25,7 +25,11 @@ The Windows secret adapter stores the owner password in `owner-password.bin` und
 
 WinForms checks for the legacy `HKCU\Software\PDFPASS` key only until `settings.json.migrated` records migration completion. The initial check enumerates the parent key, so a fresh profile never opens or creates the application key. Migration imports and verifies ordinary preferences, then transfers and verifies the owner password in the secure store. If the initial Registry read fails, a retry imports the legacy values for fields the user has left untouched. If password transfer fails after preference import, a retry preserves the current JSON preferences and any password already stored in the destination. Legacy Registry values remain intact, including older plaintext Registry values. No Registry writes occur during migration.
 
-New hosts can reuse `JsonSettingsStore` with a host-selected path and provide their own `ISecretStore` implementation. The persistence contracts have no GUI dependency.
+New desktop hosts can compose `SecretStores.ForCurrentUser()` and await `SettingsState.TryLoadOwnerPasswordAsync` and `TrySaveOwnerPasswordAsync` on the UI thread. These methods run the store calls on a worker and preserve the in-memory value if the store is unavailable. The host can still load ordinary settings and accept a password for an individual operation.
+
+On macOS, the adapter uses the default Keychain through Apple's Security.framework. On Linux, the adapter uses the persistent default collection of the session's Secret Service through Tmds.DBus.Protocol and requires an encrypted session. Both use a credential scoped to `com.pdfpass.PDFPass` and an empty per-user lock file to serialize updates across processes. They report a missing, locked, or inaccessible native store without requesting an unlock prompt or writing the password to a file. The JSON format is shared across hosts. Each operating system keeps its credentials in its own native store.
+
+Run the [native credential checks](native-credential-checks.md) on each operating system.
 
 ## Threading and window lifetime
 

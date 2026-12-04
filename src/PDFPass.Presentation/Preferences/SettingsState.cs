@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using PDFPass.Pdf;
 
 namespace PDFPass.Preferences;
@@ -142,7 +143,21 @@ public sealed class SettingsState
         language = languageCode;
     }
 
-    public bool TryLoadOwnerPassword(ISecretStore secrets, bool createIfMissing = true)
+    public bool TryLoadOwnerPassword(ISecretStore secrets, bool createIfMissing = true) =>
+        ApplyOwnerPassword(ReadOwnerPassword(secrets, createIfMissing));
+
+    public bool TrySaveOwnerPassword(ISecretStore secrets, string password) =>
+        ApplyOwnerPassword(SaveOwnerPassword(secrets, password));
+
+    /// <summary>Reads or initializes the saved password without blocking the calling thread.</summary>
+    public async Task<bool> TryLoadOwnerPasswordAsync(ISecretStore secrets, bool createIfMissing = true) =>
+        ApplyOwnerPassword(await Task.Run(() => ReadOwnerPassword(secrets, createIfMissing)));
+
+    /// <summary>Commits the edited password without blocking the calling thread.</summary>
+    public async Task<bool> TrySaveOwnerPasswordAsync(ISecretStore secrets, string password) =>
+        ApplyOwnerPassword(await Task.Run(() => SaveOwnerPassword(secrets, password)));
+
+    private static (bool Success, string? Password) ReadOwnerPassword(ISecretStore secrets, bool createIfMissing)
     {
         try
         {
@@ -154,26 +169,32 @@ public sealed class SettingsState
                     : current);
             }
 
-            owner_password = password ?? string.Empty;
-            return true;
+            return (true, password);
         }
         catch (Exception exception) when (PersistenceErrors.IsUnavailable(exception))
         {
-            return false;
+            return (false, null);
         }
     }
 
-    public bool TrySaveOwnerPassword(ISecretStore secrets, string password)
+    private static (bool Success, string? Password) SaveOwnerPassword(ISecretStore secrets, string password)
     {
         try
         {
-            owner_password = secrets.UpdateOwnerPassword(_ => password);
-            return true;
+            return (true, secrets.UpdateOwnerPassword(_ => password));
         }
         catch (Exception exception) when (PersistenceErrors.IsUnavailable(exception))
         {
-            return false;
+            return (false, null);
         }
+    }
+
+    private bool ApplyOwnerPassword((bool Success, string? Password) result)
+    {
+        if (result.Success)
+            owner_password = result.Password ?? string.Empty;
+
+        return result.Success;
     }
 
     internal SettingsPreferences SnapshotPreferences() => _preferences with { };

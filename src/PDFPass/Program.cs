@@ -42,8 +42,7 @@ namespace PDFPass
             // Initialize localization (i18n)
             var settings = new SettingsState();
             var persistence = WindowsSettings.Create();
-            var migrated = persistence.TryMigrate();
-            var passwordLoaded = persistence.Load(settings);
+            persistence.LoadPreferences(settings);
             var localization = new LocalizationService(settings.language);
             var strings = localization.Strings;
 
@@ -53,16 +52,7 @@ namespace PDFPass
 
             // Parse command line:
             Parser.Default.ParseArguments<Options>(args)
-                .WithParsed(opts =>
-                {
-                    if (!opts.Immediate && (!migrated || !passwordLoaded))
-                    {
-                        MessageBox.Show(!migrated ? strings.SettingsMigrationPending : strings.OwnerPasswordStorageUnavailable,
-                            strings.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-
-                    HandleParsed(opts, settings, persistence, localization);
-                })
+                .WithParsed(opts => HandleParsed(opts, settings, persistence, localization))
                 .WithNotParsed(errors => HandleParseError(errors, strings));
         }
 

@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -116,6 +118,77 @@ public sealed class OwnerPasswordStoreTests : IDisposable
         Assert.InRange(first.owner_password.Length, 20, 25);
         Assert.True(second.TrySaveOwnerPassword(secondStore, "fixture-new-密碼"));
         Assert.Equal("fixture-new-密碼", firstStore.ReadOwnerPassword());
+    }
+
+    [Fact]
+    public void ExistingDpapiBlobSurvivesUnchangedUpdateAndAcceptsReplacement()
+    {
+        const string existing = "  fixture-ž🔑  ";
+        const string replacement = "  fixture-next-密碼  ";
+        var existingBlob = ProtectedData.Protect(Encoding.UTF8.GetBytes(existing), null,
+            DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(PasswordPath, existingBlob);
+        ISecretStore store = new DpapiSecretStore(PasswordPath);
+
+        Assert.Equal(existing, store.ReadOwnerPassword());
+        Assert.Equal(existing, store.UpdateOwnerPassword(current =>
+        {
+            Assert.Equal(existing, current);
+            return existing;
+        }));
+        Assert.Equal(existingBlob, File.ReadAllBytes(PasswordPath));
+
+        Assert.Equal(replacement, store.UpdateOwnerPassword(_ => replacement));
+        Assert.Equal(replacement, new DpapiSecretStore(PasswordPath).ReadOwnerPassword());
+        var replacementBlob = File.ReadAllBytes(PasswordPath);
+        Assert.Equal(replacement, Encoding.UTF8.GetString(
+            ProtectedData.Unprotect(replacementBlob, null, DataProtectionScope.CurrentUser)));
+    }
+
+    [Fact]
+    public async Task ConcurrentDpapiUpdatesEachBuildOnThePreviousCommit()
+    {
+        const int updateCount = 8;
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var updates = Enumerable.Range(0, updateCount).Select(_ => Task.Run(async () =>
+        {
+            await start.Task;
+            ISecretStore store = new DpapiSecretStore(PasswordPath);
+            return store.UpdateOwnerPassword(current =>
+            {
+                var previous = current is null ? 0 : int.Parse(current, CultureInfo.InvariantCulture);
+                return (previous + 1).ToString(CultureInfo.InvariantCulture);
+            });
+        })).ToArray();
+
+        start.SetResult();
+        var committed = await Task.WhenAll(updates);
+
+        Assert.Equal(Enumerable.Range(1, updateCount),
+            committed.Select(value => int.Parse(value, CultureInfo.InvariantCulture)).Order());
+        Assert.Equal(updateCount.ToString(CultureInfo.InvariantCulture),
+            new DpapiSecretStore(PasswordPath).ReadOwnerPassword());
+    }
+
+    [Fact]
+    public void BlockedDpapiReplacementPreservesCommittedPasswordAndCanBeRetried()
+    {
+        var store = new DpapiSecretStore(PasswordPath);
+        var state = new SettingsState();
+        Assert.True(state.TrySaveOwnerPassword(store, "fixture-committed"));
+        var committedBlob = File.ReadAllBytes(PasswordPath);
+
+        // A Windows reader can permit further reads while denying file replacement.
+        using (File.Open(PasswordPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.False(state.TrySaveOwnerPassword(store, "fixture-next"));
+            Assert.Equal("fixture-committed", state.owner_password);
+            Assert.Equal(committedBlob, File.ReadAllBytes(PasswordPath));
+            Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
+        }
+
+        Assert.True(state.TrySaveOwnerPassword(store, "fixture-next"));
+        Assert.Equal("fixture-next", new DpapiSecretStore(PasswordPath).ReadOwnerPassword());
     }
 
     [Fact]
