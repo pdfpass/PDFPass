@@ -31,16 +31,15 @@ Preserve the `Task`-based `IMainDialogs` API. Await dialog completion before ref
 
 ## Git and GitHub
 
-Work on local task branches or isolated git worktrees so parallel tasks do not collide. Obtain explicit owner approval before merging into `master` or pushing to `origin/master`.
-
-1. When starting a new task from a clean working tree on `master`, run `git fetch origin` before changing repository files. If the fetch fails, resolve or report the blocker before creating the branch, then create a new local task branch (or worktree) from the refreshed `origin/master` and verify their commit IDs match. When already on an active task branch or when uncommitted changes exist, preserve them instead of branching over them.
-2. Use the owner's branch name when supplied. Otherwise choose a lowercase kebab-case name such as `fix-cli-overwrite`. Allowed prefixes are `feat-`, `fix-`, `content-`, `docs-`, and `chore-`.
-3. Describe the change clearly in commit messages. Omit attribution trailers and generated-by footers.
-4. Run the required local checks before requesting integration. Fast-forward merge into `master` and push `origin/master` only after explicit owner approval (or push the task branch only if the owner asks for remote review). Do not open pull requests unless explicitly requested.
-
-Never expose tokens, credentials, or authenticated remote URLs in command output, logs, or commits.
-
-Obtain explicit owner approval before pushing to `master`, rewriting history, changing tags or remote settings, triggering or modifying releases, opening pull requests, merging branches, or deleting branches. Avoid destructive operations such as `git reset --hard`, `git clean -fd`, and force pushes.
+- `master` is the trunk. Keep it releasable. Integrate small changes frequently through short-lived task branches.
+- Before starting a new task, fetch `origin` and fast-forward local `master` to `origin/master`. Create the task branch from `master`. Continue on the existing branch for the same task. Use a separate worktree if the active checkout has unrelated changes.
+- Use the owner's branch name when supplied. Otherwise use lowercase kebab-case with a `feat-`, `fix-`, `content-`, `docs-`, or `chore-` prefix. Write clear commit messages without attribution trailers or generated footers.
+- Run the required local checks and fetch before integrating. If `origin/master` advanced, update the task branch and rerun the affected checks. Integrate by fast-forwarding local `master` to the checked commit and pushing to `origin/master`.
+- Open a PR only at the owner's request. If using a PR, target `master` and merge the checked head after required CI passes, using the repository's configured merge method or the method the owner specifies.
+- Get explicit owner approval before pushing, opening a PR, merging, or deleting a branch. One request can authorize multiple steps.
+- After integration, fetch and verify the changes on `origin/master`. If commit IDs changed, verify the integrated diff. When the task checkout can be safely synchronized, switch to `master`, run `git merge --ff-only origin/master`, and verify that the worktree is clean and both refs match. Preserve unrelated work before switching.
+- With cleanup approval, remove the completed local task branch and dedicated worktree after verifying integration. Remote branch deletion requires separate approval.
+- Keep credentials and authenticated remote URLs out of commands shown to users, logs, and commits. Get explicit approval before rewriting history, changing tags or remotes, or triggering or modifying releases. Avoid `git reset --hard`, `git clean -fd`, and force pushes.
 
 ## Build and test
 
