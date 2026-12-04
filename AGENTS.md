@@ -46,6 +46,8 @@ Obtain explicit owner approval before pushing to `master`, rewriting history, ch
 
 Use the exact SDK pinned in `global.json` and run commands from the repository root. For changes to shared projects, review target frameworks, project and package references, and OS API calls against the portability boundaries above.
 
+In the Windows sandbox, PowerShell can emit `InitializeDefaultDrives` during startup when it cannot resolve a mapped drive. Check the command’s exit code and output before treating the warning as a blocker. For `rg`, exit code `1` means no matches. If a PowerShell drive is missing, use absolute local paths for filesystem commands.
+
 ### Portable checks
 
 Run the Core and Presentation suites directly on Windows, Linux, or macOS. Core tests cover PDF operations, password generation, and Infrastructure's production staging adapter, including Unix file modes on Linux and macOS. Presentation tests use fake host adapters and generated PDFs to exercise workflows and pending dialog decisions. For a CLI source build and smoke run, follow [CLI-README.md](CLI-README.md).
