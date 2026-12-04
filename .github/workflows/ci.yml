@@ -309,6 +309,16 @@ jobs:
         run: dotnet test tests/PDFPass.Core.Tests/PDFPass.Core.Tests.csproj -c Release --no-restore
       - name: Test portable presentation workflows
         run: dotnet test tests/PDFPass.Presentation.Tests/PDFPass.Presentation.Tests.csproj -c Release --no-restore
+      - name: Test Linux Secret Service credentials
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring libglib2.0-bin
+          dotnet restore tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj --locked-mode
+          dotnet build tests/PDFPass.Credentials.NativeTests/PDFPass.Credentials.NativeTests.csproj -c Release --no-restore
+          bash tests/PDFPass.Credentials.NativeTests/linux.sh
       - name: Test macOS Keychain credentials
         if: runner.os == 'macOS' && inputs.release_version == ''
         shell: bash
