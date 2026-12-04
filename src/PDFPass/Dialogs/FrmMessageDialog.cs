@@ -39,7 +39,8 @@ internal sealed partial class FrmMessageDialog : Form
             [new(strings.DialogYes, DialogResult.Yes), new(strings.DialogNo, DialogResult.No)])
         {
             Heading = heading,
-            Severity = severity
+            Severity = severity,
+            DefaultResult = DialogResult.No
         }) == DialogResult.Yes;
 
     public static bool ConfirmOverwrite(Form owner, Strings strings) =>

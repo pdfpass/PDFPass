@@ -194,7 +194,7 @@ namespace PDFPass.Main
 
             if (IsNullOrWhiteSpace(userPassword))
             {
-                if (await _dialogs.ShowWarningAsync(_strings.NoReadingPasswordWarning))
+                if (!await _dialogs.ShowWarningAsync(_strings.NoReadingPasswordWarning))
                 {
                     return;
                 }

@@ -364,8 +364,8 @@ public sealed class MainPresenterTests : IDisposable
     }
 
     [Theory]
-    [InlineData("", true, false)]
-    [InlineData("", false, true)]
+    [InlineData("", false, false)]
+    [InlineData("", true, true)]
     [InlineData("owner", false, false)]
     [InlineData("owner", true, true)]
     public async Task LockAsync_HonorsPasswordWarningDecision(string readerPassword, bool yes, bool writesOutput)
