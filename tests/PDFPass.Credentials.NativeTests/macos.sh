@@ -8,6 +8,7 @@ harness=tests/PDFPass.Credentials.NativeTests/bin/Release/net10.0/PDFPass.Creden
 password=pdfpass-disposable-fixture-password
 
 trap 'security delete-keychain "$keychain" >/dev/null 2>&1 || true' EXIT
+dotnet "$harness" failure "$fixture" "$id" "$fixture/missing.keychain-db"
 security create-keychain -p "$password" "$keychain"
 security unlock-keychain -p "$password" "$keychain"
 dotnet "$harness" roundtrip "$fixture" "$id" "$keychain"
