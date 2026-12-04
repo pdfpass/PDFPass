@@ -112,6 +112,51 @@ public sealed class LocalizationUiTests : IDisposable
         Assert.Equal("Asetukset", settingsButton.Text);
     });
 
+    [Fact]
+    public Task SettingsCanCloseWhileCredentialReadIsPending() => RunOnStaAsync(() =>
+    {
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var returned = new ManualResetEventSlim();
+        var settings = new SettingsState { owner_password = "original-fixture" };
+        var persistence = new WindowsSettings(null, new SlowSecretStore(entered, release, returned));
+        using var dialog = new FrmSettings(settings, persistence, new LocalizationService("en"));
+        try
+        {
+            dialog.Show();
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+            Assert.True(FindControl<Button>(dialog, "btnCancel").Enabled);
+            Assert.False(FindControl<Button>(dialog, "btnOK").Enabled);
+            FindControl<Button>(dialog, "btnCancel").PerformClick();
+            Assert.False(dialog.Visible);
+
+            release.Set();
+            Assert.True(returned.Wait(TimeSpan.FromSeconds(5)));
+            Application.DoEvents();
+            Assert.Equal("original-fixture", settings.owner_password);
+        }
+        finally
+        {
+            release.Set();
+        }
+    });
+
+    private sealed class SlowSecretStore(ManualResetEventSlim entered, ManualResetEventSlim release,
+        ManualResetEventSlim returned) : ISecretStore
+    {
+        public string? ReadOwnerPassword()
+        {
+            entered.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(10)))
+                throw new TimeoutException();
+            returned.Set();
+            return "late-fixture";
+        }
+
+        public string UpdateOwnerPassword(Func<string?, string> update) =>
+            throw new InvalidOperationException("The fixture should only read credentials.");
+    }
+
     public void Dispose() => _directory.Delete(recursive: true);
 
     private sealed class TestMain(SettingsState settings, WindowsSettings persistence, LocalizationService localization)
