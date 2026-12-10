@@ -464,7 +464,10 @@
     <value>Vyžaduje oprávnenie vlastníka.</value>
   </data>
   <data name="RecoveryModeDescription" xml:space="preserve">
-    <value>Odstráni heslá a obmedzenia vrátane obmedzení vlastníka.</value>
+    <value>Odomknite PDF odstránením hesiel a obmedzení.</value>
+  </data>
+  <data name="RecoveryPermission" xml:space="preserve">
+    <value>Tento súbor vlastním alebo mám povolenie odstrániť jeho obmedzenia</value>
   </data>
   <data name="Recover" xml:space="preserve">
     <value>Obnoviť</value>

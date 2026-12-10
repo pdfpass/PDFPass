@@ -464,7 +464,10 @@
     <value>Requires owner authorization.</value>
   </data>
   <data name="RecoveryModeDescription" xml:space="preserve">
-    <value>Removes passwords and restrictions, including owner restrictions.</value>
+    <value>Unlock the PDF by removing passwords and restrictions.</value>
+  </data>
+  <data name="RecoveryPermission" xml:space="preserve">
+    <value>I own this file or have permission to remove its restrictions</value>
   </data>
   <data name="Recover" xml:space="preserve">
     <value>Recover</value>

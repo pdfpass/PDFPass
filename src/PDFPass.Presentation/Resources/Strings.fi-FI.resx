@@ -464,7 +464,10 @@
     <value>Edellyttää omistajan oikeuksia.</value>
   </data>
   <data name="RecoveryModeDescription" xml:space="preserve">
-    <value>Poistaa salasanat ja rajoitukset, myös omistajan asettamat rajoitukset.</value>
+    <value>Avaa PDF-tiedoston lukitus poistamalla salasanat ja rajoitukset.</value>
+  </data>
+  <data name="RecoveryPermission" xml:space="preserve">
+    <value>Omistan tämän tiedoston tai minulla on lupa poistaa sen rajoitukset</value>
   </data>
   <data name="Recover" xml:space="preserve">
     <value>Palauta</value>

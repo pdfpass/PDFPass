@@ -47,6 +47,7 @@ namespace PDFPass.Main
 	        rbStandard = new System.Windows.Forms.RadioButton();
 	        rbRecovery = new System.Windows.Forms.RadioButton();
 	        lblUnlockMode = new System.Windows.Forms.Label();
+	        cbRecoveryPermission = new System.Windows.Forms.CheckBox();
 	        linkPasswordHelp = new System.Windows.Forms.LinkLabel();
 	        labelOwnerPassword = new System.Windows.Forms.Label();
 	        txtOwnerPassword = new PasswordTextBox();
@@ -383,6 +384,7 @@ namespace PDFPass.Main
 	        //
 	        gbUnlockMode.Controls.Add(unlockOptions);
 	        gbUnlockMode.Controls.Add(lblUnlockMode);
+	        gbUnlockMode.Controls.Add(cbRecoveryPermission);
 	        gbUnlockMode.Location = new System.Drawing.Point(12, 405);
 	        gbUnlockMode.Name = "gbUnlockMode";
 	        gbUnlockMode.Size = new System.Drawing.Size(541, 108);
@@ -428,6 +430,19 @@ namespace PDFPass.Main
 	        lblUnlockMode.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
 	        lblUnlockMode.Size = new System.Drawing.Size(504, 42);
 	        lblUnlockMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+	        //
+	        // cbRecoveryPermission
+	        //
+	        cbRecoveryPermission.Font = new System.Drawing.Font("Segoe UI", 10F);
+	        cbRecoveryPermission.Location = new System.Drawing.Point(24, 105);
+	        cbRecoveryPermission.Name = "cbRecoveryPermission";
+	        cbRecoveryPermission.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+	        cbRecoveryPermission.Size = new System.Drawing.Size(504, 42);
+	        cbRecoveryPermission.TabIndex = 1;
+	        cbRecoveryPermission.Text = "I own this file or have permission to remove its restrictions";
+	        cbRecoveryPermission.UseVisualStyleBackColor = false;
+	        cbRecoveryPermission.Visible = false;
+	        cbRecoveryPermission.CheckedChanged += RecoveryPermissionChanged;
 	        //
 	        // btnUnlock
 	        //
@@ -673,7 +688,7 @@ namespace PDFPass.Main
         public System.Windows.Forms.TextBox txtOutputFile;
         public System.Windows.Forms.TextBox txtPassword;
         private System.Windows.Forms.Button btnLock;
-        private System.Windows.Forms.Button btnUnlock;
+        private RoundedButton btnUnlock;
         private System.Windows.Forms.ToolStripStatusLabel lblVersion;
         private System.Windows.Forms.Label labelOwnerPassword;
         private PasswordTextBox txtOwnerPassword;
@@ -687,6 +702,7 @@ namespace PDFPass.Main
         private System.Windows.Forms.RadioButton rbStandard;
         private System.Windows.Forms.RadioButton rbRecovery;
         private System.Windows.Forms.Label lblUnlockMode;
+        private System.Windows.Forms.CheckBox cbRecoveryPermission;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cmbWatermark;
         private System.Windows.Forms.CheckBox cbWatermark;

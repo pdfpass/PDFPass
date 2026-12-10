@@ -45,6 +45,7 @@ namespace PDFPass.Resources
         public string RecoveryMode => _localization.GetString(nameof(RecoveryMode));
         public string StandardModeDescription => _localization.GetString(nameof(StandardModeDescription));
         public string RecoveryModeDescription => _localization.GetString(nameof(RecoveryModeDescription));
+        public string RecoveryPermission => _localization.GetString(nameof(RecoveryPermission));
         public string Recover => _localization.GetString(nameof(Recover));
         public string Lock => _localization.GetString(nameof(Lock));
         public string Close => _localization.GetString(nameof(Close));

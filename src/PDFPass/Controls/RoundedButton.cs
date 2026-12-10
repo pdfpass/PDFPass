@@ -1,6 +1,8 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Windows.Forms;
 
 namespace PDFPass.Controls;
@@ -9,6 +11,10 @@ internal sealed class RoundedButton : Button
 {
     private bool _hovered;
     private bool _pressed;
+
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Color ImageTint { get; set; }
 
     public RoundedButton()
     {
@@ -54,18 +60,41 @@ internal sealed class RoundedButton : Button
         var gap = Image == null || string.IsNullOrEmpty(Text) ? 0 : 4;
         var imageWidth = Image?.Width ?? 0;
         var left = (Width - textSize.Width - imageWidth - gap) / 2;
-        if (Image != null)
-        {
-            if (Enabled)
-                graphics.DrawImageUnscaled(Image, left, (Height - Image.Height) / 2);
-            else
-                ControlPaint.DrawImageDisabled(graphics, Image, left, (Height - Image.Height) / 2, fill);
-        }
+        if (Image is { } image)
+            DrawButtonImage(graphics, image, left, (Height - image.Height) / 2, fill);
 
         var textBounds = new Rectangle(left + imageWidth + gap, 0, textSize.Width, Height);
         TextRenderer.DrawText(graphics, Text, Font, textBounds, Enabled ? ForeColor : SystemColors.GrayText, flags);
         if (Focused && ShowFocusCues)
             ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(ClientRectangle, -8, -8), ForeColor, fill);
+    }
+
+    private void DrawButtonImage(Graphics graphics, Image image, int left, int top, Color fill)
+    {
+        if (!Enabled)
+        {
+            ControlPaint.DrawImageDisabled(graphics, image, left, top, fill);
+            return;
+        }
+
+        if (ImageTint.IsEmpty)
+        {
+            graphics.DrawImageUnscaled(image, left, top);
+            return;
+        }
+
+        using var attributes = new ImageAttributes();
+        attributes.SetColorMatrix(new ColorMatrix
+        {
+            Matrix00 = 0,
+            Matrix11 = 0,
+            Matrix22 = 0,
+            Matrix40 = ImageTint.R / 255f,
+            Matrix41 = ImageTint.G / 255f,
+            Matrix42 = ImageTint.B / 255f
+        });
+        graphics.DrawImage(image, new Rectangle(left, top, image.Width, image.Height),
+            0, 0, image.Width, image.Height, GraphicsUnit.Pixel, attributes);
     }
 
     private static GraphicsPath CreateOutline(RectangleF bounds, float straightSide)

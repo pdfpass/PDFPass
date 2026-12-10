@@ -80,6 +80,8 @@ namespace PDFPass.Main
             cbWatermark.ForeColor = foreground;
             rbStandard.ForeColor = foreground;
             rbRecovery.ForeColor = foreground;
+            cbRecoveryPermission.BackColor = ColorTranslator.FromHtml("#fae2df");
+            cbRecoveryPermission.ForeColor = foreground;
             cbWatermark.Paint += CheckboxColors.PaintCheckedBox;
             txtOwnerPassword.ForeColor = foreground;
             foreach (var input in new[] { txtInputFile, txtOutputFile, txtPassword })
@@ -127,7 +129,6 @@ namespace PDFPass.Main
             ActionButtonStyle.Apply(btnSettings, primary: false);
             ActionButtonStyle.Apply(btnClose, primary: false);
             ActionButtonStyle.Apply(btnLock, primary: true);
-            ActionButtonStyle.Apply(btnUnlock, primary: true);
             lblCopied.ForeColor = brassText;
             lblPasswordLength.ForeColor = brassText;
             linkPasswordHelp.BackColor = surface;
@@ -242,8 +243,9 @@ namespace PDFPass.Main
             var enabled = !isBusy;
             groupBox1.Enabled = groupBox2.Enabled = groupBox3.Enabled = enabled;
             gbWatermark.Enabled = gbUnlockMode.Enabled = languagePanel.Enabled = enabled;
-            btnClose.Enabled = btnSettings.Enabled = btnUnlock.Enabled = enabled;
+            btnClose.Enabled = btnSettings.Enabled = enabled;
             UpdatePasswordButtons();
+            UpdateUnlockButton();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -317,14 +319,29 @@ namespace PDFPass.Main
         {
             var recovery = rbRecovery.Checked;
             btnUnlock.Text = recovery ? _localization.Strings.Recover : _localization.Strings.Unlock;
+            ActionButtonStyle.ApplyUnlock(btnUnlock, recovery);
             lblUnlockMode.Text = recovery ? $"⚠  {_localization.Strings.RecoveryModeDescription}" : _localization.Strings.StandardModeDescription;
             lblUnlockMode.BackColor = recovery ? ColorTranslator.FromHtml("#faedcc") : gbUnlockMode.BackColor;
             lblUnlockMode.ForeColor = recovery ? ForeColor : ColorTranslator.FromHtml("#5e5a54");
+            cbRecoveryPermission.Visible = recovery;
+        }
+
+        private void UpdateUnlockButton()
+        {
+            btnUnlock.Enabled = gbUnlockMode.Enabled && (!rbRecovery.Checked || cbRecoveryPermission.Checked);
+        }
+
+        private void RecoveryPermissionChanged(object? sender, EventArgs e)
+        {
+            UpdateUnlockButton();
         }
 
         private void RecoveryModeChanged(object? sender, EventArgs e)
         {
+            cbRecoveryPermission.Checked = false;
             UpdateUnlockModeText();
+            UpdateUnlockButton();
+            UpdatePasswordLayout();
             if (_isInputLocked)
                 SetStatus(_localization.Strings.StatusReadyOriginalPreserved);
         }
@@ -349,6 +366,8 @@ namespace PDFPass.Main
             groupBox3.Height = bottom + gap + LogicalToDeviceUnits(2);
             gbWatermark.Top = groupBox3.Bottom + gap;
             gbUnlockMode.Top = gbWatermark.Top;
+            gbUnlockMode.Height = (rbRecovery.Checked ? cbRecoveryPermission.Bottom : lblUnlockMode.Bottom)
+                + LogicalToDeviceUnits(9);
             var actionAreaTop = _isInputLocked ? gbUnlockMode.Bottom : gbWatermark.Bottom;
             var actionPadding = LogicalToDeviceUnits(25);
             var actionTop = actionAreaTop + actionPadding / 2;
@@ -399,6 +418,7 @@ namespace PDFPass.Main
             gbUnlockMode.Text = strings.UnlockMode.ToUpper(culture);
             rbStandard.Text = strings.StandardMode;
             rbRecovery.Text = strings.RecoveryMode;
+            cbRecoveryPermission.Text = strings.RecoveryPermission;
             UpdateUnlockModeText();
 
             // Update labels
@@ -525,7 +545,7 @@ namespace PDFPass.Main
 
         private async void BtnUnlockClick(object sender, EventArgs e)
         {
-            if (_presenter != null) await _presenter.UnlockAsync(rbRecovery.Checked);
+            if (btnUnlock.Enabled && _presenter != null) await _presenter.UnlockAsync(rbRecovery.Checked);
         }
 
         private async void btnSettings_Click(object sender, EventArgs e)
@@ -617,6 +637,7 @@ namespace PDFPass.Main
 
         private async void txtInputFile_TextChanged(object sender, EventArgs e)
         {
+            cbRecoveryPermission.Checked = false;
             if (_presenter != null) await _presenter.InputFileChangedAsync();
         }
 
