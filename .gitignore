@@ -345,3 +345,5 @@ healthchecksdb
 /.claude/
 /.kilo/
 /skills-lock.json
+.agents
+.pi
