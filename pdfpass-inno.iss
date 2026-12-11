@@ -54,7 +54,7 @@ Name: "finnish"; MessagesFile: "compiler:Languages\Finnish.isl"
 [CustomMessages]
 english.RegisterContextMenu=Add "Open in PDFPass" to the PDF context menu
 english.OpenInPdfPass=Open in PDFPass
-slovak.RegisterContextMenu=Pridať „Otvoriť v PDFPass“ do kontextového menu pre PDF
+slovak.RegisterContextMenu=Pridať „Otvoriť v PDFPass“ do kontextovej ponuky súborov PDF
 slovak.OpenInPdfPass=Otvoriť v PDFPass
 czech.RegisterContextMenu=Přidat položku „Otevřít v PDFPass“ do místní nabídky pro PDF
 czech.OpenInPdfPass=Otevřít v PDFPass
