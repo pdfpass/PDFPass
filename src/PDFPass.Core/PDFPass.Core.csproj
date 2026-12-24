@@ -9,7 +9,7 @@
         <None Update="Fonts/NotoSans-OFL.txt" TargetPath="NotoSans-OFL.txt" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="itext" Version="9.8.1.1"/>
-        <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1"/>
+        <PackageReference Include="itext" Version="9.8.2"/>
+        <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.2"/>
     </ItemGroup>
 </Project>

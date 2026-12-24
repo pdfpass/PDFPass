@@ -9,28 +9,28 @@
       },
       "itext": {
         "type": "Transitive",
-        "resolved": "9.8.1.1",
-        "contentHash": "zAclba5cwCdmth/mEFj6qULohPEFgWJw4P41nTd3cJXkQnFLtbfk2DZOGZeWDIdpcx/2aHpew/0/Tvpe+5xkdA==",
+        "resolved": "9.8.2",
+        "contentHash": "Goly+Z/HIk5xdiLQEWdFZBOC4r2gSXGqbrzOD7k2BTIIa6bDj75QTLPk6DJhzolCIS4PM2yRSNCLzOnlaO9FKg==",
         "dependencies": {
           "Microsoft.DotNet.PlatformAbstractions": "1.1.0",
           "Microsoft.Extensions.DependencyModel": "10.0.2",
           "System.Security.Cryptography.Xml": "6.0.2",
-          "itext.commons": "9.8.1.1"
+          "itext.commons": "9.8.2"
         }
       },
       "itext.bouncy-castle-adapter": {
         "type": "Transitive",
-        "resolved": "9.8.1.1",
-        "contentHash": "BpUU7vG3/hk+bD0AtVICB5q92G/9wWtnWttwK2yWkfd43+SJefrL8haHOupIFYX6YzmWwhILlf4axb9eHEzmLQ==",
+        "resolved": "9.8.2",
+        "contentHash": "6foKNim+K1PpLT+wgH+xiCAae9R/t3r34G61NgJxdAJWl9PiZkZ+HNsQfT9pbMxNBIGWFKdjw3YfQZFt9e9t1A==",
         "dependencies": {
           "BouncyCastle.Cryptography": "2.7.0",
-          "itext.commons": "9.8.1.1"
+          "itext.commons": "9.8.2"
         }
       },
       "itext.commons": {
         "type": "Transitive",
-        "resolved": "9.8.1.1",
-        "contentHash": "Xv67fDZUH/DNgiIcQSI69svxLjcJjfE46OrGivIRO9q9JToZyvxVZVzAaKPrLVpuBuTRhPEte9dxQRCsVrKf2A==",
+        "resolved": "9.8.2",
+        "contentHash": "XyQHx8pxdlMnMi6WIQgr18pTRZEd4gvX/NXkbNxjhevFozmx9z9lF2wuC2CMDadojfw6ji55fKRwxa8lwNx3fg==",
         "dependencies": {
           "Microsoft.Extensions.Logging": "5.0.0"
         }
@@ -104,8 +104,8 @@
       "pdfpass.core": {
         "type": "Project",
         "dependencies": {
-          "itext": "[9.8.1.1, )",
-          "itext.bouncy-castle-adapter": "[9.8.1.1, )"
+          "itext": "[9.8.2, )",
+          "itext.bouncy-castle-adapter": "[9.8.2, )"
         }
       }
     }
