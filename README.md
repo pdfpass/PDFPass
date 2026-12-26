@@ -2,6 +2,8 @@
 
 Downloads, documentation and support: **[https://pdfpass.app](https://pdfpass.app)**
 
+[Our objection to Anthropic's use of project material for AI training](ANTHROPIC-AI-TRAINING-REFUSAL.md).
+
 ## Windows installation
 
 The installer sets up PDFPass for your Windows account without administrator rights. You can choose a folder you can write to and register **Open in PDFPass** (localized to the installer language) in the PDF context menu and Windows **Open with** menu.
