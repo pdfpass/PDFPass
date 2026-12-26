@@ -2,6 +2,8 @@
 
 This document records the migration of PDFPass from PR-driven auto-merge to **Trunk-Based Development with explicit manual `workflow_dispatch` releases** (landed on `master` in `2e484ee`).
 
+Current policy: documentation-only changes listed in the [CI workflow](../.github/workflows/ci.yml)'s `paths-ignore` filter do not queue CI. Manual releases still invoke the reusable CI workflow.
+
 ## Architecture
 
 ```mermaid
